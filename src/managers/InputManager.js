@@ -9,6 +9,8 @@
  * Compatible Browser (global window) & Node.js (CommonJS).
  */
 
+const INPUT_PREFS_STORAGE_KEY = 'rpg_input_prefs_v1';
+
 const InputActions = {
     MOVE_UP: 'MOVE_UP',
     MOVE_DOWN: 'MOVE_DOWN',
@@ -25,7 +27,8 @@ const InputActions = {
     CHARACTER: 'CHARACTER',
     CONFIRM: 'CONFIRM',
     CANCEL: 'CANCEL',
-    MENU: 'MENU'
+    MENU: 'MENU',
+    PAUSE: 'PAUSE'
 };
 
 const DEFAULT_INPUT_PREFERENCES = {
@@ -50,7 +53,8 @@ const DEFAULT_INPUT_PREFERENCES = {
         CHARACTER: ['C'],
         CONFIRM: ['ENTER', 'SPACE'],
         CANCEL: ['ESC'],
-        MENU: ['ESC']
+        MENU: ['ESC'],
+        PAUSE: ['ESC']
     }
 };
 
@@ -84,8 +88,10 @@ const ACTION_GAMEPAD_MAP = {
     SECONDARY_ACTION: [GAMEPAD_BUTTONS.R2_RT],
     MAP: [GAMEPAD_BUTTONS.SELECT_VIEW],
     MENU: [GAMEPAD_BUTTONS.START_OPTIONS],
+    PAUSE: [GAMEPAD_BUTTONS.START_OPTIONS],
     QUESTS: [GAMEPAD_BUTTONS.L1_LB],
     CRAFT: [GAMEPAD_BUTTONS.L2_LT],
+    CHARACTER: [GAMEPAD_BUTTONS.R3],
     MOVE_UP: [GAMEPAD_BUTTONS.DPAD_UP],
     MOVE_DOWN: [GAMEPAD_BUTTONS.DPAD_DOWN],
     MOVE_LEFT: [GAMEPAD_BUTTONS.DPAD_LEFT],
@@ -106,6 +112,8 @@ class InputManager {
 
         this._scene = null;
         this._keyObjects = {};
+        this._sceneContexts = new Map();
+        this._lastUpdateTime = null;
         this._prevGamepadButtons = {};
         this._justDownGamepad = {};
         this._prevNavDir = { x: 0, y: 0 };
@@ -152,7 +160,17 @@ class InputManager {
     attachScene(scene) {
         if (!scene || !scene.input) return;
         this._scene = scene;
-        this._keyObjects = {};
+
+        if (!this._sceneContexts) {
+            this._sceneContexts = new Map();
+        }
+        let ctx = this._sceneContexts.get(scene);
+        if (!ctx) {
+            ctx = { scene, keyObjects: {}, listenersBound: false };
+            this._sceneContexts.set(scene, ctx);
+        } else {
+            ctx.keyObjects = {};
+        }
 
         const kb = scene.input.keyboard;
         const keyCodes = (typeof Phaser !== 'undefined' && Phaser.Input && Phaser.Input.Keyboard && Phaser.Input.Keyboard.KeyCodes)
@@ -166,63 +184,83 @@ class InputManager {
             });
             needed.forEach(name => {
                 const code = keyCodes[name] !== undefined ? keyCodes[name] : name;
-                this._keyObjects[name] = kb.addKey(code);
+                ctx.keyObjects[name] = kb.addKey(code);
             });
 
-            if (typeof kb.on === 'function') {
+            if (!ctx.listenersBound && typeof kb.on === 'function') {
                 kb.on('keydown', () => this.setInputMode('keyboardMouse'));
             }
         }
 
-        // Mouse / pointer events (if supported by scene.input)
-        if (typeof scene.input.on === 'function') {
-            scene.input.on('pointermove', (pointer) => {
-                this._mouseState.screenX = pointer.x || 0;
-                this._mouseState.screenY = pointer.y || 0;
-                this._mouseState.worldX = pointer.worldX !== undefined ? pointer.worldX : (pointer.x || 0);
-                this._mouseState.worldY = pointer.worldY !== undefined ? pointer.worldY : (pointer.y || 0);
-                this._mouseState.hasMoved = true;
-                this.setInputMode('keyboardMouse');
-            });
+        this._keyObjects = ctx.keyObjects;
 
-            scene.input.on('pointerdown', (pointer) => {
-                this._mouseState.screenX = pointer.x || 0;
-                this._mouseState.screenY = pointer.y || 0;
-                this._mouseState.worldX = pointer.worldX !== undefined ? pointer.worldX : (pointer.x || 0);
-                this._mouseState.worldY = pointer.worldY !== undefined ? pointer.worldY : (pointer.y || 0);
-                this.setInputMode('keyboardMouse');
+        if (!ctx.listenersBound) {
+            ctx.listenersBound = true;
 
-                const isRight = Boolean(
-                    (typeof pointer.rightButtonDown === 'function' && pointer.rightButtonDown()) ||
-                    pointer.button === 2
-                );
-                if (isRight) {
-                    if (!this._mouseState.rightDown) this._mouseState.rightJustDown = true;
-                    this._mouseState.rightDown = true;
-                } else {
-                    if (!this._mouseState.leftDown) this._mouseState.leftJustDown = true;
-                    this._mouseState.leftDown = true;
-                }
-            });
+            if (scene.events && typeof scene.events.once === 'function') {
+                scene.events.once('shutdown', () => {
+                    if (this._sceneContexts) {
+                        this._sceneContexts.delete(scene);
+                    }
+                    if (this._scene === scene) {
+                        const remaining = this._sceneContexts ? Array.from(this._sceneContexts.values()) : [];
+                        const last = remaining.length > 0 ? remaining[remaining.length - 1] : null;
+                        this._scene = last ? last.scene : null;
+                        this._keyObjects = last ? last.keyObjects : {};
+                    }
+                });
+            }
 
-            scene.input.on('pointerup', (pointer) => {
-                if (pointer && pointer.button === 2) {
-                    this._mouseState.rightDown = false;
-                } else {
-                    this._mouseState.leftDown = false;
-                }
-            });
-        }
+            // Mouse / pointer events (if supported by scene.input)
+            if (typeof scene.input.on === 'function') {
+                scene.input.on('pointermove', (pointer) => {
+                    this._mouseState.screenX = pointer.x || 0;
+                    this._mouseState.screenY = pointer.y || 0;
+                    this._mouseState.worldX = pointer.worldX !== undefined ? pointer.worldX : (pointer.x || 0);
+                    this._mouseState.worldY = pointer.worldY !== undefined ? pointer.worldY : (pointer.y || 0);
+                    this._mouseState.hasMoved = true;
+                    this.setInputMode('keyboardMouse');
+                });
 
-        // Disable browser right-click context menu over canvas
-        if (scene.input.mouse && typeof scene.input.mouse.disableContextMenu === 'function') {
-            scene.input.mouse.disableContextMenu();
-        }
+                scene.input.on('pointerdown', (pointer) => {
+                    this._mouseState.screenX = pointer.x || 0;
+                    this._mouseState.screenY = pointer.y || 0;
+                    this._mouseState.worldX = pointer.worldX !== undefined ? pointer.worldX : (pointer.x || 0);
+                    this._mouseState.worldY = pointer.worldY !== undefined ? pointer.worldY : (pointer.y || 0);
+                    this.setInputMode('keyboardMouse');
 
-        // Phaser Gamepad plugin hot-plug hooks
-        if (scene.input.gamepad && typeof scene.input.gamepad.on === 'function') {
-            scene.input.gamepad.on('connected', (pad) => this.handleGamepadConnected(pad));
-            scene.input.gamepad.on('disconnected', (pad) => this.handleGamepadDisconnected(pad));
+                    const isRight = Boolean(
+                        (typeof pointer.rightButtonDown === 'function' && pointer.rightButtonDown()) ||
+                        pointer.button === 2
+                    );
+                    if (isRight) {
+                        if (!this._mouseState.rightDown) this._mouseState.rightJustDown = true;
+                        this._mouseState.rightDown = true;
+                    } else {
+                        if (!this._mouseState.leftDown) this._mouseState.leftJustDown = true;
+                        this._mouseState.leftDown = true;
+                    }
+                });
+
+                scene.input.on('pointerup', (pointer) => {
+                    if (pointer && pointer.button === 2) {
+                        this._mouseState.rightDown = false;
+                    } else {
+                        this._mouseState.leftDown = false;
+                    }
+                });
+            }
+
+            // Disable browser right-click context menu over canvas
+            if (scene.input.mouse && typeof scene.input.mouse.disableContextMenu === 'function') {
+                scene.input.mouse.disableContextMenu();
+            }
+
+            // Phaser Gamepad plugin hot-plug hooks
+            if (scene.input.gamepad && typeof scene.input.gamepad.on === 'function') {
+                scene.input.gamepad.on('connected', (pad) => this.handleGamepadConnected(pad));
+                scene.input.gamepad.on('disconnected', (pad) => this.handleGamepadDisconnected(pad));
+            }
         }
     }
 
@@ -268,8 +306,14 @@ class InputManager {
 
     onInputModeChange(callback) {
         if (typeof callback === 'function') {
-            this._modeListeners.push(callback);
+            if (!this._modeListeners.includes(callback)) {
+                this._modeListeners.push(callback);
+            }
+            return () => {
+                this._modeListeners = this._modeListeners.filter(cb => cb !== callback);
+            };
         }
+        return () => {};
     }
 
     onGamepadChange(callback) {
@@ -296,7 +340,14 @@ class InputManager {
     /**
      * Polls active gamepad & updates edge-triggered button/nav states. Call once per frame.
      */
-    update() {
+    update(time = null) {
+        if (typeof time === 'number' && time > 0 && time === this._lastUpdateTime) {
+            return;
+        }
+        if (typeof time === 'number' && time > 0) {
+            this._lastUpdateTime = time;
+        }
+
         const pad = this._resolveActiveGamepad();
         this._justDownGamepad = {};
 
@@ -371,6 +422,16 @@ class InputManager {
                 this.activePad = p1;
                 this.gamepadFamily = this._detectGamepadFamily(p1.id);
                 return p1;
+            }
+        }
+        if (this._sceneContexts) {
+            for (const ctx of this._sceneContexts.values()) {
+                const gp = ctx.scene && ctx.scene.input && ctx.scene.input.gamepad;
+                if (gp && gp.pad1 && gp.pad1.connected !== false) {
+                    this.activePad = gp.pad1;
+                    this.gamepadFamily = this._detectGamepadFamily(gp.pad1.id);
+                    return gp.pad1;
+                }
             }
         }
 
@@ -576,11 +637,25 @@ class InputManager {
         return { x: bx / blen, y: by / blen };
     }
 
+    _isSceneActiveForInput(scene) {
+        if (!scene) return false;
+        return scene.active !== false && !scene.isSleeping;
+    }
+
     isKeyActionDown(action) {
         const keys = this.preferences.bindings[action] || [];
         for (let i = 0; i < keys.length; i++) {
-            const kObj = this._keyObjects[keys[i]];
-            if (kObj && kObj.isDown) return true;
+            const keyName = keys[i];
+            if (this._sceneContexts && this._sceneContexts.size > 0) {
+                for (const ctx of this._sceneContexts.values()) {
+                    if (!this._isSceneActiveForInput(ctx.scene)) continue;
+                    const ctxKey = ctx.keyObjects[keyName];
+                    if (ctxKey && ctxKey.isDown) return true;
+                }
+            } else {
+                const kObj = this._keyObjects[keyName];
+                if (kObj && kObj.isDown) return true;
+            }
         }
         return false;
     }
@@ -590,11 +665,54 @@ class InputManager {
         const justDownFn = (typeof Phaser !== 'undefined' && Phaser.Input && Phaser.Input.Keyboard && Phaser.Input.Keyboard.JustDown)
             ? Phaser.Input.Keyboard.JustDown
             : (k) => Boolean(k && k.isJustDown);
+        let matched = false;
         for (let i = 0; i < keys.length; i++) {
-            const kObj = this._keyObjects[keys[i]];
-            if (kObj && justDownFn(kObj)) return true;
+            const keyName = keys[i];
+            if (this._sceneContexts && this._sceneContexts.size > 0) {
+                for (const ctx of this._sceneContexts.values()) {
+                    if (!this._isSceneActiveForInput(ctx.scene)) continue;
+                    const ctxKey = ctx.keyObjects[keyName];
+                    if (ctxKey && justDownFn(ctxKey)) {
+                        matched = true;
+                    }
+                }
+            } else {
+                const kObj = this._keyObjects[keyName];
+                if (kObj && justDownFn(kObj)) {
+                    matched = true;
+                }
+            }
         }
-        return false;
+        return matched;
+    }
+
+    /**
+     * Checks edge-triggered press of a Phaser Key object or key name across attached scenes.
+     */
+    isKeyJustDown(keyOrName, scene = null) {
+        if (!keyOrName) return false;
+        const justDownFn = (typeof Phaser !== 'undefined' && Phaser.Input && Phaser.Input.Keyboard && Phaser.Input.Keyboard.JustDown)
+            ? Phaser.Input.Keyboard.JustDown
+            : (k) => Boolean(k && k.isJustDown);
+        if (typeof keyOrName === 'object') {
+            return Boolean(justDownFn(keyOrName));
+        }
+        const keyName = String(keyOrName).toUpperCase();
+        if (scene && this._sceneContexts && this._sceneContexts.has(scene)) {
+            const ctxKey = this._sceneContexts.get(scene).keyObjects[keyName];
+            if (ctxKey && justDownFn(ctxKey)) return true;
+        }
+        if (this._sceneContexts && this._sceneContexts.size > 0) {
+            let matched = false;
+            for (const ctx of this._sceneContexts.values()) {
+                if (!this._isSceneActiveForInput(ctx.scene)) continue;
+                const ctxKey = ctx.keyObjects[keyName];
+                if (ctxKey && justDownFn(ctxKey)) matched = true;
+            }
+            return matched;
+        }
+        const kObj = this._keyObjects[keyName];
+        return Boolean(kObj && justDownFn(kObj));
     }
 
     isDown(action) {
@@ -680,11 +798,14 @@ class InputManager {
                 case InputActions.MAP:
                     return isPS ? 'Pavé' : 'Select';
                 case InputActions.MENU:
+                case InputActions.PAUSE:
                     return isPS ? 'Options' : 'Start';
                 case InputActions.QUESTS:
                     return isPS ? 'L1' : 'LB';
                 case InputActions.CRAFT:
                     return isPS ? 'L2' : 'LT';
+                case InputActions.CHARACTER:
+                    return 'R3';
                 case InputActions.MOVE_UP:
                 case InputActions.MOVE_DOWN:
                 case InputActions.MOVE_LEFT:
@@ -755,11 +876,30 @@ class InputManager {
     rebindAction(action, newKeys) {
         if (!InputActions[action] || !Array.isArray(newKeys) || newKeys.length === 0) return false;
         this.preferences.bindings[action] = newKeys.map(k => String(k).toUpperCase());
-        if (this._scene) {
+        if (this._sceneContexts && this._sceneContexts.size > 0) {
+            const scenes = Array.from(this._sceneContexts.keys());
+            scenes.forEach(s => this.attachScene(s));
+        } else if (this._scene) {
             this.attachScene(this._scene);
         }
         this.savePreferences();
         return true;
+    }
+
+    getBindings(action) {
+        const list = this.preferences && this.preferences.bindings ? this.preferences.bindings[action] : null;
+        return Array.isArray(list) ? list.slice() : [];
+    }
+
+    resetPreferences() {
+        this.preferences = this._cloneDefaults();
+        if (this._sceneContexts && this._sceneContexts.size > 0) {
+            const scenes = Array.from(this._sceneContexts.keys());
+            scenes.forEach(s => this.attachScene(s));
+        } else if (this._scene) {
+            this.attachScene(this._scene);
+        }
+        this.savePreferences();
     }
 
     updatePreferences(partial, persist = true) {
@@ -793,7 +933,7 @@ class InputManager {
         if (typeof localStorage === 'undefined') return false;
         if (localStorage.getItem('rpg_save_consent') !== 'true') return false;
         try {
-            localStorage.setItem('toya_input_prefs_v1', JSON.stringify(this.preferences));
+            localStorage.setItem(INPUT_PREFS_STORAGE_KEY, JSON.stringify(this.preferences));
             return true;
         } catch (e) {
             return false;
@@ -802,7 +942,7 @@ class InputManager {
 
     loadPreferences() {
         if (typeof localStorage === 'undefined') return false;
-        const raw = localStorage.getItem('toya_input_prefs_v1');
+        const raw = localStorage.getItem(INPUT_PREFS_STORAGE_KEY);
         if (!raw) return false;
         try {
             const parsed = JSON.parse(raw);

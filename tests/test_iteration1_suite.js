@@ -213,12 +213,12 @@ test("INPUT", "Haptic vibration toggle & RGPD-gated preference persistence", () 
 
     // Without RGPD consent -> preferences not written to localStorage
     im.rebindAction('INTERACT', ['F']);
-    assert.strictEqual(global.localStorage.getItem('toya_input_prefs_v1'), null, "RGPD blocks saving without consent");
+    assert.strictEqual(global.localStorage.getItem('rpg_input_prefs_v1'), null, "RGPD blocks saving without consent");
 
     // With RGPD consent -> preferences saved and reloaded
     global.localStorage.setItem('rpg_save_consent', 'true');
     im.rebindAction('INTERACT', ['F']);
-    assert.ok(global.localStorage.getItem('toya_input_prefs_v1'), "Preferences persisted with consent");
+    assert.ok(global.localStorage.getItem('rpg_input_prefs_v1'), "Preferences persisted with consent");
 
     const im2 = new env.InputManager();
     assert.strictEqual(im2.getActionLabel('INTERACT'), 'F', "Custom binding reloaded cleanly");
