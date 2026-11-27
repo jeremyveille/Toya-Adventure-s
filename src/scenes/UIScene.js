@@ -4,6 +4,10 @@ class UIScene extends Phaser.Scene {
     }
 
     create() {
+        if (this.cameras && this.cameras.main) {
+            this.cameras.main.roundPixels = true;
+        }
+
         // Dessin du cadre bas (style fantasy cohérent avec le HUD)
         this.graphics = this.add.graphics();
         this.graphics.fillStyle(0x0c151c, 0.94);
@@ -27,7 +31,11 @@ class UIScene extends Phaser.Scene {
         this.createMenuItem(650, 510, "> Fuir", 'flee', 3);
         this.updateSelectionHighlight();
 
-        // Navigation clavier / manette dans le menu de combat
+        // Navigation clavier / manette centralisée via InputManager (touches conservées pour compatibilité)
+        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
+        if (im && typeof im.attachScene === 'function') {
+            im.attachScene(this);
+        }
         this.upKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
         this.downKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
         this.leftKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
@@ -39,9 +47,20 @@ class UIScene extends Phaser.Scene {
         this.hpGraphics = this.add.graphics();
         this.barTexts = []; // Pour stocker et mettre à jour les textes des barres
         this.battleScene = this.scene.get('BattleScene');
-        this.battleScene.events.on('Message', this.updateMessage, this);
-        this.battleScene.events.on('EnableMenu', this.enableMenu, this);
-        this.battleScene.events.on('UpdateStats', this.drawBars, this);
+        if (this.battleScene && this.battleScene.events) {
+            this.battleScene.events.on('Message', this.updateMessage, this);
+            this.battleScene.events.on('EnableMenu', this.enableMenu, this);
+            this.battleScene.events.on('UpdateStats', this.drawBars, this);
+        }
+        if (this.events && typeof this.events.once === 'function') {
+            this.events.once('shutdown', () => {
+                if (this.battleScene && this.battleScene.events) {
+                    this.battleScene.events.off('Message', this.updateMessage, this);
+                    this.battleScene.events.off('EnableMenu', this.enableMenu, this);
+                    this.battleScene.events.off('UpdateStats', this.drawBars, this);
+                }
+            });
+        }
     }
 
     createMenuItem(x, y, text, id, index) {
@@ -66,28 +85,33 @@ class UIScene extends Phaser.Scene {
         }
     }
 
-    update() {
+    update(time) {
         if (!this.menuEnabled) return;
         const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
-        if (im && typeof im.update === 'function') im.update();
+        if (im && typeof im.update === 'function') im.update(time);
 
         let moved = false;
         const nav = im ? im.getMenuNavigationJustPressed() : { x: 0, y: 0 };
-        if (Phaser.Input.Keyboard.JustDown(this.upKey) || nav.y < 0) {
+        const navUp = nav.y < 0 || Boolean(im && typeof im.isKeyJustDown === 'function' && im.isKeyJustDown(this.upKey));
+        const navDown = nav.y > 0 || Boolean(im && typeof im.isKeyJustDown === 'function' && im.isKeyJustDown(this.downKey));
+        const navHoriz = nav.x !== 0 || Boolean(im && typeof im.isKeyJustDown === 'function' && (im.isKeyJustDown(this.leftKey) || im.isKeyJustDown(this.rightKey)));
+
+        if (navUp) {
             this.selectedIndex = (this.selectedIndex + 3) % 4;
             moved = true;
-        } else if (Phaser.Input.Keyboard.JustDown(this.downKey) || nav.y > 0) {
+        } else if (navDown) {
             this.selectedIndex = (this.selectedIndex + 1) % 4;
             moved = true;
-        } else if (Phaser.Input.Keyboard.JustDown(this.leftKey) || Phaser.Input.Keyboard.JustDown(this.rightKey) || nav.x !== 0) {
+        } else if (navHoriz) {
             this.selectedIndex = (this.selectedIndex + 2) % 4;
             moved = true;
         }
         if (moved) this.updateSelectionHighlight();
 
-        const confirm = Phaser.Input.Keyboard.JustDown(this.enterKey) ||
-            Phaser.Input.Keyboard.JustDown(this.spaceKey) ||
-            Boolean(im && im.inputMode === 'gamepad' && im.justDown('CONFIRM'));
+        const confirm = Boolean(im && (
+            im.justDown('CONFIRM') ||
+            (typeof im.isKeyJustDown === 'function' && (im.isKeyJustDown(this.enterKey) || im.isKeyJustDown(this.spaceKey)))
+        ));
         if (confirm) {
             this.selectAction(this.menuActions[this.selectedIndex] || 'attack');
         }
