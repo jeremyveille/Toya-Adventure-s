@@ -52,6 +52,49 @@ class GameManager {
         }));
         /** @type {Object|null} */
         this.discoveryData = null;
+
+        const recipes = this.config.recipes || {};
+        this.unlockedRecipes = Array.isArray(this.config.initialUnlockedRecipes)
+            ? [...this.config.initialUnlockedRecipes]
+            : Object.keys(recipes).filter(id => recipes[id] && recipes[id].unlockedByDefault !== false);
+        this.tutorialState = {
+            completed: false,
+            dismissedSteps: [],
+            attackRevealed: false
+        };
+        this.worldFlags = {};
+        this.accessibility = JSON.parse(JSON.stringify(this.config.initialAccessibility || {
+            cameraShakeEnabled: true,
+            reducedMotion: false
+        }));
+        this.currentMap = this.config.startMap || null;
+        this.lastCraftResult = null;
+    }
+
+    /**
+     * Resolves the data-driven quest catalog across Browser & Node environments.
+     * @returns {Object}
+     */
+    _getQuestsData() {
+        if (this.config && this.config.questsData && typeof this.config.questsData === 'object') {
+            return this.config.questsData;
+        }
+        if (typeof QuestsData !== 'undefined' && QuestsData) {
+            return QuestsData;
+        }
+        if (typeof window !== 'undefined' && window.QuestsData) {
+            return window.QuestsData;
+        }
+        if (typeof require === 'function') {
+            try {
+                return require('../data/quests.js');
+            } catch (_) {
+                try {
+                    return require('./src/data/quests.js');
+                } catch (_ignored) {}
+            }
+        }
+        return (this.config && this.config.quests) || {};
     }
 
     /**
@@ -68,7 +111,12 @@ class GameManager {
             inventory: this.inventory,
             quests: this.quests,
             equipment: this.equipment,
-            discoveryData: this.discoveryData
+            discoveryData: this.discoveryData,
+            unlockedRecipes: this.unlockedRecipes,
+            tutorialState: this.tutorialState,
+            worldFlags: this.worldFlags,
+            accessibility: this.accessibility,
+            currentMap: this.currentMap
         };
         try {
             if (typeof localStorage !== 'undefined') {
@@ -102,11 +150,42 @@ class GameManager {
                     }
                     if (Array.isArray(data.inventory)) this.inventory = data.inventory;
                     if (Array.isArray(data.quests)) this.quests = data.quests;
-                    if (data.equipment && typeof data.equipment === 'object') {
+                    if (data.equipment && typeof data.equipment === 'object' && !Array.isArray(data.equipment)) {
                         this.equipment = Object.assign({ weapon: null, armor: null, tool: null, accessory: null }, data.equipment);
                     }
-                    if (data.discoveryData && typeof data.discoveryData === 'object') {
+                    if (data.discoveryData && typeof data.discoveryData === 'object' && !Array.isArray(data.discoveryData)) {
                         this.discoveryData = data.discoveryData;
+                    }
+                    if (Array.isArray(data.unlockedRecipes)) {
+                        this.unlockedRecipes = data.unlockedRecipes.filter(r => typeof r === 'string');
+                    }
+                    if (data.tutorialState && typeof data.tutorialState === 'object' && !Array.isArray(data.tutorialState)) {
+                        this.tutorialState = {
+                            completed: Boolean(data.tutorialState.completed),
+                            dismissedSteps: Array.isArray(data.tutorialState.dismissedSteps)
+                                ? data.tutorialState.dismissedSteps.filter(s => typeof s === 'string')
+                                : [],
+                            attackRevealed: Boolean(data.tutorialState.attackRevealed)
+                        };
+                    }
+                    if (data.worldFlags && typeof data.worldFlags === 'object' && !Array.isArray(data.worldFlags)) {
+                        this.worldFlags = Object.assign({}, data.worldFlags);
+                    }
+                    if (data.accessibility && typeof data.accessibility === 'object' && !Array.isArray(data.accessibility)) {
+                        this.accessibility = Object.assign(
+                            JSON.parse(JSON.stringify(this.config.initialAccessibility || { cameraShakeEnabled: true, reducedMotion: false })),
+                            {
+                                cameraShakeEnabled: typeof data.accessibility.cameraShakeEnabled === 'boolean'
+                                    ? data.accessibility.cameraShakeEnabled
+                                    : true,
+                                reducedMotion: typeof data.accessibility.reducedMotion === 'boolean'
+                                    ? data.accessibility.reducedMotion
+                                    : false
+                            }
+                        );
+                    }
+                    if (typeof data.currentMap === 'string' && data.currentMap.length > 0) {
+                        this.currentMap = data.currentMap;
                     }
                     console.log("Partie chargée !");
                     return true;
@@ -119,21 +198,36 @@ class GameManager {
     }
 
     /**
+     * Returns the current inventory quantity for an item id
+     * @param {string} itemId
+     * @returns {number}
+     */
+    getItemCount(itemId) {
+        if (!itemId) return 0;
+        const existing = this.inventory.find(i => i.id === itemId);
+        return existing && typeof existing.qty === 'number' ? existing.qty : 0;
+    }
+
+    /**
      * Adds an item to the inventory
      * @param {InventoryItem} item 
      */
     addItem(item) {
         if (!item || typeof item.id !== 'string') return;
-        
+        const addQty = typeof item.qty === 'number' ? item.qty : 1;
+
         let existing = this.inventory.find(i => i.id === item.id);
-        if(existing) {
-            existing.qty += item.qty;
-            if (item.iconKey && !existing.iconKey) {
-                existing.iconKey = item.iconKey;
-            }
+        if (existing) {
+            existing.qty += addQty;
+            if (item.iconKey && !existing.iconKey) existing.iconKey = item.iconKey;
+            if (item.slot && !existing.slot) existing.slot = item.slot;
+            if (typeof item.damageBonus === 'number' && typeof existing.damageBonus !== 'number') existing.damageBonus = item.damageBonus;
+            if (typeof item.defenseBonus === 'number' && typeof existing.defenseBonus !== 'number') existing.defenseBonus = item.defenseBonus;
+            if (typeof item.harvestBonus === 'number' && typeof existing.harvestBonus !== 'number') existing.harvestBonus = item.harvestBonus;
         } else {
-            this.inventory.push({...item}); // Shallow copy to avoid reference mutation
+            this.inventory.push(Object.assign({}, item, { qty: addQty }));
         }
+        this.syncQuestProgress(null, { skipSave: true });
         this.save();
     }
 
@@ -169,7 +263,215 @@ class GameManager {
     }
 
     /**
-     * Completes a quest goal
+     * Applies quest completion rewards
+     * @param {Object|null} reward
+     */
+    _applyQuestReward(reward) {
+        if (!reward || typeof reward !== 'object') return;
+        if (typeof reward.xp === 'number') this.player.xp += reward.xp;
+        if (typeof reward.gold === 'number') this.player.gold += reward.gold;
+        if (Array.isArray(reward.items)) {
+            reward.items.forEach(item => this.addItem(Object.assign({}, item)));
+        }
+        if (Array.isArray(reward.unlockRecipes)) {
+            reward.unlockRecipes.forEach(rid => this.unlockRecipe(rid));
+        }
+        while (this.checkLevelUp()) {}
+        if (typeof reward.unlockQuest === 'string' && reward.unlockQuest) {
+            this.startQuest(reward.unlockQuest);
+        }
+    }
+
+    /**
+     * Starts a data-driven quest from QuestsData or config.quests
+     * @param {string} questId
+     * @returns {Object|null}
+     */
+    startQuest(questId) {
+        if (!questId) return null;
+        const existingIndex = this.quests.findIndex(q => q.id === questId);
+        if (existingIndex !== -1) {
+            const existing = this.quests[existingIndex];
+            if (existing.status === 'active' || existing.status === 'completed') {
+                return existing;
+            }
+            existing.status = 'active';
+            existing.stepIndex = 0;
+            existing.stepProgress = 0;
+            if (Array.isArray(existing.steps) && existing.steps.length > 0) {
+                existing.desc = existing.steps[0].objectiveText || existing.steps[0].title || existing.desc;
+            }
+            this.syncQuestProgress(null, { skipSave: true });
+            this.save();
+            return existing;
+        }
+
+        const catalog = this._getQuestsData();
+        const template = catalog && catalog[questId];
+        if (!template) return null;
+
+        const quest = JSON.parse(JSON.stringify(template));
+        quest.status = 'active';
+        quest.stepIndex = 0;
+        quest.stepProgress = 0;
+        if (Array.isArray(quest.steps) && quest.steps.length > 0) {
+            quest.desc = quest.steps[0].objectiveText || quest.steps[0].title || quest.desc || '';
+        }
+        this.quests.push(quest);
+        this.syncQuestProgress(null, { skipSave: true });
+        this.save();
+        return quest;
+    }
+
+    /**
+     * Advances a multi-step quest to the next (or specified) step, completing it on the final step.
+     * @param {string} questId
+     * @param {number|null} nextStepIndex
+     * @returns {Object|null}
+     */
+    advanceQuestStep(questId, nextStepIndex = null) {
+        const quest = this.quests.find(q => q.id === questId);
+        if (!quest || quest.status !== 'active') return null;
+
+        if (!Array.isArray(quest.steps) || quest.steps.length === 0) {
+            quest.status = 'completed';
+            if (quest.reward) {
+                this._applyQuestReward(quest.reward);
+            } else {
+                this.player.xp += 50;
+                this.player.gold += 20;
+                this.checkLevelUp();
+            }
+            this.save();
+            return quest;
+        }
+
+        const targetIdx = typeof nextStepIndex === 'number'
+            ? nextStepIndex
+            : ((quest.stepIndex || 0) + 1);
+
+        if (targetIdx >= quest.steps.length) {
+            quest.stepIndex = quest.steps.length;
+            quest.stepProgress = 0;
+            quest.status = 'completed';
+            quest.desc = quest.completedDesc || 'Quête terminée !';
+            this._applyQuestReward(quest.reward);
+            this.save();
+            return quest;
+        }
+
+        quest.stepIndex = targetIdx;
+        quest.stepProgress = 0;
+        const step = quest.steps[quest.stepIndex];
+        quest.desc = (step && (step.objectiveText || step.title)) || quest.desc;
+        this.save();
+        return quest;
+    }
+
+    /**
+     * Evaluates active multi-step quests against an optional event and current inventory state.
+     * @param {{type: string, target?: string, amount?: number}|null} event
+     * @param {{skipSave?: boolean}} options
+     * @returns {boolean}
+     */
+    syncQuestProgress(event = null, options = {}) {
+        let updated = false;
+
+        if (event && event.type) {
+            const activeMulti = this.quests.filter(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
+            activeMulti.forEach(q => {
+                const step = q.steps[q.stepIndex || 0];
+                if (!step) return;
+                if (step.type === event.type && (!step.target || step.target === event.target)) {
+                    if (step.countNeeded && step.countNeeded > 1) {
+                        const inc = typeof event.amount === 'number' ? event.amount : 1;
+                        q.stepProgress = Math.min(step.countNeeded, (q.stepProgress || 0) + inc);
+                        updated = true;
+                        if (q.stepProgress >= step.countNeeded) {
+                            this.advanceQuestStep(q.id);
+                        }
+                    } else {
+                        this.advanceQuestStep(q.id);
+                        updated = true;
+                    }
+                }
+            });
+        }
+
+        let changed = true;
+        let guard = 0;
+        while (changed && guard < 10) {
+            changed = false;
+            guard++;
+            const activeCollect = this.quests.filter(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
+            for (const q of activeCollect) {
+                const step = q.steps[q.stepIndex || 0];
+                if (step && step.type === 'collect' && Array.isArray(step.requirements)) {
+                    const met = step.requirements.every(req => this.hasItem(req.id, req.qty));
+                    if (met) {
+                        this.advanceQuestStep(q.id);
+                        changed = true;
+                        updated = true;
+                    }
+                }
+            }
+        }
+
+        if (updated && !(options && options.skipSave)) {
+            this.save();
+        }
+        return updated;
+    }
+
+    /**
+     * Returns the current active objective summary for HUD ObjectiveTracker.
+     * @returns {{questId: string, title: string, objectiveText: string, stepIndex: number, totalSteps: number, counters: Array<{label: string, current: number, target: number}>}|null}
+     */
+    getActiveObjective() {
+        const multiQuest = this.quests.find(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
+        if (multiQuest) {
+            const stepIndex = multiQuest.stepIndex || 0;
+            const step = multiQuest.steps[stepIndex] || multiQuest.steps[multiQuest.steps.length - 1];
+            let counters = [];
+            if (step.type === 'collect' && Array.isArray(step.requirements)) {
+                counters = step.requirements.map(req => ({
+                    label: req.label || req.id,
+                    current: Math.min(req.qty, this.getItemCount(req.id)),
+                    target: req.qty
+                }));
+            } else if (step.countNeeded) {
+                counters = [{
+                    label: step.counterLabel || step.title || 'Progression',
+                    current: Math.min(step.countNeeded, multiQuest.stepProgress || 0),
+                    target: step.countNeeded
+                }];
+            }
+            return {
+                questId: multiQuest.id,
+                title: multiQuest.title,
+                objectiveText: step.objectiveText || step.title || multiQuest.desc || '',
+                stepIndex,
+                totalSteps: multiQuest.steps.length,
+                counters
+            };
+        }
+
+        const flatQuest = this.quests.find(q => q.status === 'active');
+        if (flatQuest) {
+            return {
+                questId: flatQuest.id,
+                title: flatQuest.title,
+                objectiveText: flatQuest.desc || '',
+                stepIndex: 0,
+                totalSteps: 1,
+                counters: []
+            };
+        }
+        return null;
+    }
+
+    /**
+     * Completes a quest goal (supports legacy flat quests and active multi-step quests)
      * @param {string} goalType 
      * @param {string} goalTarget 
      * @returns {boolean} True if a quest was updated
@@ -177,7 +479,7 @@ class GameManager {
     completeQuestGoal(goalType, goalTarget) {
         let updated = false;
         this.quests.forEach(q => {
-            if (q.status === "active" && q.goalType === goalType && q.goalTarget === goalTarget) {
+            if (q.status === "active" && !Array.isArray(q.steps) && q.goalType === goalType && q.goalTarget === goalTarget) {
                 q.status = "completed";
                 this.player.xp += 50;
                 this.player.gold += 20;
@@ -185,6 +487,9 @@ class GameManager {
                 updated = true;
             }
         });
+        if (this.syncQuestProgress({ type: goalType, target: goalTarget }, { skipSave: true })) {
+            updated = true;
+        }
         if (updated) this.save();
         return updated;
     }
@@ -207,55 +512,144 @@ class GameManager {
     }
 
     /**
-     * Crafts an item based on recipeId
-     * @param {string} recipeId 
-     * @returns {boolean} True if crafted successfully
+     * Unlocks a crafting recipe by id
+     * @param {string} recipeId
+     * @returns {boolean}
      */
-    craftItem(recipeId) {
-        const recipes = this.config.recipes || {};
-        let recipe = recipes[recipeId];
-        if(!recipe) return false;
-        
-        let canCraft = true;
-        recipe.cost.forEach(c => {
-            let item = this.inventory.find(i => i.id === c.id);
-            if (!item || item.qty < c.qty) canCraft = false;
-        });
-        
-        if (canCraft) {
-            recipe.cost.forEach(c => this.removeItem(c.id, c.qty));
-            const craftedItem = {
-                id: recipe.result.id,
-                name: recipe.result.name,
-                qty: recipe.result.qty
-            };
-            if (recipe.result.iconKey) craftedItem.iconKey = recipe.result.iconKey;
-            if (recipe.result.slot) craftedItem.slot = recipe.result.slot;
-            if (recipe.result.harvestBonus) craftedItem.harvestBonus = recipe.result.harvestBonus;
-            this.addItem(craftedItem);
-            if (recipe.result.slot && this.equipment && !this.equipment[recipe.result.slot]) {
-                this.equipItem(recipe.result.id, recipe.result.slot);
-            }
+    unlockRecipe(recipeId) {
+        if (!recipeId) return false;
+        if (!Array.isArray(this.unlockedRecipes)) this.unlockedRecipes = [];
+        if (!this.unlockedRecipes.includes(recipeId)) {
+            this.unlockedRecipes.push(recipeId);
+            this.save();
             return true;
         }
         return false;
     }
 
     /**
+     * Checks whether a crafting recipe is unlocked
+     * @param {string} recipeId
+     * @returns {boolean}
+     */
+    isRecipeUnlocked(recipeId) {
+        if (!recipeId) return false;
+        if (!Array.isArray(this.unlockedRecipes)) return true;
+        return this.unlockedRecipes.includes(recipeId);
+    }
+
+    /**
+     * Crafts an item based on recipeId.
+     * Returns strict boolean by default for backward compatibility, or detailed result when options.detailed === true.
+     * @param {string} recipeId 
+     * @param {{detailed?: boolean, autoEquip?: boolean}} options
+     * @returns {boolean|Object}
+     */
+    craftItem(recipeId, options = {}) {
+        const detailed = Boolean(options && options.detailed === true);
+        const recipes = this.config.recipes || {};
+        let recipe = recipes[recipeId];
+        if (!recipe) {
+            this.lastCraftResult = { success: false, reason: 'unknown_recipe', item: null, autoEquipped: false, canEquip: false };
+            return detailed ? this.lastCraftResult : false;
+        }
+        if (!this.isRecipeUnlocked(recipeId)) {
+            this.lastCraftResult = { success: false, reason: 'recipe_locked', item: null, autoEquipped: false, canEquip: false };
+            return detailed ? this.lastCraftResult : false;
+        }
+
+        let canCraft = true;
+        recipe.cost.forEach(c => {
+            if (!this.hasItem(c.id, c.qty)) canCraft = false;
+        });
+
+        if (!canCraft) {
+            this.lastCraftResult = { success: false, reason: 'missing_ingredients', item: null, autoEquipped: false, canEquip: false };
+            return detailed ? this.lastCraftResult : false;
+        }
+
+        recipe.cost.forEach(c => this.removeItem(c.id, c.qty));
+        const craftedItem = {
+            id: recipe.result.id,
+            name: recipe.result.name,
+            qty: recipe.result.qty
+        };
+        if (recipe.result.iconKey) craftedItem.iconKey = recipe.result.iconKey;
+        if (recipe.result.slot) craftedItem.slot = recipe.result.slot;
+        if (typeof recipe.result.harvestBonus === 'number') craftedItem.harvestBonus = recipe.result.harvestBonus;
+        if (typeof recipe.result.damageBonus === 'number') craftedItem.damageBonus = recipe.result.damageBonus;
+        if (typeof recipe.result.defenseBonus === 'number') craftedItem.defenseBonus = recipe.result.defenseBonus;
+
+        this.addItem(craftedItem);
+
+        const canEquip = Boolean(recipe.result.slot);
+        const shouldAutoEquip = !options || options.autoEquip !== false;
+        let autoEquipped = false;
+        if (canEquip && shouldAutoEquip && this.equipment && !this.equipment[recipe.result.slot]) {
+            autoEquipped = this.equipItem(recipe.result.id, recipe.result.slot);
+        }
+
+        this.syncQuestProgress({ type: 'craft', target: recipeId });
+        this.lastCraftResult = {
+            success: true,
+            reason: null,
+            item: craftedItem,
+            autoEquipped,
+            canEquip
+        };
+        return detailed ? this.lastCraftResult : true;
+    }
+
+    /**
+     * Convenience helper returning detailed craft outcome object.
+     * @param {string} recipeId
+     * @param {Object} options
+     * @returns {Object}
+     */
+    craftItemDetailed(recipeId, options = {}) {
+        return this.craftItem(recipeId, Object.assign({}, options, { detailed: true }));
+    }
+
+    /**
      * Equips an owned item into an equipment slot ('weapon' | 'armor' | 'tool' | 'accessory')
      */
-    equipItem(itemId, slot = 'tool') {
-        if (!this.equipment || !Object.prototype.hasOwnProperty.call(this.equipment, slot)) return false;
+    equipItem(itemId, slot = null) {
         const owned = this.inventory.find(i => i.id === itemId);
         if (!owned) return false;
-        this.equipment[slot] = {
+        const targetSlot = slot || owned.slot || 'tool';
+        if (!this.equipment || !Object.prototype.hasOwnProperty.call(this.equipment, targetSlot)) return false;
+        this.equipment[targetSlot] = {
             id: owned.id,
             name: owned.name,
             iconKey: owned.iconKey || null,
-            harvestBonus: owned.harvestBonus || (owned.id === 'hatchet' ? 1 : 0)
+            slot: targetSlot,
+            harvestBonus: owned.harvestBonus || (owned.id === 'hatchet' ? 1 : 0),
+            damageBonus: owned.damageBonus || 0,
+            defenseBonus: owned.defenseBonus || 0
         };
         this.save();
         return true;
+    }
+
+    /**
+     * Returns total effective attack damage (base damage + equipped weapon/accessory bonuses).
+     * @returns {number}
+     */
+    getEffectiveDamage() {
+        const base = (this.player && typeof this.player.damage === 'number') ? this.player.damage : 0;
+        const weaponBonus = (this.equipment && this.equipment.weapon && this.equipment.weapon.damageBonus) || 0;
+        const accBonus = (this.equipment && this.equipment.accessory && this.equipment.accessory.damageBonus) || 0;
+        return base + weaponBonus + accBonus;
+    }
+
+    /**
+     * Returns total effective defense from equipped armor & accessory.
+     * @returns {number}
+     */
+    getEffectiveDefense() {
+        const armorBonus = (this.equipment && this.equipment.armor && this.equipment.armor.defenseBonus) || 0;
+        const accBonus = (this.equipment && this.equipment.accessory && this.equipment.accessory.defenseBonus) || 0;
+        return armorBonus + accBonus;
     }
 
     /**
@@ -276,11 +670,12 @@ class GameManager {
      * @returns {boolean} True if used successfully
      */
     useItem(itemId) {
+        if (itemId !== 'potion' && itemId !== 'berry') return false;
         if (this.removeItem(itemId, 1)) {
-            if (itemId === 'potion') {
-                this.player.hp = Math.min(this.player.maxHp, this.player.hp + 30);
-                return true;
-            }
+            const heal = itemId === 'potion' ? 30 : 15;
+            this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+            this.save();
+            return true;
         }
         return false;
     }
