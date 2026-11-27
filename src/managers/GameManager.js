@@ -148,10 +148,25 @@ class GameManager {
                             data.player
                         );
                     }
-                    if (Array.isArray(data.inventory)) this.inventory = data.inventory;
-                    if (Array.isArray(data.quests)) this.quests = data.quests;
+                    if (Array.isArray(data.inventory)) {
+                        this.inventory = data.inventory
+                            .filter(item => item && typeof item === 'object' && !Array.isArray(item) && typeof item.id === 'string' && typeof item.qty === 'number' && Number.isFinite(item.qty))
+                            .map(item => Object.assign({}, item));
+                    }
+                    if (Array.isArray(data.quests)) {
+                        this.quests = data.quests
+                            .filter(q => q && typeof q === 'object' && !Array.isArray(q) && typeof q.id === 'string' && typeof q.status === 'string')
+                            .map(q => JSON.parse(JSON.stringify(q)));
+                    }
                     if (data.equipment && typeof data.equipment === 'object' && !Array.isArray(data.equipment)) {
-                        this.equipment = Object.assign({ weapon: null, armor: null, tool: null, accessory: null }, data.equipment);
+                        const sanitizedEquipment = { weapon: null, armor: null, tool: null, accessory: null };
+                        ['weapon', 'armor', 'tool', 'accessory'].forEach(slot => {
+                            const entry = data.equipment[slot];
+                            if (entry && typeof entry === 'object' && !Array.isArray(entry) && typeof entry.id === 'string') {
+                                sanitizedEquipment[slot] = Object.assign({}, entry);
+                            }
+                        });
+                        this.equipment = sanitizedEquipment;
                     }
                     if (data.discoveryData && typeof data.discoveryData === 'object' && !Array.isArray(data.discoveryData)) {
                         this.discoveryData = data.discoveryData;
@@ -346,11 +361,15 @@ class GameManager {
             return quest;
         }
 
-        const targetIdx = typeof nextStepIndex === 'number'
+        const targetIdx = (nextStepIndex !== undefined && nextStepIndex !== null)
             ? nextStepIndex
             : ((quest.stepIndex || 0) + 1);
 
-        if (targetIdx >= quest.steps.length) {
+        if (!Number.isInteger(targetIdx) || targetIdx < 0 || targetIdx > quest.steps.length) {
+            return null;
+        }
+
+        if (targetIdx === quest.steps.length) {
             quest.stepIndex = quest.steps.length;
             quest.stepProgress = 0;
             quest.status = 'completed';
@@ -382,6 +401,7 @@ class GameManager {
             activeMulti.forEach(q => {
                 const step = q.steps[q.stepIndex || 0];
                 if (!step) return;
+                if (step.type === 'collect' && Array.isArray(step.requirements)) return;
                 if (step.type === event.type && (!step.target || step.target === event.target)) {
                     if (step.countNeeded && step.countNeeded > 1) {
                         const inc = typeof event.amount === 'number' ? event.amount : 1;
@@ -636,9 +656,10 @@ class GameManager {
      * @returns {number}
      */
     getEffectiveDamage() {
-        const base = (this.player && typeof this.player.damage === 'number') ? this.player.damage : 0;
-        const weaponBonus = (this.equipment && this.equipment.weapon && this.equipment.weapon.damageBonus) || 0;
-        const accBonus = (this.equipment && this.equipment.accessory && this.equipment.accessory.damageBonus) || 0;
+        const toFinite = val => (typeof val === 'number' || (typeof val === 'string' && val.trim() !== '')) && Number.isFinite(Number(val)) ? Number(val) : 0;
+        const base = this.player ? toFinite(this.player.damage) : 0;
+        const weaponBonus = (this.equipment && this.equipment.weapon) ? toFinite(this.equipment.weapon.damageBonus) : 0;
+        const accBonus = (this.equipment && this.equipment.accessory) ? toFinite(this.equipment.accessory.damageBonus) : 0;
         return base + weaponBonus + accBonus;
     }
 
@@ -647,8 +668,9 @@ class GameManager {
      * @returns {number}
      */
     getEffectiveDefense() {
-        const armorBonus = (this.equipment && this.equipment.armor && this.equipment.armor.defenseBonus) || 0;
-        const accBonus = (this.equipment && this.equipment.accessory && this.equipment.accessory.defenseBonus) || 0;
+        const toFinite = val => (typeof val === 'number' || (typeof val === 'string' && val.trim() !== '')) && Number.isFinite(Number(val)) ? Number(val) : 0;
+        const armorBonus = (this.equipment && this.equipment.armor) ? toFinite(this.equipment.armor.defenseBonus) : 0;
+        const accBonus = (this.equipment && this.equipment.accessory) ? toFinite(this.equipment.accessory.defenseBonus) : 0;
         return armorBonus + accBonus;
     }
 
