@@ -164,6 +164,18 @@ class InputManager {
         if (!this._sceneContexts) {
             this._sceneContexts = new Map();
         }
+        // Evict superseded scene instances (same scene key or prior headless harness registry)
+        const sceneKey = scene.key || (scene.sys && scene.sys.settings && scene.sys.settings.key) || null;
+        const sceneRegistry = (scene.scene && scene.scene.registry) ? scene.scene.registry : null;
+        for (const existingScene of Array.from(this._sceneContexts.keys())) {
+            if (existingScene === scene) continue;
+            const existingKey = existingScene.key || (existingScene.sys && existingScene.sys.settings && existingScene.sys.settings.key) || null;
+            const existingReg = (existingScene.scene && existingScene.scene.registry) ? existingScene.scene.registry : null;
+            if ((sceneKey && existingKey === sceneKey) || (sceneRegistry && existingReg && existingReg !== sceneRegistry)) {
+                this._sceneContexts.delete(existingScene);
+            }
+        }
+
         let ctx = this._sceneContexts.get(scene);
         if (!ctx) {
             ctx = { scene, keyObjects: {}, listenersBound: false };
