@@ -30,78 +30,137 @@ class HUDScene extends Phaser.Scene {
     }
 
     create() {
+        if (this.cameras && this.cameras.main) {
+            this.cameras.main.roundPixels = true;
+        }
+
         // UI Container principal
         this.uiGroup = this.add.group();
 
-        // 1. Barre de dialogue
-        this.dialogueBox = this.add.graphics();
+        // 1. Barre de dialogue (profondeur 20)
+        this.dialogueBox = this.add.graphics().setDepth(20);
         this.dialogueBox.fillStyle(0x0c151c, 0.95);
         this.dialogueBox.lineStyle(3, 0xb89947); // Gold border
         this.dialogueBox.fillRoundedRect(100, 430, 600, 130, 8);
         this.dialogueBox.strokeRoundedRect(100, 430, 600, 130, 8);
-        
+
         // Boîte du nom
-        this.dialogueNameBox = this.add.graphics();
+        this.dialogueNameBox = this.add.graphics().setDepth(20);
         this.dialogueNameBox.fillStyle(0x0c151c, 1);
         this.dialogueNameBox.lineStyle(3, 0xb89947);
         this.dialogueNameBox.fillRoundedRect(120, 410, 140, 40, 4);
         this.dialogueNameBox.strokeRoundedRect(120, 410, 140, 40, 4);
 
-        this.dialogueName = this.add.text(130, 422, "", { fontSize: '16px', fontFamily: '"Press Start 2P", monospace', color: '#ffd700' });
-        this.dialogueText = this.add.text(125, 460, "", { fontSize: '14px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', wordWrap: { width: 550 }, lineSpacing: 8 });
-        
+        this.dialogueName = this.add.text(130, 422, "", { fontSize: '16px', fontFamily: '"Press Start 2P", monospace', color: '#ffd700' }).setDepth(20);
+        this.dialogueText = this.add.text(125, 460, "", { fontSize: '14px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', wordWrap: { width: 550 }, lineSpacing: 8 }).setDepth(20);
+
         // Triangle clignotant
-        this.dialogueIndicator = this.add.triangle(670, 540, 0, 0, 14, 0, 7, 10, 0xffffff);
+        this.dialogueIndicator = this.add.triangle(670, 540, 0, 0, 14, 0, 7, 10, 0xffffff).setDepth(20);
         this.tweens.add({ targets: this.dialogueIndicator, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
         this.dialogueGroup = this.add.group([this.dialogueBox, this.dialogueNameBox, this.dialogueName, this.dialogueText, this.dialogueIndicator]);
         this.dialogueGroup.setVisible(false);
         this.isDialogueActive = false;
 
-        // 2. Écran d'inventaire / Quêtes / Craft / Carte (cadre fantasy sombre & doré)
-        this.menuBox = this.add.graphics();
+        // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Carte / Pause (profondeur 30)
+        this.menuBox = this.add.graphics().setDepth(30);
         this.menuBox.fillStyle(0x0c151c, 0.95);
         this.menuBox.lineStyle(4, 0xb89947);
         this.menuBox.fillRoundedRect(50, 50, 700, 400, 8);
         this.menuBox.strokeRoundedRect(50, 50, 700, 400, 8);
         this.menuBox.lineStyle(2, 0x5c4620);
         this.menuBox.strokeRoundedRect(56, 56, 688, 388, 5);
-        
-        this.menuTitle = this.add.text(72, 68, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 });
-        this.menuContent = this.add.text(72, 116, "", { fontSize: '13px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 });
-        
+
+        this.menuTitle = this.add.text(72, 68, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(30);
+        this.menuContent = this.add.text(72, 116, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(30);
+
         this.itemIcons = [];
         this.extendedIcons = [];
-        this.mapOverlayGraphics = this.add.graphics();
+        this.menuInteractiveWidgets = [];
+        this.workbenchRecipes = [];
+        this.workbenchOptions = {};
+        this._craftFeedback = null;
+        this._lastCraftedEquipCandidate = null;
+        this.activeMenuType = null;
+
+        this.mapOverlayGraphics = this.add.graphics().setDepth(30);
         this.mapOverlayGraphics.setVisible(false);
         this.menuGroup = this.add.group([this.menuBox, this.menuTitle, this.menuContent, this.mapOverlayGraphics]);
         this.menuGroup.setVisible(false);
         this.isMenuActive = false;
         this.menuSelectionIndex = 0;
 
-        // 3. HUD minimal d'exploration (HP, MP, Outil, Zone de danger, Prompt contextuel, Bannière découverte)
-        this.hudBarGraphics = this.add.graphics();
-        this.hudHpText = this.add.text(22, 18, "PV 100/100", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', stroke: '#000', strokeThickness: 2 });
-        this.hudMpText = this.add.text(22, 35, "PM 50/50", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#e1f5fe', stroke: '#000', strokeThickness: 2 });
-        this.hudZoneText = this.add.text(18, 54, "Zone Paisible", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#8ae645', stroke: '#000', strokeThickness: 2 });
-        this.hudToolText = this.add.text(18, 69, "Outil: Mains nues", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 });
-        this.contextPromptText = this.add.text(400, 566, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#0c151cd8', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5);
+        // 3. HUD minimal d'exploration (profondeur 10)
+        this.hudBarGraphics = this.add.graphics().setDepth(10);
+        this.hudHpText = this.add.text(22, 18, "PV 100/100", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+        this.hudMpText = this.add.text(22, 35, "PM 50/50", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#e1f5fe', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+        this.hudZoneText = this.add.text(18, 54, "● Zone Paisible", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#8ae645', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+        this.hudToolText = this.add.text(18, 69, "Outil: Mains nues", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+        this.hudWeaponText = this.add.text(18, 84, "Arme: Aucune", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffe082', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+
+        // 3b. ObjectiveTracker discret en haut à droite (profondeur 10)
+        this.objectiveBox = this.add.graphics().setDepth(10);
+        this.objectiveHeaderText = this.add.text(544, 16, "", { fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 236 } }).setDepth(10);
+        this.objectiveBodyText = this.add.text(544, 34, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', stroke: '#000', strokeThickness: 2, wordWrap: { width: 236 }, lineSpacing: 4 }).setDepth(10);
+        this.objectiveText = this.objectiveBodyText;
+        this.objectiveGroup = this.add.group([this.objectiveBox, this.objectiveHeaderText, this.objectiveBodyText]);
+        this.objectiveGroup.setVisible(false);
+
+        // 3c. Prompt contextuel bas & Bannière découverte (profondeur 15)
+        this.contextPromptText = this.add.text(400, 566, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#0c151cd8', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
         this.contextPromptText.setVisible(false);
-        this.discoveryBannerText = this.add.text(400, 44, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 8 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
+        this.discoveryBannerText = this.add.text(400, 44, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 8 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
         this.discoveryBannerText.setVisible(false);
+
         this._currentZoneLabel = "Zone Paisible";
         this._currentZoneColor = "#8ae645";
-        this.drawMinimalHUD();
+        this._currentZoneDangerLevel = "peaceful";
+        this._contextPromptPayload = null;
+        this._hudDirty = true;
+        this._lastHudSignature = null;
+        this._objectiveDirty = true;
+        this._lastObjectiveKey = null;
+        this._lastAnnouncedObjectiveKey = null;
+        this._isFirstObjectiveRender = true;
 
-        // Écouteurs globaux
+        this.drawMinimalHUD();
+        this.updateObjectiveTracker(true);
+        this._isFirstObjectiveRender = false;
+        this._syncReducedMotionDomClass();
+
+        // Centralisation InputManager + touches conservées pour compatibilité tests
+        const im = this._getInputManager();
+        if (im && typeof im.attachScene === 'function') {
+            im.attachScene(this);
+        }
+        if (im && typeof im.onInputModeChange === 'function') {
+            this._unsubInputMode = im.onInputModeChange(() => {
+                this._renderContextPrompt();
+                if (this.isMenuActive) {
+                    this.refreshActiveMenu();
+                }
+            });
+        }
+
+        // Écouteurs globaux WorldScene
         const worldScene = this.scene.get('WorldScene');
+        this._boundWorldScene = worldScene;
         if (worldScene && worldScene.events) {
             worldScene.events.on('StartDialogue', this.showDialogue, this);
             worldScene.events.on('DiscoveryBanner', this.showDiscoveryBanner, this);
             worldScene.events.on('ZoneChanged', this.onZoneChanged, this);
             worldScene.events.on('PromptUpdate', this.updateContextPrompt, this);
+            worldScene.events.on('InventoryUpdated', this._markHudAndObjectiveDirty, this);
+            worldScene.events.on('QuestUpdated', this._markHudAndObjectiveDirty, this);
+            worldScene.events.on('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
+            worldScene.events.on('HudDirty', this._markHudAndObjectiveDirty, this);
+            worldScene.events.on('OpenWorkbench', this.openWorkbench, this);
         }
-        
+
+        if (this.events && typeof this.events.once === 'function') {
+            this.events.once('shutdown', this._onShutdown, this);
+        }
+
         this.spaceKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
         this.enterKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ENTER);
         this.iKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.I);
@@ -109,10 +168,14 @@ class HUDScene extends Phaser.Scene {
         this.kKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.K);
         this.cKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C);
         this.mKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
+        this.eKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
         this.escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+        this.upKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
+        this.downKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
         this.num1Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE);
         this.num2Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
         this.num3Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
+        this.num4Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.FOUR);
 
         // Placement d'un repère personnel à la souris lorsque la carte est ouverte
         if (this.input && typeof this.input.on === 'function') {
@@ -124,6 +187,86 @@ class HUDScene extends Phaser.Scene {
         }
     }
 
+    _getInputManager() {
+        return (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
+    }
+
+    _isReducedMotion() {
+        return Boolean(typeof window !== 'undefined' && window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+    }
+
+    _syncReducedMotionDomClass() {
+        if (typeof document !== 'undefined' && document.body && document.body.classList && typeof document.body.classList.toggle === 'function') {
+            document.body.classList.toggle('reduced-motion', this._isReducedMotion());
+        }
+    }
+
+    _isKeyJustDown(keyObj) {
+        const im = this._getInputManager();
+        if (im && typeof im.isKeyJustDown === 'function') {
+            return im.isKeyJustDown(keyObj, this);
+        }
+        return Boolean(keyObj && keyObj.isJustDown);
+    }
+
+    _markHudAndObjectiveDirty() {
+        this._hudDirty = true;
+        this._objectiveDirty = true;
+    }
+
+    _onShutdown() {
+        if (this._boundWorldScene && this._boundWorldScene.events) {
+            this._boundWorldScene.events.off('StartDialogue', this.showDialogue, this);
+            this._boundWorldScene.events.off('DiscoveryBanner', this.showDiscoveryBanner, this);
+            this._boundWorldScene.events.off('ZoneChanged', this.onZoneChanged, this);
+            this._boundWorldScene.events.off('PromptUpdate', this.updateContextPrompt, this);
+            this._boundWorldScene.events.off('InventoryUpdated', this._markHudAndObjectiveDirty, this);
+            this._boundWorldScene.events.off('QuestUpdated', this._markHudAndObjectiveDirty, this);
+            this._boundWorldScene.events.off('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
+            this._boundWorldScene.events.off('HudDirty', this._markHudAndObjectiveDirty, this);
+            this._boundWorldScene.events.off('OpenWorkbench', this.openWorkbench, this);
+        }
+        if (typeof this._unsubInputMode === 'function') {
+            this._unsubInputMode();
+            this._unsubInputMode = null;
+        }
+        if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
+            this.typewriterEvent.remove();
+            this.typewriterEvent = null;
+        }
+    }
+
+    _getHudSignature() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const p = gs && gs.player ? gs.player : null;
+        if (!p) return null;
+        const eq = gs.equipment || {};
+        const acc = gs.accessibility || {};
+        return [
+            Math.ceil(p.hp !== undefined ? p.hp : (p.maxHp || 100)),
+            p.maxHp || 100,
+            Math.ceil(p.mp !== undefined ? p.mp : (p.maxMp || 50)),
+            p.maxMp || 50,
+            p.stamina !== undefined ? Math.ceil(p.stamina) : -1,
+            p.maxStamina !== undefined ? p.maxStamina : -1,
+            eq.tool ? eq.tool.id : '',
+            eq.weapon ? eq.weapon.id : '',
+            eq.weapon ? (eq.weapon.damageBonus || 0) : 0,
+            acc.cameraShakeEnabled !== false ? 1 : 0,
+            acc.reducedMotion ? 1 : 0,
+            this._currentZoneLabel,
+            this._currentZoneColor,
+            this._currentZoneDangerLevel || 'peaceful'
+        ].join('|');
+    }
+
+    _getZoneDangerSymbol(level) {
+        if (level === 'wild') return '▲';
+        if (level === 'hostile') return '◆';
+        if (level === 'cursed') return '✖';
+        return '●';
+    }
+
     drawMinimalHUD() {
         if (!this.hudBarGraphics || !window.gameState || !window.gameState.player) return;
         const p = window.gameState.player;
@@ -133,18 +276,21 @@ class HUDScene extends Phaser.Scene {
         const curMp = Phaser.Math.Clamp(p.mp !== undefined ? p.mp : maxMp, 0, maxMp);
         const hpRatio = curHp / maxHp;
         const mpRatio = curMp / maxMp;
+        const hasStamina = typeof p.stamina === 'number';
+        const maxStam = Math.max(1, p.maxStamina || 100);
+        const stamRatio = hasStamina ? Phaser.Math.Clamp(p.stamina / maxStam, 0, 1) : 0;
 
         this.hudBarGraphics.clear();
         // Cadre compact fantasy pixel-art (double bordure or/bronze)
         this.hudBarGraphics.fillStyle(0x0c151c, 0.84);
         this.hudBarGraphics.lineStyle(2, 0xc9a24b);
-        this.hudBarGraphics.fillRoundedRect(10, 10, 198, 76, 6);
-        this.hudBarGraphics.strokeRoundedRect(10, 10, 198, 76, 6);
+        this.hudBarGraphics.fillRoundedRect(10, 10, 214, 92, 6);
+        this.hudBarGraphics.strokeRoundedRect(10, 10, 214, 92, 6);
 
         // Barre HP avec reflet lumineux haut
         this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 16, 182, 13);
-        const hpW = Math.floor(182 * hpRatio);
+        this.hudBarGraphics.fillRect(18, 16, 198, 13);
+        const hpW = Math.floor(198 * hpRatio);
         if (hpW > 0) {
             this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x4caf50 : 0xe53935);
             this.hudBarGraphics.fillRect(18, 16, hpW, 13);
@@ -152,26 +298,107 @@ class HUDScene extends Phaser.Scene {
             this.hudBarGraphics.fillRect(18, 16, hpW, 4);
         }
 
-        // Barre MP avec reflet lumineux haut
+        // Barre MP (et endurance si présente)
+        const mpBarW = hasStamina ? 106 : 198;
         this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 33, 182, 12);
-        const mpW = Math.floor(182 * mpRatio);
+        this.hudBarGraphics.fillRect(18, 33, mpBarW, 12);
+        const mpW = Math.floor(mpBarW * mpRatio);
         if (mpW > 0) {
             this.hudBarGraphics.fillStyle(0x2196f3);
             this.hudBarGraphics.fillRect(18, 33, mpW, 12);
             this.hudBarGraphics.fillStyle(0x64b5f6);
             this.hudBarGraphics.fillRect(18, 33, mpW, 4);
         }
+        if (hasStamina) {
+            this.hudBarGraphics.fillStyle(0x1b2229);
+            this.hudBarGraphics.fillRect(128, 33, 88, 12);
+            const stamW = Math.floor(88 * stamRatio);
+            if (stamW > 0) {
+                this.hudBarGraphics.fillStyle(0xffb300);
+                this.hudBarGraphics.fillRect(128, 33, stamW, 12);
+            }
+        }
 
-        if (this.hudHpText) this.hudHpText.setText(`PV ${Math.ceil(curHp)}/${maxHp}`);
-        if (this.hudMpText) this.hudMpText.setText(`PM ${Math.ceil(curMp)}/${maxMp}`);
+        const lowHpPrefix = hpRatio <= 0.3 ? '[!] ' : '';
+        if (this.hudHpText) this.hudHpText.setText(`${lowHpPrefix}PV ${Math.ceil(curHp)}/${maxHp}`);
+        if (this.hudMpText) {
+            this.hudMpText.setText(hasStamina
+                ? `PM ${Math.ceil(curMp)}/${maxMp}  END ${Math.ceil(p.stamina)}`
+                : `PM ${Math.ceil(curMp)}/${maxMp}`);
+        }
         if (this.hudZoneText) {
-            this.hudZoneText.setText(this._currentZoneLabel);
+            const symbol = this._getZoneDangerSymbol(this._currentZoneDangerLevel);
+            this.hudZoneText.setText(`${symbol} ${this._currentZoneLabel}`);
             this.hudZoneText.setColor(this._currentZoneColor);
         }
+        const eq = window.gameState.equipment || {};
         if (this.hudToolText) {
-            const tool = window.gameState.equipment && window.gameState.equipment.tool;
+            const tool = eq.tool;
             this.hudToolText.setText(tool ? `Outil: ${tool.name}` : "Outil: Mains nues");
+        }
+        if (this.hudWeaponText) {
+            const weapon = eq.weapon;
+            this.hudWeaponText.setText(weapon ? `Arme: ${weapon.name} (+${weapon.damageBonus || 0})` : "Arme: Aucune");
+        }
+
+        this._lastHudSignature = this._getHudSignature();
+        this._hudDirty = false;
+    }
+
+    updateObjectiveTracker(force = false) {
+        if (!this.objectiveGroup || !this.objectiveBox) return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const obj = (gs && typeof gs.getActiveObjective === 'function') ? gs.getActiveObjective() : null;
+
+        let objKey = 'NONE';
+        if (obj) {
+            const countersKey = Array.isArray(obj.counters)
+                ? obj.counters.map(c => `${c.label}:${c.current}/${c.target}`).join(',')
+                : '';
+            objKey = `${obj.questId || ''}|${obj.stepIndex || 0}|${obj.objectiveText || ''}|${countersKey}`;
+        }
+
+        if (!force && !this._objectiveDirty && objKey === this._lastObjectiveKey) {
+            return;
+        }
+        this._lastObjectiveKey = objKey;
+        this._objectiveDirty = false;
+
+        if (!obj) {
+            this.objectiveGroup.setVisible(false);
+            return;
+        }
+
+        this.objectiveGroup.setVisible(true);
+        const stepSuffix = obj.totalSteps > 1 ? ` (${(obj.stepIndex || 0) + 1}/${obj.totalSteps})` : '';
+        this.objectiveHeaderText.setText(`◈ ${obj.title || 'Objectif'}${stepSuffix}`);
+
+        const lines = [obj.objectiveText || ''];
+        if (Array.isArray(obj.counters)) {
+            obj.counters.forEach(c => {
+                const done = c.current >= c.target;
+                lines.push(` ${done ? '[✓]' : '[ ]'} ${c.label}: ${c.current}/${c.target}`);
+            });
+        }
+        const bodyText = lines.filter(Boolean).join('\n');
+        this.objectiveBodyText.setText(bodyText);
+
+        const lineCount = Math.max(2, lines.length + 1);
+        const boxH = Math.min(116, Math.max(54, 24 + lineCount * 13));
+        this.objectiveBox.clear();
+        this.objectiveBox.fillStyle(0x0c151c, 0.84);
+        this.objectiveBox.lineStyle(2, 0xc9a24b);
+        this.objectiveBox.fillRoundedRect(532, 10, 258, boxH, 6);
+        this.objectiveBox.strokeRoundedRect(532, 10, 258, boxH, 6);
+
+        const stepKey = `${obj.questId || ''}:${obj.stepIndex || 0}`;
+        if (!this._isFirstObjectiveRender && stepKey !== this._lastAnnouncedObjectiveKey) {
+            this._lastAnnouncedObjectiveKey = stepKey;
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(`Nouvel objectif : ${obj.objectiveText}`);
+            }
+        } else if (this._isFirstObjectiveRender) {
+            this._lastAnnouncedObjectiveKey = stepKey;
         }
     }
 
@@ -179,17 +406,53 @@ class HUDScene extends Phaser.Scene {
         if (!zoneInfo) return;
         this._currentZoneLabel = zoneInfo.dangerLabel || zoneInfo.zoneName || "Zone Paisible";
         this._currentZoneColor = zoneInfo.color || "#8ae645";
+        this._currentZoneDangerLevel = zoneInfo.dangerLevel || "peaceful";
+        this._hudDirty = true;
         this.drawMinimalHUD();
     }
 
-    updateContextPrompt(text) {
-        if (!this.contextPromptText) return;
-        if (text && !this.isMenuActive && !this.isDialogueActive) {
-            this.contextPromptText.setText(text);
-            this.contextPromptText.setVisible(true);
+    showPrompt(actionOrText, verb = '') {
+        if (!actionOrText) {
+            this._contextPromptPayload = null;
+        } else if (typeof actionOrText === 'object') {
+            this._contextPromptPayload = {
+                action: actionOrText.action || 'INTERACT',
+                verb: actionOrText.verb || ''
+            };
+        } else if (verb) {
+            this._contextPromptPayload = { action: String(actionOrText), verb: String(verb) };
         } else {
-            this.contextPromptText.setVisible(false);
+            this._contextPromptPayload = String(actionOrText);
         }
+        this._renderContextPrompt();
+    }
+
+    updateContextPrompt(payload) {
+        this.showPrompt(payload);
+    }
+
+    _renderContextPrompt() {
+        if (!this.contextPromptText) return;
+        if (this.isMenuActive || this.isDialogueActive || !this._contextPromptPayload) {
+            this.contextPromptText.setVisible(false);
+            return;
+        }
+        const im = this._getInputManager();
+        let resolved = '';
+        if (typeof this._contextPromptPayload === 'object') {
+            resolved = im
+                ? im.getPrompt(this._contextPromptPayload.action, this._contextPromptPayload.verb)
+                : `[E] ${this._contextPromptPayload.verb}`;
+        } else {
+            resolved = String(this._contextPromptPayload);
+        }
+        if (!resolved.trim()) {
+            this.contextPromptText.setVisible(false);
+            return;
+        }
+        const badged = resolved.startsWith('▸') ? resolved : `▸ ${resolved}`;
+        this.contextPromptText.setText(badged);
+        this.contextPromptText.setVisible(true);
     }
 
     showDiscoveryBanner(message, color = '#ffd54f') {
@@ -198,12 +461,13 @@ class HUDScene extends Phaser.Scene {
         this.discoveryBannerText.setColor(color);
         this.discoveryBannerText.setAlpha(1);
         this.discoveryBannerText.setVisible(true);
+        const fadeDuration = this._isReducedMotion() ? 0 : 400;
         this.time.delayedCall(2600, () => {
             if (this.discoveryBannerText) {
                 this.tweens.add({
                     targets: this.discoveryBannerText,
                     alpha: 0,
-                    duration: 400,
+                    duration: fadeDuration,
                     onComplete: () => {
                         if (this.discoveryBannerText) this.discoveryBannerText.setVisible(false);
                     }
@@ -212,108 +476,325 @@ class HUDScene extends Phaser.Scene {
         });
     }
 
-    update() {
-        this.drawMinimalHUD();
+    update(time, delta) {
+        const sig = this._getHudSignature();
+        if (this._hudDirty || sig !== this._lastHudSignature) {
+            this.drawMinimalHUD();
+        }
+        this.updateObjectiveTracker();
 
-        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
-        if (this.isMenuActive && im && typeof im.update === 'function') {
-            im.update();
+        const im = this._getInputManager();
+        const worldScene = this.scene ? this.scene.get('WorldScene') : null;
+        const worldActive = Boolean(worldScene && worldScene.player && worldScene.active !== false && !worldScene.isPaused && !worldScene.isSleeping);
+        if (im && typeof im.update === 'function' && (this.isMenuActive || this.isDialogueActive || !worldActive)) {
+            im.update(time);
         }
 
-        const confirmJustDown = Phaser.Input.Keyboard.JustDown(this.spaceKey) ||
-            Phaser.Input.Keyboard.JustDown(this.enterKey) ||
-            Boolean(im && im.inputMode === 'gamepad' && im.justDown('CONFIRM'));
+        const confirmJustDown = Boolean(im
+            ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
+            : (this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey)));
 
-        if (this.isDialogueActive && confirmJustDown) {
-            this.endDialogue();
+        if (this.isDialogueActive) {
+            if (confirmJustDown) {
+                this.endDialogue();
+            }
             return;
         }
 
-        const cancelJustDown = Phaser.Input.Keyboard.JustDown(this.escKey) ||
-            Boolean(im && im.inputMode === 'gamepad' && (im.justDown('CANCEL') || im.justDown('MENU')));
-
-        if (cancelJustDown) {
-            if (this.isMenuActive) {
-                this.toggleMenu(this.menuTitle.text);
+        if (this.isMenuActive) {
+            const closePressed = Boolean(im
+                ? (im.justDown('CANCEL') || im.justDown('PAUSE') || im.justDown('MENU') || this._isKeyJustDown(this.escKey))
+                : this._isKeyJustDown(this.escKey));
+            if (closePressed) {
+                this.toggleMenu(this.activeMenuType || this.menuTitle.text);
+                return;
+            }
+        } else {
+            const pausePressed = Boolean(im
+                ? (im.justDown('PAUSE') || this._isKeyJustDown(this.escKey))
+                : this._isKeyJustDown(this.escKey));
+            if (pausePressed) {
+                this.togglePauseMenu();
                 return;
             }
         }
 
-        if (Phaser.Input.Keyboard.JustDown(this.iKey) || (im && im.inputMode === 'gamepad' && im.justDown('INVENTORY'))) {
+        const invPressed = Boolean(im ? im.justDown('INVENTORY') : this._isKeyJustDown(this.iKey));
+        if (invPressed) {
             this.toggleMenu("INVENTAIRE");
+            return;
         }
-        if (Phaser.Input.Keyboard.JustDown(this.jKey) || (im && im.inputMode === 'gamepad' && im.justDown('QUESTS'))) {
+        const questsPressed = Boolean(im ? im.justDown('QUESTS') : this._isKeyJustDown(this.jKey));
+        if (questsPressed) {
             this.toggleMenu("QUETES");
+            return;
         }
-        if (Phaser.Input.Keyboard.JustDown(this.kKey) || (im && im.inputMode === 'gamepad' && im.justDown('CRAFT'))) {
+        const craftPressed = Boolean(im ? im.justDown('CRAFT') : this._isKeyJustDown(this.kKey));
+        if (craftPressed) {
             this.toggleMenu("CRAFTING");
+            return;
         }
-        if (Phaser.Input.Keyboard.JustDown(this.cKey)) {
+        const charPressed = Boolean(im ? im.justDown('CHARACTER') : this._isKeyJustDown(this.cKey));
+        if (charPressed) {
             this.toggleMenu("PERSONNAGE");
+            return;
         }
-        if (Phaser.Input.Keyboard.JustDown(this.mKey) || (im && im.inputMode === 'gamepad' && im.justDown('MAP'))) {
+        const mapPressed = Boolean(im ? im.justDown('MAP') : this._isKeyJustDown(this.mKey));
+        if (mapPressed) {
             this.toggleMenu("CARTE");
-        }
-        
-        // Navigation manette / flèches dans les menus (CRAFTING / INVENTAIRE)
-        if (this.isMenuActive && im) {
-            const nav = im.getMenuNavigationJustPressed();
-            if (nav.y !== 0) {
-                const maxItems = this.menuTitle.text === "CRAFTING" ? 3 : 1;
-                this.menuSelectionIndex = (this.menuSelectionIndex + nav.y + maxItems) % maxItems;
-                this.refreshActiveMenu();
-            }
-            if (im.inputMode === 'gamepad' && im.justDown('CONFIRM')) {
-                if (this.menuTitle.text === "CRAFTING") {
-                    const ids = ["bridge", "potion", "hatchet"];
-                    this._tryCraft(ids[this.menuSelectionIndex] || "bridge");
-                } else if (this.menuTitle.text === "INVENTAIRE") {
-                    this._tryUsePotion();
-                }
-            }
+            return;
         }
 
-        // Commandes de craft rapides si le menu craft est ouvert
-        if (this.isMenuActive && this.menuTitle.text === "CRAFTING") {
-            if (Phaser.Input.Keyboard.JustDown(this.num1Key)) {
-                this._tryCraft("bridge");
+        if (!this.isMenuActive) return;
+
+        const menuKind = this.activeMenuType || this.menuTitle.text;
+        const nav = im ? im.getMenuNavigationJustPressed() : { x: 0, y: 0 };
+        const navY = nav.y !== 0 ? nav.y : (this._isKeyJustDown(this.upKey) ? -1 : (this._isKeyJustDown(this.downKey) ? 1 : 0));
+
+        if (menuKind === "CRAFTING" || menuKind === "WORKBENCH") {
+            const recipes = this.workbenchRecipes && this.workbenchRecipes.length > 0 ? this.workbenchRecipes : this._getAvailableRecipes();
+            const maxItems = Math.max(1, recipes.length);
+            if (navY !== 0) {
+                this.menuSelectionIndex = (this.menuSelectionIndex + navY + maxItems) % maxItems;
+                this.refreshActiveMenu();
             }
-            if (Phaser.Input.Keyboard.JustDown(this.num2Key)) {
-                this._tryCraft("potion");
+            if (confirmJustDown && recipes[this.menuSelectionIndex]) {
+                this._tryCraft(recipes[this.menuSelectionIndex].id);
+                return;
             }
-            if (Phaser.Input.Keyboard.JustDown(this.num3Key)) {
-                this._tryCraft("hatchet");
+            if (this._lastCraftedEquipCandidate && this._isKeyJustDown(this.eKey)) {
+                this._equipItem(this._lastCraftedEquipCandidate);
+                return;
             }
+            if (this._isKeyJustDown(this.num1Key) && recipes[0]) this._tryCraft(recipes[0].id);
+            if (this._isKeyJustDown(this.num2Key) && recipes[1]) this._tryCraft(recipes[1].id);
+            if (this._isKeyJustDown(this.num3Key) && recipes[2]) this._tryCraft(recipes[2].id);
+            if (this._isKeyJustDown(this.num4Key) && recipes[3]) this._tryCraft(recipes[3].id);
+        } else if (menuKind === "INVENTAIRE") {
+            if (navY !== 0) {
+                this.menuSelectionIndex = (this.menuSelectionIndex + navY + 2) % 2;
+                this.refreshActiveMenu();
+            }
+            if (confirmJustDown) {
+                this._tryUseConsumable(this.menuSelectionIndex === 1 ? 'berry' : 'potion');
+                return;
+            }
+            if (this._isKeyJustDown(this.num1Key)) this._tryUseConsumable('potion');
+            if (this._isKeyJustDown(this.num2Key)) this._tryUseConsumable('berry');
+        } else if (menuKind === "PAUSE") {
+            const maxItems = 4;
+            if (navY !== 0) {
+                this.menuSelectionIndex = (this.menuSelectionIndex + navY + maxItems) % maxItems;
+                this.refreshActiveMenu();
+            }
+            if (confirmJustDown) {
+                this._triggerPauseOption(this.menuSelectionIndex);
+                return;
+            }
+            if (this._isKeyJustDown(this.num1Key)) this._triggerPauseOption(0);
+            if (this._isKeyJustDown(this.num2Key)) this._triggerPauseOption(1);
+            if (this._isKeyJustDown(this.num3Key)) this._triggerPauseOption(2);
+            if (this._isKeyJustDown(this.num4Key)) this._triggerPauseOption(3);
+        } else if (menuKind === "PERSONNAGE" || menuKind === "STATS") {
+            const maxItems = 2;
+            if (navY !== 0) {
+                this.menuSelectionIndex = (this.menuSelectionIndex + navY + maxItems) % maxItems;
+                this.refreshActiveMenu();
+            }
+            if (confirmJustDown) {
+                this._toggleAccessibility(this.menuSelectionIndex === 0 ? 'cameraShakeEnabled' : 'reducedMotion');
+                return;
+            }
+            if (this._isKeyJustDown(this.num1Key)) this._toggleAccessibility('cameraShakeEnabled');
+            if (this._isKeyJustDown(this.num2Key)) this._toggleAccessibility('reducedMotion');
         }
-        
-        // Commandes rapides pour l'inventaire
-        if (this.isMenuActive && this.menuTitle.text === "INVENTAIRE") {
-            if (Phaser.Input.Keyboard.JustDown(this.num1Key)) {
-                this._tryUsePotion();
+    }
+
+    _getAvailableRecipes() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const rawRecipes = (gs && gs.config && gs.config.recipes)
+            ? gs.config.recipes
+            : (typeof GameConfig !== 'undefined' && GameConfig.recipes ? GameConfig.recipes : {});
+        const out = [];
+        Object.keys(rawRecipes).forEach(id => {
+            if (!gs || typeof gs.isRecipeUnlocked !== 'function' || gs.isRecipeUnlocked(id)) {
+                out.push(Object.assign({ id }, rawRecipes[id]));
             }
-        }
+        });
+        return out;
+    }
+
+    _canCraftRecipe(recipe) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !recipe || !Array.isArray(recipe.cost)) return false;
+        return recipe.cost.every(c => {
+            const owned = gs.inventory ? gs.inventory.find(i => i.id === c.id) : null;
+            return (owned ? owned.qty : 0) >= c.qty;
+        });
     }
 
     _tryCraft(recipeId) {
-        if (window.gameState.craftItem(recipeId)) window.audioManager.play('levelup');
-        else window.audioManager.play('hit'); // Son d'erreur
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return { success: false };
+        const result = (typeof gs.craftItemDetailed === 'function')
+            ? gs.craftItemDetailed(recipeId)
+            : gs.craftItem(recipeId, { detailed: true });
+        const success = Boolean(result && (result === true || result.success));
+
+        if (success) {
+            const item = (result && result.item) || { id: recipeId, name: recipeId };
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('craft');
+            }
+            let msg = `${item.name} fabriqué !`;
+            if (result && result.autoEquipped) {
+                msg += ' Équipé automatiquement !';
+                if (item.slot === 'weapon') {
+                    const im = this._getInputManager();
+                    const atkLabel = im ? im.getActionLabel('ATTACK') : 'Espace / Clic';
+                    msg += ` [${atkLabel}] Attaquer !`;
+                    if (gs.tutorialState) {
+                        gs.tutorialState.attackRevealed = true;
+                    }
+                    this.showPrompt('ATTACK', 'Attaquer');
+                }
+                this._lastCraftedEquipCandidate = null;
+            } else if (result && result.canEquip) {
+                this._lastCraftedEquipCandidate = item;
+                msg += ' (Emplacement occupé — utilisez Équiper)';
+            } else {
+                this._lastCraftedEquipCandidate = null;
+            }
+            this._craftFeedback = msg;
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(msg);
+            }
+        } else {
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('hit');
+            }
+            const failMsg = (result && result.reason === 'recipe_locked')
+                ? 'Recette verrouillée !'
+                : 'Ressources insuffisantes !';
+            this._craftFeedback = failMsg;
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(failMsg);
+            }
+        }
+        this._hudDirty = true;
+        this._objectiveDirty = true;
         this.refreshActiveMenu();
+        return result;
+    }
+
+    _equipItem(item) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !item || typeof gs.equipItem !== 'function') return false;
+        const ok = gs.equipItem(item.id, item.slot || null);
+        if (ok) {
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('collect');
+            }
+            const msg = `${item.name} équipé !`;
+            this._craftFeedback = msg;
+            this._lastCraftedEquipCandidate = null;
+            if (item.slot === 'weapon' && gs.tutorialState) {
+                gs.tutorialState.attackRevealed = true;
+            }
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(msg);
+            }
+            this._hudDirty = true;
+            this.refreshActiveMenu();
+        }
+        return ok;
     }
 
     _tryUsePotion() {
-        if (window.gameState.useItem("potion")) {
-            window.audioManager.play('collect'); // Son agréable pour le soin
-        } else {
-            window.audioManager.play('hit'); // Erreur (pas de potion)
+        return this._tryUseConsumable('potion');
+    }
+
+    _tryUseConsumable(itemId = 'potion') {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return false;
+        if (gs.useItem(itemId)) {
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('collect');
+            }
+            const label = itemId === 'berry' ? 'Baie sauvage utilisée !' : 'Potion de Soin utilisée !';
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(label);
+            }
+            this._hudDirty = true;
+            this.refreshActiveMenu();
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('hit');
         }
         this.refreshActiveMenu();
+        return false;
+    }
+
+    _toggleAccessibility(key) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return;
+        if (!gs.accessibility) {
+            gs.accessibility = { cameraShakeEnabled: true, reducedMotion: false };
+        }
+        gs.accessibility[key] = !Boolean(gs.accessibility[key]);
+        if (typeof gs.save === 'function') {
+            gs.save();
+        }
+        if (key === 'reducedMotion') {
+            this._syncReducedMotionDomClass();
+        }
+        const label = key === 'cameraShakeEnabled' ? 'Secousses caméra' : 'Animations réduites';
+        const stateLabel = gs.accessibility[key] ? 'activées' : 'désactivées';
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(`${label} ${stateLabel}.`);
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('collect');
+        }
+        this._hudDirty = true;
+        this.refreshActiveMenu();
+    }
+
+    _triggerPauseOption(index) {
+        if (index === 0 || index === 3) {
+            this.togglePauseMenu();
+        } else if (index === 1) {
+            this._toggleAccessibility('cameraShakeEnabled');
+        } else if (index === 2) {
+            this._toggleAccessibility('reducedMotion');
+        }
     }
 
     refreshActiveMenu() {
         if (!this.isMenuActive) return;
-        const current = this.menuTitle.text;
-        this.toggleMenu(current);
-        this.toggleMenu(current);
+        const current = this.activeMenuType || this.menuTitle.text;
+        this.clearItemIcons();
+        this._renderMenuContent(current);
+    }
+
+    _addMenuButton(x, y, label, onClick, style = {}) {
+        const txt = this.add.text(x, y, label, Object.assign({
+            fontSize: '10px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffd54f'
+        }, style)).setDepth(31);
+        if (typeof txt.setInteractive === 'function') {
+            txt.setInteractive({ useHandCursor: true });
+        }
+        if (typeof txt.on === 'function' && typeof onClick === 'function') {
+            txt.on('pointerdown', onClick);
+        }
+        if (this.menuGroup && typeof this.menuGroup.add === 'function') {
+            this.menuGroup.add(txt);
+        }
+        this.menuInteractiveWidgets.push(txt);
+        return txt;
     }
 
     clearItemIcons() {
@@ -342,6 +823,19 @@ class HUDScene extends Phaser.Scene {
                 }
             });
             this.extendedIcons = [];
+        }
+        if (this.menuInteractiveWidgets && this.menuInteractiveWidgets.length > 0) {
+            this.menuInteractiveWidgets.forEach(w => {
+                if (w) {
+                    if (this.menuGroup && typeof this.menuGroup.remove === 'function') {
+                        this.menuGroup.remove(w);
+                    }
+                    if (typeof w.destroy === 'function') {
+                        w.destroy();
+                    }
+                }
+            });
+            this.menuInteractiveWidgets = [];
         }
         if (this.mapOverlayGraphics) {
             this.mapOverlayGraphics.clear();
@@ -387,7 +881,10 @@ class HUDScene extends Phaser.Scene {
             'trophy': 'item_trophy',
             'boss_trophy': 'item_trophy',
             'herb': 'item_herb',
-            'hatchet': 'item_hatchet'
+            'hatchet': 'item_hatchet',
+            'fiber': 'item_fiber',
+            'berry': 'item_berry',
+            'reinforced_staff': 'item_reinforced_staff'
         };
         if (keyMap[rawKey]) return keyMap[rawKey];
         if (typeof rawKey === 'string' && rawKey.startsWith('item_')) return rawKey;
@@ -401,6 +898,7 @@ class HUDScene extends Phaser.Scene {
 
         const icon = this.add.image(x, y, texKey);
         if (icon) {
+            if (typeof icon.setDepth === 'function') icon.setDepth(31);
             if (typeof icon.setOrigin === 'function') icon.setOrigin(0, 0);
             if (typeof icon.setDisplaySize === 'function') icon.setDisplaySize(32, 32);
             if (this.menuGroup && typeof this.menuGroup.add === 'function') {
@@ -417,6 +915,7 @@ class HUDScene extends Phaser.Scene {
         if (!texKey) return null;
         const icon = this.add.image(x, y, texKey);
         if (icon) {
+            if (typeof icon.setDepth === 'function') icon.setDepth(31);
             if (typeof icon.setOrigin === 'function') icon.setOrigin(0, 0);
             if (typeof icon.setDisplaySize === 'function') icon.setDisplaySize(28, 28);
             if (this.menuGroup && typeof this.menuGroup.add === 'function') {
@@ -507,148 +1006,330 @@ class HUDScene extends Phaser.Scene {
     }
 
     showDialogue(npcName, text, callback) {
+        const safeText = (text === undefined || text === null) ? '' : String(text);
+        if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
+            this.typewriterEvent.remove();
+            this.typewriterEvent = null;
+        }
+        this.dialogueGroup.setAlpha(1);
         this.dialogueGroup.setVisible(true);
-        this.dialogueName.setText(npcName);
+        this.dialogueName.setText(npcName || '');
         this.dialogueText.setText("");
         this.isDialogueActive = true;
         this.dialogueCallback = callback;
+        if (this.contextPromptText) this.contextPromptText.setVisible(false);
 
-        if (window.announce) {
-            window.announce(`${npcName} dit : ${text}. Appuyez sur Espace pour continuer.`);
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('ui_open');
+        }
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(`${npcName} dit : ${safeText}. Appuyez sur Espace pour continuer.`);
         }
 
-        // Animation machine à écrire
-        let i = 0;
-        this.typewriterEvent = this.time.addEvent({
-            delay: 30, // vitesse
-            callback: () => {
-                this.dialogueText.setText(this.dialogueText.text + text[i]);
-                i++;
-                if(i === text.length) {
-                    this.typewriterEvent.remove();
-                }
-            },
-            repeat: text.length - 1
-        });
+        // Animation machine à écrire (sécurisée si texte vide)
+        if (safeText.length > 0) {
+            let i = 0;
+            this.typewriterEvent = this.time.addEvent({
+                delay: 30,
+                callback: () => {
+                    this.dialogueText.setText(this.dialogueText.text + safeText[i]);
+                    i++;
+                    if (i >= safeText.length && this.typewriterEvent) {
+                        this.typewriterEvent.remove();
+                        this.typewriterEvent = null;
+                    }
+                },
+                repeat: safeText.length - 1
+            });
+        }
 
         // On bloque le joueur
         const worldScene = this.scene.get('WorldScene');
-        worldScene.player.active = false;
-        worldScene.player.setVelocity(0);
-    }
-
-    endDialogue() {
-        this.isDialogueActive = false;
-        
-        // Disparition en douceur
-        this.tweens.add({ 
-            targets: this.dialogueGroup.getChildren(), 
-            alpha: 0, 
-            duration: 200, 
-            onComplete: () => this.dialogueGroup.setVisible(false) 
-        });
-        
-        // On libère le joueur
-        const worldScene = this.scene.get('WorldScene');
-        worldScene.player.active = true;
-
-        if (this.dialogueCallback) {
-            this.dialogueCallback();
-            this.dialogueCallback = null;
+        if (worldScene && worldScene.player) {
+            worldScene.player.active = false;
+            if (typeof worldScene.player.setVelocity === 'function') {
+                worldScene.player.setVelocity(0);
+            }
         }
     }
 
-    toggleMenu(type) {
-        if(this.isDialogueActive) return;
+    endDialogue() {
+        if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
+            this.typewriterEvent.remove();
+            this.typewriterEvent = null;
+        }
+        this.isDialogueActive = false;
 
-        if(this.isMenuActive && this.menuTitle.text === type) {
+        const duration = this._isReducedMotion() ? 0 : 200;
+        this.tweens.add({
+            targets: this.dialogueGroup.getChildren(),
+            alpha: 0,
+            duration,
+            onComplete: () => this.dialogueGroup.setVisible(false)
+        });
+
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('ui_close');
+        }
+
+        // On libère le joueur
+        const worldScene = this.scene.get('WorldScene');
+        if (worldScene && worldScene.player) {
+            worldScene.player.active = true;
+        }
+        this._renderContextPrompt();
+
+        if (this.dialogueCallback) {
+            const cb = this.dialogueCallback;
+            this.dialogueCallback = null;
+            cb();
+        }
+    }
+
+    openWorkbench(optionsOrScene = {}) {
+        if (this.isDialogueActive) return;
+        const isScene = Boolean(optionsOrScene && (optionsOrScene.scene || optionsOrScene.events || optionsOrScene.key));
+        this.workbenchOptions = isScene ? {} : (optionsOrScene || {});
+        this._craftFeedback = null;
+        this._lastCraftedEquipCandidate = null;
+        this.workbenchRecipes = this._getAvailableRecipes();
+
+        let highlightId = this.workbenchOptions.highlightRecipeId || null;
+        if (!highlightId && typeof window !== 'undefined' && window.gameState && typeof window.gameState.getActiveObjective === 'function') {
+            const obj = window.gameState.getActiveObjective();
+            if (obj && /b[âa]ton|staff|établi|craft/i.test(obj.objectiveText || '')) {
+                highlightId = 'reinforced_staff';
+            }
+        }
+        const idx = highlightId ? this.workbenchRecipes.findIndex(r => r.id === highlightId) : -1;
+        this.menuSelectionIndex = idx >= 0 ? idx : 0;
+
+        if (this.isMenuActive && this.activeMenuType === 'WORKBENCH') {
+            this.refreshActiveMenu();
+        } else {
+            this.toggleMenu('WORKBENCH');
+        }
+    }
+
+    craftSelectedRecipe(recipeId = null) {
+        const recipes = (this.workbenchRecipes && this.workbenchRecipes.length > 0)
+            ? this.workbenchRecipes
+            : this._getAvailableRecipes();
+        const targetId = recipeId || (recipes[this.menuSelectionIndex] && recipes[this.menuSelectionIndex].id);
+        if (!targetId) return false;
+        const res = this._tryCraft(targetId);
+        return Boolean(res && (res === true || res.success));
+    }
+
+    togglePauseMenu() {
+        this.toggleMenu('PAUSE');
+    }
+
+    toggleMenu(type) {
+        if (this.isDialogueActive) return;
+
+        if (this.isMenuActive && (this.activeMenuType === type || this.menuTitle.text === type)) {
             this.isMenuActive = false;
+            this.activeMenuType = null;
+            this._craftFeedback = null;
+            this._lastCraftedEquipCandidate = null;
             this.clearItemIcons();
-            this.tweens.add({ 
-                targets: this.menuGroup.getChildren(), 
-                alpha: 0, 
-                duration: 200, 
+            const duration = this._isReducedMotion() ? 0 : 200;
+            this.tweens.add({
+                targets: this.menuGroup.getChildren(),
+                alpha: 0,
+                duration,
                 onComplete: () => {
                     this.menuGroup.setVisible(false);
                     this.clearItemIcons();
                 }
             });
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('ui_close');
+            }
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce('Menu fermé.');
+            }
             this.scene.resume('WorldScene');
+            this._renderContextPrompt();
             return;
         }
 
         // Clean up previous icons before building new tab
         this.clearItemIcons();
+        if (this.contextPromptText) this.contextPromptText.setVisible(false);
 
         this.isMenuActive = true;
+        this.activeMenuType = type;
+        if (type === 'PAUSE' || type === 'PERSONNAGE' || type === 'STATS' || type === 'INVENTAIRE') {
+            this.menuSelectionIndex = 0;
+        } else if (type === 'CRAFTING') {
+            this.workbenchRecipes = this._getAvailableRecipes();
+            if (this.menuSelectionIndex >= this.workbenchRecipes.length) {
+                this.menuSelectionIndex = 0;
+            }
+        }
         this.menuGroup.setAlpha(0);
         this.menuGroup.setVisible(true);
-        this.tweens.add({ targets: this.menuGroup.getChildren(), alpha: 1, duration: 200, ease: 'Power2' });
-        
-        this.menuTitle.setText(type);
+        const duration = this._isReducedMotion() ? 0 : 200;
+        this.tweens.add({ targets: this.menuGroup.getChildren(), alpha: 1, duration, ease: 'Power2' });
+
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('ui_open');
+        }
         this.scene.pause('WorldScene'); // Met le jeu en pause en fond
+        this._renderMenuContent(type);
+
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(`Menu ${this.menuTitle.text} ouvert.`);
+        }
+    }
+
+    _renderMenuContent(type) {
+        const gs = window.gameState;
+        const im = this._getInputManager();
+        const displayTitle = type === 'WORKBENCH' ? 'ATELIER DE CRAFT' : type;
+        this.menuTitle.setText(displayTitle);
 
         let content = "";
         if (type === "INVENTAIRE") {
-            content = "Or : " + window.gameState.player.gold + " G\n\nObjets :\n";
-            if (window.gameState.inventory.length === 0) {
+            content = "Or : " + gs.player.gold + " G\n\nObjets :\n";
+            if (gs.inventory.length === 0) {
                 content += "(Vide)\n";
             } else {
                 const startY = 190;
                 const rowHeight = 38;
-                window.gameState.inventory.forEach((item, index) => {
+                gs.inventory.forEach((item, index) => {
                     const rowY = startY + (index * rowHeight);
                     this.createItemIcon(75, rowY, item);
                     content += "       - " + item.name + " (x" + item.qty + ")\n\n";
                 });
             }
-            content += "\n[1] Utiliser Potion de Soin (+30 HP)";
-            content += "\n\nStatistiques :\nHP: " + window.gameState.player.hp + "/" + window.gameState.player.maxHp + "\nNiveau: " + window.gameState.player.level;
+            const sel0 = this.menuSelectionIndex === 0 ? '> ' : '  ';
+            const sel1 = this.menuSelectionIndex === 1 ? '> ' : '  ';
+            content += `\n${sel0}[1] Utiliser Potion de Soin (+30 HP)`;
+            content += `\n${sel1}[2] Utiliser Baie sauvage (+15 HP)`;
+            content += "\n\nStatistiques :\nHP: " + gs.player.hp + "/" + gs.player.maxHp + "\nNiveau: " + gs.player.level;
         } else if (type === "QUETES") {
-            if (window.gameState.quests.length === 0) content += "(Aucune quête)";
-            window.gameState.quests.forEach(q => {
-                let statusIcon = q.status === "completed" ? "[x]" : "[ ]";
-                content += statusIcon + " " + q.title + "\n  " + q.desc + "\n\n";
+            if (gs.quests.length === 0) content += "(Aucune quête)";
+            gs.quests.forEach(q => {
+                let statusIcon = q.status === "completed" ? "[✓]" : "[ ]";
+                let desc = q.desc || '';
+                if (q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0) {
+                    const st = q.steps[q.stepIndex || 0];
+                    if (st && st.objectiveText) desc = st.objectiveText;
+                }
+                content += statusIcon + " " + q.title + "\n  " + desc + "\n\n";
             });
-        } else if (type === "CRAFTING") {
-            const sel = (idx) => (this.menuSelectionIndex === idx ? "> " : "  ");
-            content += "Appuyez sur le numéro pour fabriquer:\n\n";
-            
-            // Recipe 1: Pont en Bois (Coût: 5 Bois)
-            this.createItemIcon(75, 168, 'bridge');
-            content += `     ${sel(0)}[1] Pont en Bois (5 Bois)\n\n`;
-            
-            // Recipe 2: Potion de Soin (Coût: 2 Bois, 1 Pierre)
-            this.createItemIcon(75, 206, 'potion');
-            content += `     ${sel(1)}[2] Potion de Soin (2 Bois, 1 Pierre)\n\n`;
+        } else if (type === "CRAFTING" || type === "WORKBENCH") {
+            const recipes = this._getAvailableRecipes();
+            this.workbenchRecipes = recipes;
+            if (this.menuSelectionIndex >= recipes.length) this.menuSelectionIndex = 0;
 
-            // Recipe 3: Hachette de Récolte (Coût: 2 Bois, 1 Pierre, 1 Herbe)
-            this.createExtendedIcon(75, 244, 'hatchet');
-            content += `     ${sel(2)}[3] Hachette de Récolte (2B, 1P, 1 Herbe)\n\n`;
-            
-            let wood = window.gameState.inventory.find(i => i.id === 'wood');
-            let stone = window.gameState.inventory.find(i => i.id === 'stone');
-            let herb = window.gameState.inventory.find(i => i.id === 'herb');
-            const woodQty = wood ? wood.qty : 0;
-            const stoneQty = stone ? stone.qty : 0;
-            const herbQty = herb ? herb.qty : 0;
+            const isWorkbench = (type === "WORKBENCH");
+            content += (isWorkbench
+                ? "Atelier : choisissez une recette (Souris/Clavier/Manette) :\n\n"
+                : "Appuyez sur le numéro ou cliquez pour fabriquer:\n\n");
 
+            const getOwned = (id) => {
+                const f = gs.inventory.find(i => i.id === id);
+                return f ? f.qty : 0;
+            };
+            const resNames = { wood: 'Bois', stone: 'Pierre', herb: 'Herbe', fiber: 'Fibre', berry: 'Baie' };
+
+            recipes.forEach((recipe, idx) => {
+                const rowY = 160 + idx * 32;
+                const sel = this.menuSelectionIndex === idx ? "> " : "  ";
+                const canCraft = this._canCraftRecipe(recipe);
+                const statusTag = canCraft ? "[PRÊT ✓]" : "[MANQUE ✗]";
+                const costStr = (recipe.cost || []).map(c => `${c.qty} ${resNames[c.id] || c.id}`).join(', ');
+                const statHint = recipe.result && recipe.result.damageBonus
+                    ? ` (+${recipe.result.damageBonus} ATQ)`
+                    : (recipe.result && recipe.result.harvestBonus ? ' (+1 Récolte)' : '');
+
+                if (!isWorkbench && (recipe.id === 'bridge' || recipe.id === 'potion')) {
+                    this.createItemIcon(75, rowY, recipe.id);
+                } else {
+                    this.createExtendedIcon(75, rowY, recipe.id);
+                }
+                const line = `     ${sel}[${idx + 1}] ${recipe.name}${statHint} (${costStr}) ${statusTag}`;
+                content += `${line}\n\n`;
+
+                this._addMenuButton(560, rowY + 6, canCraft ? '[Fabriquer]' : '[Manque]', () => {
+                    this.menuSelectionIndex = idx;
+                    this._tryCraft(recipe.id);
+                }, { color: canCraft ? '#8ae645' : '#888888', fontSize: '9px' });
+            });
+
+            const woodQty = getOwned('wood');
+            const stoneQty = getOwned('stone');
+            const herbQty = getOwned('herb');
+            const fiberQty = getOwned('fiber');
+
+            const resY = 165 + recipes.length * 32 + 6;
             content += "Ressources disponibles:\n";
-            this.createItemIcon(75, 315, 'wood');
-            this.createItemIcon(230, 315, 'stone');
-            this.createExtendedIcon(390, 315, 'herb');
-            content += `       ${woodQty} Bois          ${stoneQty} Pierre          ${herbQty} Herbe\n\n`;
-            content += `Ressources: ${woodQty} Bois, ${stoneQty} Pierre, ${herbQty} Herbe`;
+            if (!isWorkbench) {
+                this.createItemIcon(75, resY, 'wood');
+                this.createItemIcon(215, resY, 'stone');
+            } else {
+                this.createExtendedIcon(75, resY, 'wood');
+                this.createExtendedIcon(215, resY, 'stone');
+            }
+            this.createExtendedIcon(360, resY, 'herb');
+            this.createExtendedIcon(505, resY, 'fiber');
+            content += `       ${woodQty} Bois      ${stoneQty} Pierre      ${herbQty} Herbe      ${fiberQty} Fibre\n`;
+
+            if (this._craftFeedback) {
+                content += `\n>> ${this._craftFeedback}`;
+            }
+            if (this._lastCraftedEquipCandidate) {
+                const candidate = this._lastCraftedEquipCandidate;
+                const equipLabel = im ? im.getPrompt('INTERACT', `Équiper ${candidate.name}`) : `[E] Équiper ${candidate.name}`;
+                this._addMenuButton(440, 405, equipLabel, () => this._equipItem(candidate), {
+                    color: '#4fc3f7',
+                    fontSize: '10px'
+                });
+            }
         } else if (type === "PERSONNAGE" || type === "STATS") {
-            const p = window.gameState.player;
-            const eq = window.gameState.equipment || {};
+            const p = gs.player;
+            const eq = gs.equipment || {};
+            const acc = gs.accessibility || { cameraShakeEnabled: true, reducedMotion: false };
+            const effDmg = typeof gs.getEffectiveDamage === 'function' ? gs.getEffectiveDamage() : (p.damage || 20);
+            const effDef = typeof gs.getEffectiveDefense === 'function' ? gs.getEffectiveDefense() : 0;
+
             content = "--- FICHE DU PERSONNAGE ---\n\n";
-            content += "Niveau       : " + p.level + "\n";
-            content += "Points de Vie: " + p.hp + " / " + p.maxHp + " HP\n";
-            content += "Magie        : " + (p.mp || 0) + " / " + (p.maxMp || 50) + " MP\n";
-            content += "Expérience   : " + (p.xp || 0) + " / " + (p.level * 100) + " XP\n";
-            content += "Or           : " + (p.gold || 0) + " G\n\n";
-            content += "Outil équipé : " + (eq.tool ? `${eq.tool.name} (+1 récolte)` : "Aucun") + "\n";
+            content += "Niveau           : " + p.level + "\n";
+            content += "Points de Vie    : " + p.hp + " / " + p.maxHp + " HP\n";
+            content += "Magie            : " + (p.mp || 0) + " / " + (p.maxMp || 50) + " MP\n";
+            content += "Expérience       : " + (p.xp || 0) + " / " + (p.level * 100) + " XP\n";
+            content += "Or               : " + (p.gold || 0) + " G\n";
+            content += "Attaque / Défense: " + effDmg + " ATQ / " + effDef + " DÉF\n\n";
+            content += "Outil équipé     : " + (eq.tool ? `${eq.tool.name} (+1 récolte)` : "Aucun") + "\n";
+            content += "Arme équipée     : " + (eq.weapon ? `${eq.weapon.name} (+${eq.weapon.damageBonus || 0} ATQ)` : "Aucune") + "\n\n";
+            const sel0 = this.menuSelectionIndex === 0 ? '> ' : '  ';
+            const sel1 = this.menuSelectionIndex === 1 ? '> ' : '  ';
+            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
+            const motionStr = acc.reducedMotion ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
+            content += `${sel0}[1] Secousses caméra : ${shakeStr}\n`;
+            content += `${sel1}[2] Animations réduites : ${motionStr}`;
+
+            this._addMenuButton(560, 355, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
+            this._addMenuButton(560, 378, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
+        } else if (type === "PAUSE") {
+            const acc = gs.accessibility || { cameraShakeEnabled: true, reducedMotion: false };
+            const sel = (idx) => (this.menuSelectionIndex === idx ? "> " : "  ");
+            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
+            const motionStr = acc.reducedMotion ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
+            content = "Jeu en pause — Options & Accessibilité :\n\n";
+            content += `${sel(0)}[1] Reprendre la partie\n\n`;
+            content += `${sel(1)}[2] Secousses caméra : ${shakeStr}\n\n`;
+            content += `${sel(2)}[3] Animations réduites : ${motionStr}\n\n`;
+            content += `${sel(3)}[4] Fermer le menu\n`;
+
+            this._addMenuButton(520, 154, '[Reprendre]', () => this._triggerPauseOption(0), { color: '#8ae645', fontSize: '10px' });
+            this._addMenuButton(520, 190, '[Basculer]', () => this._triggerPauseOption(1), { fontSize: '10px' });
+            this._addMenuButton(520, 226, '[Basculer]', () => this._triggerPauseOption(2), { fontSize: '10px' });
+            this._addMenuButton(520, 262, '[Fermer]', () => this._triggerPauseOption(3), { color: '#ffab91', fontSize: '10px' });
         } else if (type === "CARTE") {
             const worldScene = this.scene.get('WorldScene');
             const mapName = (worldScene && worldScene.targetMapName) || "Village";
@@ -663,7 +1344,7 @@ class HUDScene extends Phaser.Scene {
                 content += "Explorez les environs pour révéler la carte. (Clic: repère)";
             }
         }
-        
+
         this.menuContent.setText(content);
     }
 }
