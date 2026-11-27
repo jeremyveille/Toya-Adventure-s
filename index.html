@@ -45,9 +45,27 @@
         }
 
         @media (prefers-reduced-motion: reduce) {
-            h1 {
+            h1,
+            #rgpd-dialog[aria-hidden="false"] {
                 animation: none;
             }
+            button {
+                transition: none;
+            }
+            button:active {
+                transform: none;
+            }
+        }
+
+        body.reduced-motion h1,
+        body.reduced-motion #rgpd-dialog[aria-hidden="false"] {
+            animation: none;
+        }
+        body.reduced-motion button {
+            transition: none;
+        }
+        body.reduced-motion button:active {
+            transform: none;
         }
 
         canvas {
