@@ -19,10 +19,17 @@ const GameConfig = {
         tool: null,
         accessory: null
     },
+    initialAccessibility: {
+        cameraShakeEnabled: true,
+        reducedMotion: false
+    },
+    initialUnlockedRecipes: ["bridge", "potion", "hatchet", "reinforced_staff"],
     resources: {
         "wood": { id: "wood", name: "Bois", category: "wood", rarity: "common", biome: "meadow", iconKey: "item_wood" },
         "stone": { id: "stone", name: "Pierre", category: "stone", rarity: "common", biome: "meadow", iconKey: "item_stone" },
-        "herb": { id: "herb", name: "Herbe Médicinale", category: "plant", rarity: "common", biome: "meadow", iconKey: "item_herb" }
+        "herb": { id: "herb", name: "Herbe Médicinale", category: "plant", rarity: "common", biome: "meadow", iconKey: "item_herb" },
+        "fiber": { id: "fiber", name: "Fibre sauvage", category: "plant", rarity: "common", biome: "clearing", iconKey: "item_fiber" },
+        "berry": { id: "berry", name: "Baie sauvage", category: "food", rarity: "common", biome: "clearing", iconKey: "item_berry" }
     },
     initialQuests: [
         { 
@@ -37,7 +44,8 @@ const GameConfig = {
     recipes: {
         "bridge": { name: "Pont en Bois", cost: [{id: "wood", qty: 5}], result: {id: "bridge", name: "Pont en Bois", qty: 1, iconKey: "item_bridge"} },
         "potion": { name: "Potion de Soin", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "potion", name: "Potion de Soin", qty: 1, iconKey: "item_potion"} },
-        "hatchet": { name: "Hachette de Récolte", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}, {id: "herb", qty: 1}], result: {id: "hatchet", name: "Hachette de Récolte", qty: 1, iconKey: "item_hatchet", slot: "tool", harvestBonus: 1} }
+        "hatchet": { name: "Hachette de Récolte", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}, {id: "herb", qty: 1}], result: {id: "hatchet", name: "Hachette de Récolte", qty: 1, iconKey: "item_hatchet", slot: "tool", harvestBonus: 1} },
+        "reinforced_staff": { id: "reinforced_staff", name: "Bâton renforcé", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "reinforced_staff", name: "Bâton renforcé", qty: 1, iconKey: "item_reinforced_staff", slot: "weapon", damageBonus: 10} }
     }
 };
 
