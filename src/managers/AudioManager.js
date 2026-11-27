@@ -17,7 +17,10 @@ class AudioManager {
         if (!this.ctx) return;
         try {
             if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-                this.ctx.resume();
+                const resumeResult = this.ctx.resume();
+                if (resumeResult && typeof resumeResult.catch === 'function') {
+                    resumeResult.catch(() => {});
+                }
             }
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
