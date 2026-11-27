@@ -16,10 +16,21 @@ const config = {
         gamepad: true
     },
     pixelArt: true, // Très important pour garder le style 16-bit net
+    roundPixels: true,
+    render: {
+        pixelArt: true,
+        antialias: false,
+        roundPixels: true
+    },
     scale: {
         zoom: 1 // On peut ajuster le zoom global ici si nécessaire
     }
 };
+
+// Carte de démarrage navigateur (préserve le défaut 'Village' pour les tests Node)
+if (typeof window !== 'undefined') {
+    window.__BROWSER_BOOT_MAP__ = 'Clairiere';
+}
 
 // Tentative de chargement de sauvegarde
 window.gameState.load();
