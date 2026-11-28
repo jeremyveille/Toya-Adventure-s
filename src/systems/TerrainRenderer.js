@@ -128,6 +128,30 @@ class TerrainRenderer {
         return this._hasTexture(this.dualGridWaterKey);
     }
 
+    _isWildOrCombatTile(mapData, targetMapName, x, y) {
+        if (mapData && Array.isArray(mapData.zones) && mapData.zones.length > 0) {
+            for (let i = 0; i < mapData.zones.length; i++) {
+                const z = mapData.zones[i];
+                const minX = z.minX !== undefined ? z.minX : -Infinity;
+                const maxX = z.maxX !== undefined ? z.maxX : Infinity;
+                const minY = z.minY !== undefined ? z.minY : -Infinity;
+                const maxY = z.maxY !== undefined ? z.maxY : Infinity;
+                if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+                    return (Boolean(z.dangerLevel) && z.dangerLevel !== 'peaceful') ||
+                        z.terrainStyle === 'wild' ||
+                        z.terrainStyle === 'combat';
+                }
+            }
+        }
+        if (mapData && mapData.wildStartRow !== undefined) {
+            return y >= mapData.wildStartRow;
+        }
+        if (targetMapName === 'Village') {
+            return y >= 17;
+        }
+        return Boolean(mapData && mapData.dangerLevel === 'wild');
+    }
+
     /**
      * Rend la couche dual-grid 15-piece (offset -ts/2, -ts/2) pour une famille de terrain donnée.
      */
@@ -173,29 +197,29 @@ class TerrainRenderer {
         const bridgeDetailGraphics = this.scene.add.graphics();
         bridgeDetailGraphics.setDepth(2);
 
-        const wildStartRow = (mapData.wildStartRow !== undefined) ? mapData.wildStartRow : 17;
+        const isIndoorMap = Boolean(mapData && (mapData.isIndoor || mapData.biome === 'interior' || targetMapName === 'House1'));
+        const fDoor = mapData && mapData.doorsData && mapData.doorsData['f_door'];
 
         for (let y = 0; y < height; y++) {
-            const isWildRow = targetMapName === 'Village' && y >= wildStartRow;
-
             for (let x = 0; x < width; x++) {
                 const cell = layout[y][x];
                 const px = x * ts;
                 const py = y * ts;
                 const cx = px + ts / 2;
                 const cy = py + ts / 2;
+                const isWildTile = this._isWildOrCombatTile(mapData, targetMapName, x, y);
 
                 // --- 1. Base Grass / Wild Grass (variantes sans couture hashées par coordonnées) ---
                 if (cell !== 'w' && cell !== 'f' && cell !== 'W' && cell !== 'B') {
                     if (useTileset && typeof this.scene.add.image === 'function') {
                         const h = (x * 37 + y * 17) & 7;
-                        const frameIdx = isWildRow
+                        const frameIdx = isWildTile
                             ? (h < 5 ? 4 : 5)
                             : (h < 4 ? 0 : h === 4 ? 1 : h === 5 ? 2 : 3);
                         const tileImg = this.scene.add.image(cx, cy, this.tilesetKey, frameIdx);
                         if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
                     } else {
-                        this._drawProceduralGrass(terrainGraphics, px, py, ts, x, y, isWildRow);
+                        this._drawProceduralGrass(terrainGraphics, px, py, ts, x, y, isWildTile);
                     }
                 }
 
@@ -231,10 +255,8 @@ class TerrainRenderer {
                         dirtGraphics.fillStyle(0x6d4c41);
                         dirtGraphics.fillRect(px + 4, py + ts / 2, ts - 8, 2);
 
-                        if (targetMapName === 'House1' && y === height - 1 && doorGroup) {
-                            const doorData = (mapData.doorsData && mapData.doorsData['f_door'])
-                                ? mapData.doorsData['f_door']
-                                : { targetMap: 'Village', targetSpawn: { x: 35, y: 5 } };
+                        if (isIndoorMap && (fDoor || targetMapName === 'House1') && y === height - 1 && doorGroup) {
+                            const doorData = fDoor || { targetMap: 'Village', targetSpawn: { x: 35, y: 5 } };
                             const exitZone = this.scene.add.zone(cx, cy, ts, ts);
                             this.scene.physics.add.existing(exitZone, true);
                             exitZone.doorData = doorData;
@@ -264,7 +286,12 @@ class TerrainRenderer {
                         dirtGraphics.fillStyle(0xdeb887);
                         dirtGraphics.fillRect(px + 28, py + 48, 8, 4);
                     }
-                    this._drawDirtEdgeTransitions(bridgeDetailGraphics, x, y, px, py, ts, layout, width, height, isWildRow);
+                    this._drawDirtEdgeTransitions(bridgeDetailGraphics, x, y, px, py, ts, layout, width, height, isWildTile);
+                }
+
+                // --- 5b. Subtle ground traces / pebbles on wild/combat dirt trails ---
+                if (cell === 'd' && isWildTile) {
+                    this._drawWildTrailTraces(bridgeDetailGraphics, px, py, ts, x, y);
                 }
             }
         }
@@ -424,6 +451,21 @@ class TerrainRenderer {
         if (right !== 'd' && right !== 'B') {
             g.fillRect(px + ts - 8, py, 8, ts);
             g.fillRect(px + ts - 16, py + 16, 8, 12);
+        }
+    }
+
+    _drawWildTrailTraces(g, px, py, ts, x, y) {
+        const h = (x * 19 + y * 31) % 7;
+        // Petites traces de pas / ornières et cailloux sombres sur les sentiers sauvages
+        g.fillStyle(0x6d4c41, 0.75);
+        g.fillRect(px + 12 + h * 2, py + 20, 6, 2);
+        g.fillRect(px + 28 + h, py + 38, 6, 2);
+        g.fillStyle(0x5d4037, 0.8);
+        g.fillRect(px + 18, py + 44 - h, 4, 3);
+        g.fillRect(px + 42 - h, py + 18, 3, 3);
+        if (h % 2 === 0) {
+            g.fillStyle(0x8d6e63, 0.75);
+            g.fillRect(px + 34, py + 26, 4, 2);
         }
     }
 }

@@ -93,5 +93,132 @@ const MapsData = {
         doorsData: {
             "f_door": { targetMap: "Village", targetSpawn: {x: 35, y: 5} }
         }
+    },
+    "Clairiere": {
+        displayName: "Clairière des Premiers Pas",
+        tileSize: 64,
+        dangerLevel: "peaceful",
+        biome: "clearing",
+        zones: [
+            { id: "old_trail", name: "Le Vieux Sentier", dangerLevel: "wild", minX: 19, maxX: 27, minY: 0, maxY: 19 },
+            { id: "clairiere_peaceful", name: "Clairière des Premiers Pas", dangerLevel: "peaceful", minX: 0, maxX: 27, minY: 0, maxY: 19 }
+        ],
+        landmarks: [
+            { id: "clearing_cabin", name: "Cabane de la Clairière", type: "building", tileX: 5, tileY: 4, radius: 180, zone: "peaceful" },
+            { id: "clearing_explore", name: "Cœur de la Clairière", type: "landmark", tileX: 7, tileY: 8, radius: 192, zone: "peaceful" },
+            { id: "clearing_pond", name: "Mare aux Libellules", type: "landmark", tileX: 4.5, tileY: 15, radius: 150, zone: "peaceful" },
+            { id: "clairiere_secret", name: "Bosquet Caché", type: "discovery", optional: true, tileX: 15, tileY: 2, radius: 140, zone: "peaceful" },
+            { id: "old_trail", name: "Le Vieux Sentier", type: "wild", tileX: 21, tileY: 12, radius: 192, zone: "wild" },
+            { id: "clearing_exit", name: "Sortie du Sentier Forestier", type: "transition", tileX: 25, tileY: 15, radius: 160, zone: "wild" }
+        ],
+        workbench: {
+            id: "workbench",
+            name: "Établi de la Clairière",
+            tileX: 8,
+            tileY: 7,
+            interactionRadius: 80
+        },
+        gate: {
+            id: "clearing_gate",
+            name: "Barrière du Vieux Sentier",
+            tileX: 18,
+            tileY: 12,
+            width: 64,
+            height: 64,
+            flag: "clearing_gate_open"
+        },
+        extraResources: [
+            { id: "stump_1", type: "stump", yields: "wood", quantity: 1, tileX: 7, tileY: 4 },
+            { id: "stump_2", type: "stump", yields: "wood", quantity: 1, tileX: 11, tileY: 14 },
+            { id: "fiber_1", type: "fiber", yields: "fiber", quantity: 1, tileX: 3, tileY: 12 },
+            { id: "fiber_2", type: "fiber", yields: "fiber", quantity: 1, tileX: 13, tileY: 8 },
+            { id: "herb_clearing_1", type: "herb", yields: "herb", quantity: 1, tileX: 9, tileY: 16 },
+            { id: "berry_secret_1", type: "berry", yields: "berry", quantity: 2, secret: true, tileX: 14, tileY: 2 },
+            { id: "berry_secret_2", type: "berry", yields: "berry", quantity: 1, secret: true, tileX: 15, tileY: 1 }
+        ],
+        layoutText: [
+            "TTTTTTTTTTTTTTTTTTCTTTTTTTTT",
+            "TT.t.........t...TCt.....t.T",
+            "T...............oTC..t.r...T",
+            "T.t.HHH..T.tTTTTTTCT..t..r.T",
+            "T...HHH...d.......C.t...T..T",
+            "T.t.HHH...d.r.....C..R...t.T",
+            "T..x.d.x..d.......C...t....T",
+            "T....S.>..d...b...C.t..r...T",
+            "T....ddddNd.......C....T.t.T",
+            "T..b.d...dddd..t..C.r..t...T",
+            "T....d......d.....Ct.....r.T",
+            "T..ddd......d....xC..E..t..T",
+            "T....d......dddddddddddddd.T",
+            "T.r..dddddd......xC...d.E..T",
+            "T...WWW........r..C..td....T",
+            "T..WWWW.b.........C...dddd>T",
+            "T...WW............C.r..t...T",
+            "T.t.....t....t....C..T..R..T",
+            "T..t......t.....t.Ct....t..T",
+            "TTTTTTTTTTTTTTTTTTCTTTTTTTTT"
+        ],
+        npcsData: {
+            "N": {
+                id: "npc_guide_intro",
+                name: "Guide",
+                texture: "npc_guide",
+                dialogue: "Te voilà réveillé ! Explore la clairière et rapporte-moi Bois ×3 et Pierre ×2.",
+                questItem: null,
+                questQty: null
+            }
+        },
+        chestsData: {
+            "o": {
+                id: "chest_clairiere_secret",
+                item: { id: "berry", name: "Baie sauvage", qty: 3, iconKey: "item_berry" },
+                gold: 15,
+                opened: false
+            }
+        },
+        doorsData: {
+            houseDoorTarget: "ClearingCabin",
+            houseSpawn: { x: 4, y: 5 }
+        }
+    },
+    "ClearingCabin": {
+        displayName: "Cabane de la Clairière",
+        tileSize: 64,
+        isIndoor: true,
+        dangerLevel: "peaceful",
+        biome: "interior",
+        zones: [
+            { id: "clearing_cabin_interior", name: "Intérieur de la Cabane", dangerLevel: "peaceful", minY: 0, maxY: 6 }
+        ],
+        landmarks: [
+            { id: "clearing_cabin_room", name: "Cabane de la Clairière", type: "building", tileX: 4, tileY: 3, radius: 200, zone: "peaceful" }
+        ],
+        layoutText: [
+            "wwwwwwwww",
+            "wfffffffw",
+            "wfffffffw",
+            "wfffofffw",
+            "wfffffffw",
+            "wfffffffw",
+            "wwwwfwwww"
+        ],
+        npcsData: {},
+        chestsData: {
+            "o": {
+                id: "chest_clearing_cabin",
+                item: { id: "potion", name: "Potion de Soin", qty: 1, iconKey: "item_potion" },
+                opened: false
+            }
+        },
+        doorsData: {
+            "f_door": { targetMap: "Clairiere", targetSpawn: { x: 5, y: 6 } }
+        }
     }
 };
+
+if (typeof window !== 'undefined') {
+    window.MapsData = MapsData;
+}
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = MapsData;
+}
