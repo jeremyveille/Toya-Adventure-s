@@ -129,7 +129,13 @@ function runTests() {
     const resIter1 = child_process.spawnSync(process.execPath, [suiteIter1Path], { stdio: 'inherit' });
     const suiteIter1Passed = resIter1.status === 0;
 
-    // --- 5. AGGREGATED REPORT ---
+    // --- 5. INTRO CLEARING E2E SUITE (138 TESTS) ---
+    console.log("\n--- 5. INTRO CLEARING E2E SUITE (138 TESTS) ---");
+    const suiteIntroPath = path.join(__dirname, 'test_intro_clearing_suite.js');
+    const resIntro = child_process.spawnSync(process.execPath, [suiteIntroPath], { stdio: 'inherit' });
+    const suiteIntroPassed = resIntro.status === 0;
+
+    // --- 6. AGGREGATED REPORT ---
     const totalLegacy = legacyPassed + legacyFailed;
     const total25d = 52;
     const passed25d = suite25dPassed ? 52 : 0;
@@ -143,9 +149,13 @@ function runTests() {
     const passedIter1 = suiteIter1Passed ? 15 : 0;
     const failedIter1 = suiteIter1Passed ? 0 : 15;
 
-    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1;
-    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1;
-    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1;
+    const totalIntro = 138;
+    const passedIntro = suiteIntroPassed ? 138 : 0;
+    const failedIntro = suiteIntroPassed ? 0 : 138;
+
+    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro;
+    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro;
+    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro;
 
     console.log("\n================================================================================");
     console.log("                  GRAND TOTAL TEST EXECUTION SUMMARY");
@@ -154,13 +164,14 @@ function runTests() {
     console.log(`  2. 2.5D RPG Regression Suite       : ${passed25d} / ${total25d} PASS`);
     console.log(`  3. E2E Requirement-Driven Suite   : ${passedE2e} / ${totalE2e} PASS`);
     console.log(`  4. Iteration 1 & Multi-Input Suite: ${passedIter1} / ${totalIter1} PASS`);
+    console.log(`  5. Intro Clearing E2E Suite       : ${passedIntro} / ${totalIntro} PASS`);
     console.log("--------------------------------------------------------------------------------");
     console.log(`  TOTAL TESTS AGGREGATED            : ${grandTotal}`);
     console.log(`  TOTAL PASSED                      : ${grandPassed}`);
     console.log(`  TOTAL FAILED                      : ${grandFailed}`);
     console.log("================================================================================");
 
-    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed) {
+    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed) {
         console.error("\n>>> EXECUTION COMPLETED WITH FAILURES <<<\n");
         process.exit(1);
     } else {
