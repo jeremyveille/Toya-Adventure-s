@@ -122,6 +122,8 @@ class HUDScene extends Phaser.Scene {
         this._lastObjectiveKey = null;
         this._lastAnnouncedObjectiveKey = null;
         this._isFirstObjectiveRender = true;
+        this._ignoreConfirmThisFrame = false;
+        this._openedInputTimestamp = null;
 
         this.drawMinimalHUD();
         this.updateObjectiveTracker(true);
@@ -184,6 +186,51 @@ class HUDScene extends Phaser.Scene {
                     this.handleMapClick(pointer.x, pointer.y);
                 }
             });
+        }
+    }
+
+    _recordOpenConfirmGuard() {
+        const im = this._getInputManager();
+        const openedWithGamepadConfirm = Boolean(
+            im && (
+                (im._justDownGamepad && (
+                    im._justDownGamepad[0] ||
+                    (typeof GAMEPAD_BUTTONS !== 'undefined' && im._justDownGamepad[GAMEPAD_BUTTONS.A_CROSS])
+                )) ||
+                im.isDown('INTERACT') ||
+                im.isDown('CONFIRM')
+            )
+        );
+        let openedWithSceneKey = false;
+        if (im && im._sceneContexts && typeof im._sceneContexts.values === 'function') {
+            const bindings = (im.preferences && im.preferences.bindings) || {};
+            const guardKeys = []
+                .concat(bindings.INTERACT || [])
+                .concat(bindings.CONFIRM || []);
+            for (const ctx of im._sceneContexts.values()) {
+                if (!ctx || !ctx.keyObjects) continue;
+                for (let i = 0; i < guardKeys.length; i++) {
+                    const kObj = ctx.keyObjects[guardKeys[i]];
+                    if (kObj && (kObj.isDown || kObj.isJustDown)) {
+                        openedWithSceneKey = true;
+                        break;
+                    }
+                }
+                if (openedWithSceneKey) break;
+            }
+        }
+        const openedWithConfirmKey = Boolean(
+            openedWithSceneKey ||
+            (this.spaceKey && (this.spaceKey.isDown || this.spaceKey.isJustDown)) ||
+            (this.enterKey && (this.enterKey.isDown || this.enterKey.isJustDown)) ||
+            (this.eKey && (this.eKey.isDown || this.eKey.isJustDown))
+        );
+        if (openedWithGamepadConfirm || openedWithConfirmKey) {
+            this._openedInputTimestamp = im && typeof im._lastUpdateTime === 'number' ? im._lastUpdateTime : null;
+            this._ignoreConfirmThisFrame = true;
+        } else {
+            this._openedInputTimestamp = null;
+            this._ignoreConfirmThisFrame = false;
         }
     }
 
@@ -490,9 +537,21 @@ class HUDScene extends Phaser.Scene {
             im.update(time);
         }
 
-        const confirmJustDown = Boolean(im
-            ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
-            : (this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey)));
+        let suppressConfirmThisFrame = false;
+        if (this._ignoreConfirmThisFrame) {
+            const sameFrameAsOpen = Boolean(!im || im._lastUpdateTime === this._openedInputTimestamp);
+            this._ignoreConfirmThisFrame = false;
+            this._openedInputTimestamp = null;
+            if (sameFrameAsOpen) {
+                suppressConfirmThisFrame = true;
+            }
+        }
+
+        const confirmJustDown = suppressConfirmThisFrame
+            ? false
+            : Boolean(im
+                ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
+                : (this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey)));
 
         if (this.isDialogueActive) {
             if (confirmJustDown) {
@@ -556,14 +615,20 @@ class HUDScene extends Phaser.Scene {
             const maxItems = Math.max(1, recipes.length);
             if (navY !== 0) {
                 this.menuSelectionIndex = (this.menuSelectionIndex + navY + maxItems) % maxItems;
+                this._lastCraftedEquipCandidate = null;
                 this.refreshActiveMenu();
+            }
+            const interactJustDown = suppressConfirmThisFrame
+                ? false
+                : Boolean(im
+                    ? (im.justDown('INTERACT') || this._isKeyJustDown(this.eKey))
+                    : this._isKeyJustDown(this.eKey));
+            if (this._lastCraftedEquipCandidate && interactJustDown) {
+                this._equipItem(this._lastCraftedEquipCandidate);
+                return;
             }
             if (confirmJustDown && recipes[this.menuSelectionIndex]) {
                 this._tryCraft(recipes[this.menuSelectionIndex].id);
-                return;
-            }
-            if (this._lastCraftedEquipCandidate && this._isKeyJustDown(this.eKey)) {
-                this._equipItem(this._lastCraftedEquipCandidate);
                 return;
             }
             if (this._isKeyJustDown(this.num1Key) && recipes[0]) this._tryCraft(recipes[0].id);
@@ -946,6 +1011,27 @@ class HUDScene extends Phaser.Scene {
         this.mapOverlayGraphics.clear();
         this.mapOverlayGraphics.setVisible(true);
 
+        const isWildMapTile = (x, y) => {
+            if (Array.isArray(mapData.zones) && mapData.zones.length > 0) {
+                for (let i = 0; i < mapData.zones.length; i++) {
+                    const z = mapData.zones[i];
+                    const minX = z.minX !== undefined ? z.minX : -Infinity;
+                    const maxX = z.maxX !== undefined ? z.maxX : Infinity;
+                    const minY = z.minY !== undefined ? z.minY : -Infinity;
+                    const maxY = z.maxY !== undefined ? z.maxY : Infinity;
+                    if (x >= minX && x <= maxX && y >= minY && y <= maxY) {
+                        return (Boolean(z.dangerLevel) && z.dangerLevel !== 'peaceful') ||
+                            z.terrainStyle === 'wild' ||
+                            z.terrainStyle === 'combat';
+                    }
+                }
+            }
+            if (mapData.wildStartRow !== undefined) {
+                return y >= mapData.wildStartRow;
+            }
+            return mapName === 'Village' ? y >= 17 : Boolean(mapData.dangerLevel === 'wild');
+        };
+
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 const visited = !discovery || discovery.isTileVisited(mapName, x, y);
@@ -958,7 +1044,7 @@ class HUDScene extends Phaser.Scene {
                     else if (ch === 'H') col = 0xc0392b;
                     else if (ch === 'T' || ch === 't') col = 0x245724;
                     else if (ch === 'C' || ch === 'R') col = 0x616161;
-                    else col = (y >= (mapData.wildStartRow || 17)) ? 0x4b8526 : 0x5c9e2b;
+                    else col = isWildMapTile(x, y) ? 0x4b8526 : 0x5c9e2b;
                 }
                 this.mapOverlayGraphics.fillStyle(col, visited ? 1 : 0.75);
                 this.mapOverlayGraphics.fillRect(ox + x * cellSize, oy + y * cellSize, cellSize, cellSize);
@@ -1006,6 +1092,8 @@ class HUDScene extends Phaser.Scene {
     }
 
     showDialogue(npcName, text, callback) {
+        this._recordOpenConfirmGuard();
+
         const safeText = (text === undefined || text === null) ? '' : String(text);
         if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
             this.typewriterEvent.remove();
@@ -1088,6 +1176,7 @@ class HUDScene extends Phaser.Scene {
 
     openWorkbench(optionsOrScene = {}) {
         if (this.isDialogueActive) return;
+        this._recordOpenConfirmGuard();
         const isScene = Boolean(optionsOrScene && (optionsOrScene.scene || optionsOrScene.events || optionsOrScene.key));
         this.workbenchOptions = isScene ? {} : (optionsOrScene || {});
         this._craftFeedback = null;
@@ -1156,6 +1245,8 @@ class HUDScene extends Phaser.Scene {
         }
 
         // Clean up previous icons before building new tab
+        this._recordOpenConfirmGuard();
+
         this.clearItemIcons();
         if (this.contextPromptText) this.contextPromptText.setVisible(false);
 
