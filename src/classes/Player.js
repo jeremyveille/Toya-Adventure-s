@@ -220,7 +220,8 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.setTint(0xff4444);
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const shakeEnabled = (gs && gs.accessibility) ? (gs.accessibility.cameraShakeEnabled !== false) : true;
-        if (shakeEnabled && this.scene && this.scene.cameras && this.scene.cameras.main && typeof this.scene.cameras.main.shake === 'function') {
+        const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion);
+        if (shakeEnabled && !reducedMotion && this.scene && this.scene.cameras && this.scene.cameras.main && typeof this.scene.cameras.main.shake === 'function') {
             this.scene.cameras.main.shake(120, 0.012);
         }
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {

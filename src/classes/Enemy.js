@@ -359,7 +359,8 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                     gs.player.hp = Math.max(0, gs.player.hp - this.projectileDamage);
                 }
                 const shakeEnabled = (gs && gs.accessibility) ? (gs.accessibility.cameraShakeEnabled !== false) : true;
-                if (shakeEnabled && this.scene && this.scene.cameras && this.scene.cameras.main && typeof this.scene.cameras.main.shake === 'function') {
+                const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion);
+                if (shakeEnabled && !reducedMotion && this.scene && this.scene.cameras && this.scene.cameras.main && typeof this.scene.cameras.main.shake === 'function') {
                     this.scene.cameras.main.shake(100, 0.01);
                 }
                 if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
