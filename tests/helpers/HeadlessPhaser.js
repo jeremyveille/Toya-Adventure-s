@@ -284,6 +284,22 @@ class ArcadeBody {
         return this;
     }
 
+    updateFromGameObject() {
+        if (this.parent) {
+            if (typeof this.parent.displayWidth === 'number' && Number.isFinite(this.parent.displayWidth)) {
+                this.width = this.parent.displayWidth;
+            }
+            if (typeof this.parent.displayHeight === 'number' && Number.isFinite(this.parent.displayHeight)) {
+                this.height = this.parent.displayHeight;
+            }
+            const originX = this.parent.originX !== undefined ? this.parent.originX : 0.5;
+            const originY = this.parent.originY !== undefined ? this.parent.originY : 0.5;
+            this.x = (this.parent.x || 0) - this.width * originX;
+            this.y = (this.parent.y || 0) - this.height * originY;
+        }
+        return this;
+    }
+
     getBounds() {
         const p = this.parent;
         const originX = p.originX !== undefined ? p.originX : 0.5;
@@ -383,6 +399,12 @@ class GameObject extends EventEmitter {
     setScale(sx = 1, sy = sx) {
         this.scaleX = sx;
         this.scaleY = sy;
+        return this;
+    }
+
+    setDisplaySize(w, h) {
+        this.displayWidth = w;
+        this.displayHeight = h;
         return this;
     }
 
@@ -565,6 +587,17 @@ class Group extends EventEmitter {
             if (child && child.setPosition) child.setPosition(x, y);
         }
         return this;
+    }
+
+    countActive(value = true) {
+        const expected = Boolean(value);
+        let count = 0;
+        for (const child of this.children) {
+            if (child && Boolean(child.active) === expected) {
+                count++;
+            }
+        }
+        return count;
     }
 }
 
@@ -1020,9 +1053,22 @@ class CameraMock {
         this.deadzone = null;
         this.shaking = false;
         this.flashing = false;
+        this.followTarget = null;
+        this.followRoundPixels = null;
+        this.lerp = { x: 1, y: 1 };
+        this.bounds = null;
     }
-    setBounds(x, y, w, h) { return this; }
-    startFollow(target, roundPixels, lerpX, lerpY) { return this; }
+    setBounds(x, y, w, h) {
+        this.bounds = { x, y, width: w, height: h };
+        return this;
+    }
+    startFollow(target, roundPixels = false, lerpX = 1, lerpY = lerpX) {
+        this.followTarget = target;
+        this.followRoundPixels = roundPixels;
+        this.roundPixels = Boolean(roundPixels);
+        this.lerp = { x: lerpX, y: lerpY };
+        return this;
+    }
     setDeadzone(width, height) { this.deadzone = { width, height }; return this; }
     setZoom(z) { this.zoom = z; return this; }
     fadeIn(duration = 500, r = 255, g = 255, b = 255) { return this; }
@@ -1194,6 +1240,11 @@ class ScenePlugin {
         this.stop();
         return this.launch(key, data);
     }
+
+    isPaused(key) {
+        const target = key ? this.registry.get(key) : this.currentScene;
+        return Boolean(target && target.isPaused);
+    }
 }
 
 // --- DISPLAY LIST ---
@@ -1237,7 +1288,7 @@ class PhaserScene {
         this.isInitialized = false;
 
         this.children = new DisplayList(this);
-        this.sys = { scene: this, displayList: this.children };
+        this.sys = { scene: this, displayList: this.children, isPaused: () => Boolean(this.isPaused) };
         this.events = new EventEmitter();
         this.add = new GameObjectFactory(this);
         this.make = {
@@ -1332,7 +1383,28 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     };
 
     // DOM Accessibility Announcer mock
+    const bodyClasses = new Set();
     global.document = {
+        body: {
+            classList: {
+                toggle(cls, force) {
+                    if (force === undefined) {
+                        if (bodyClasses.has(cls)) {
+                            bodyClasses.delete(cls);
+                            return false;
+                        }
+                        bodyClasses.add(cls);
+                        return true;
+                    }
+                    if (force) bodyClasses.add(cls);
+                    else bodyClasses.delete(cls);
+                    return Boolean(force);
+                },
+                add(...classes) { classes.forEach(c => bodyClasses.add(c)); },
+                remove(...classes) { classes.forEach(c => bodyClasses.delete(c)); },
+                contains(cls) { return bodyClasses.has(cls); }
+            }
+        },
         getElementById(id) {
             return {
                 id,
@@ -1362,18 +1434,45 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
 
     // 2. Load Core Modules
     const GameConfig = require(path.join(rootDir, 'src/data/config.js'));
+    const QuestsData = require(path.join(rootDir, 'src/data/quests.js'));
+    const {
+        ASSET_KEYS,
+        ASSET_MANIFEST,
+        LEGACY_ALIASES,
+        getAsset,
+        preloadSceneAssets,
+        applyAssetOrigin
+    } = require(path.join(rootDir, 'src/data/assets.js'));
     const GameManager = require(path.join(rootDir, 'src/managers/GameManager.js'));
     const { InputManager, InputActions, GAMEPAD_BUTTONS } = require(path.join(rootDir, 'src/managers/InputManager.js'));
     const { MapDiscoverySystem, DANGER_LEVELS } = require(path.join(rootDir, 'src/systems/MapDiscoverySystem.js'));
+    const DepthSortSystem = require(path.join(rootDir, 'src/systems/DepthSortSystem.js'));
     const { TerrainRenderer } = require(path.join(rootDir, 'src/systems/TerrainRenderer.js'));
+    const { InteractionManager, Interactable } = require(path.join(rootDir, 'src/systems/InteractionManager.js'));
+    const AmbientLifeSystem = require(path.join(rootDir, 'src/systems/AmbientLifeSystem.js'));
+    const ResourceNode = require(path.join(rootDir, 'src/objects/ResourceNode.js'));
+    const Pickup = require(path.join(rootDir, 'src/objects/Pickup.js'));
     global.GameConfig = GameConfig;
+    global.QuestsData = QuestsData;
+    global.ASSET_KEYS = ASSET_KEYS;
+    global.ASSET_MANIFEST = ASSET_MANIFEST;
+    global.LEGACY_ALIASES = LEGACY_ALIASES;
+    global.getAsset = getAsset;
+    global.preloadSceneAssets = preloadSceneAssets;
+    global.applyAssetOrigin = applyAssetOrigin;
     global.GameManager = GameManager;
     global.InputManager = InputManager;
     global.InputActions = InputActions;
     global.GAMEPAD_BUTTONS = GAMEPAD_BUTTONS;
     global.MapDiscoverySystem = MapDiscoverySystem;
     global.DANGER_LEVELS = DANGER_LEVELS;
+    global.DepthSortSystem = DepthSortSystem;
     global.TerrainRenderer = TerrainRenderer;
+    global.InteractionManager = InteractionManager;
+    global.Interactable = Interactable;
+    global.AmbientLifeSystem = AmbientLifeSystem;
+    global.ResourceNode = ResourceNode;
+    global.Pickup = Pickup;
     global.inputManager = new InputManager();
 
     const mapsSource = fs.readFileSync(path.join(rootDir, 'src/maps/maps.js'), 'utf8');
@@ -1448,13 +1547,26 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     return {
         Phaser,
         GameConfig,
+        QuestsData,
+        ASSET_KEYS,
+        ASSET_MANIFEST,
+        LEGACY_ALIASES,
+        getAsset,
+        preloadSceneAssets,
+        applyAssetOrigin,
         GameManager,
         InputManager,
         InputActions,
         GAMEPAD_BUTTONS,
         MapDiscoverySystem,
         DANGER_LEVELS,
+        DepthSortSystem,
         TerrainRenderer,
+        InteractionManager,
+        Interactable,
+        AmbientLifeSystem,
+        ResourceNode,
+        Pickup,
         MapsData,
         Player,
         Enemy,
