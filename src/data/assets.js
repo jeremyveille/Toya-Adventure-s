@@ -15,12 +15,11 @@ const ASSET_KEYS = {
     ITEM_TROPHY: 'item_trophy',
     ITEM_HERB: 'item_herb',
     ITEM_HATCHET: 'item_hatchet',
-    // [PLACEHOLDER M1]
     ITEM_FIBER: 'item_fiber',
     ITEM_BERRY: 'item_berry',
     ITEM_REINFORCED_STAFF: 'item_reinforced_staff',
 
-    // Terrain Tilesets (64x64 top-down + Dual-Grid 15-piece compatible SpriteCook MCP)
+    // Terrain Tilesets (64x64 top-down + Dual-Grid 15-piece wang16 SpriteKiln ComfyUI)
     TILESET_MEADOW_DIRT: 'tileset_meadow_dirt',
     TILESET_GRASS_DIRT_DUALGRID: 'tileset_grass_dirt_dualgrid',
     TILESET_WATER_BANK_DUALGRID: 'tileset_water_bank_dualgrid',
@@ -44,7 +43,6 @@ const ASSET_KEYS = {
     PROP_FENCE: 'prop_fence',
     PROP_WALL: 'prop_wall',
     PROP_SHADOW: 'prop_shadow',
-    // [PLACEHOLDER M1]
     PROP_STUMP: 'prop_stump',
     PROP_WORKBENCH: 'prop_workbench',
     PROP_GATE_CLOSED: 'prop_gate_closed',
@@ -67,7 +65,6 @@ const ASSET_KEYS = {
     UI_FRAME: 'ui_frame',
     UI_BADGE_BANNER: 'ui_badge_banner',
     VFX_LEAF: 'vfx_leaf',
-    // [PLACEHOLDER M1]
     VFX_BUTTERFLY: 'vfx_butterfly',
     VFX_BIRD: 'vfx_bird'
 };
@@ -184,7 +181,6 @@ const ASSET_MANIFEST = {
         name: 'Hachette de Récolte',
         desc: 'Outil léger qui double la récolte de bois et d\'herbes.'
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.ITEM_FIBER]: {
         key: ASSET_KEYS.ITEM_FIBER,
         path: 'assets/items/fiber.png',
@@ -194,11 +190,9 @@ const ASSET_MANIFEST = {
         height: 32,
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
-        isPlaceholder: true,
         name: 'Fibre sauvage',
         desc: 'Fibre végétale résistante récoltée dans les clairières.'
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.ITEM_BERRY]: {
         key: ASSET_KEYS.ITEM_BERRY,
         path: 'assets/items/berry.png',
@@ -208,11 +202,9 @@ const ASSET_MANIFEST = {
         height: 32,
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
-        isPlaceholder: true,
         name: 'Baie sauvage',
         desc: 'Fruit des bois frais qui restaure 15 points de vie.'
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.ITEM_REINFORCED_STAFF]: {
         key: ASSET_KEYS.ITEM_REINFORCED_STAFF,
         path: 'assets/items/reinforced_staff.png',
@@ -222,7 +214,6 @@ const ASSET_MANIFEST = {
         height: 32,
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
-        isPlaceholder: true,
         name: 'Bâton renforcé',
         desc: 'Bâton de chêne cerclé de pierre et de fer (+10 dégâts).'
     },
@@ -486,7 +477,6 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.PROP_STUMP]: {
         key: ASSET_KEYS.PROP_STUMP,
         path: 'assets/props/stump.png',
@@ -498,10 +488,8 @@ const ASSET_MANIFEST = {
         scale: 1.0,
         footprint: { width: 28, height: 18, offsetY: 0 },
         harvestable: true,
-        yields: 'wood',
-        isPlaceholder: true
+        yields: 'wood'
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.PROP_WORKBENCH]: {
         key: ASSET_KEYS.PROP_WORKBENCH,
         path: 'assets/props/workbench.png',
@@ -511,10 +499,8 @@ const ASSET_MANIFEST = {
         height: 64,
         anchor: { x: 0.5, y: 0.85 },
         scale: 1.0,
-        footprint: { width: 44, height: 24, offsetY: 0 },
-        isPlaceholder: true
+        footprint: { width: 44, height: 24, offsetY: 0 }
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.PROP_GATE_CLOSED]: {
         key: ASSET_KEYS.PROP_GATE_CLOSED,
         path: 'assets/props/gate_closed.png',
@@ -524,10 +510,8 @@ const ASSET_MANIFEST = {
         height: 64,
         anchor: { x: 0.5, y: 0.85 },
         scale: 1.0,
-        footprint: { width: 56, height: 24, offsetY: 0 },
-        isPlaceholder: true
+        footprint: { width: 56, height: 24, offsetY: 0 }
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.PROP_GATE_OPEN]: {
         key: ASSET_KEYS.PROP_GATE_OPEN,
         path: 'assets/props/gate_open.png',
@@ -537,8 +521,7 @@ const ASSET_MANIFEST = {
         height: 64,
         anchor: { x: 0.5, y: 0.85 },
         scale: 1.0,
-        footprint: { width: 16, height: 24, offsetY: 0 },
-        isPlaceholder: true
+        footprint: { width: 16, height: 24, offsetY: 0 }
     },
 
     // ==========================================
@@ -687,7 +670,6 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.VFX_BUTTERFLY]: {
         key: ASSET_KEYS.VFX_BUTTERFLY,
         path: 'assets/props/butterfly.png',
@@ -696,10 +678,8 @@ const ASSET_MANIFEST = {
         width: 16,
         height: 16,
         anchor: { x: 0.5, y: 0.5 },
-        scale: 1.0,
-        isPlaceholder: true
+        scale: 1.0
     },
-    // [PLACEHOLDER M1]
     [ASSET_KEYS.VFX_BIRD]: {
         key: ASSET_KEYS.VFX_BIRD,
         path: 'assets/props/bird.png',
@@ -708,8 +688,7 @@ const ASSET_MANIFEST = {
         width: 24,
         height: 24,
         anchor: { x: 0.5, y: 0.5 },
-        scale: 1.0,
-        isPlaceholder: true
+        scale: 1.0
     }
 };
 
@@ -728,7 +707,6 @@ const LEGACY_ALIASES = {
     'boss_trophy': ASSET_KEYS.ITEM_TROPHY,
     'herb': ASSET_KEYS.ITEM_HERB,
     'hatchet': ASSET_KEYS.ITEM_HATCHET,
-    // [PLACEHOLDER M1]
     'fiber': ASSET_KEYS.ITEM_FIBER,
     'berry': ASSET_KEYS.ITEM_BERRY,
     'reinforced_staff': ASSET_KEYS.ITEM_REINFORCED_STAFF,
@@ -751,7 +729,6 @@ const LEGACY_ALIASES = {
     'tex_shadow': ASSET_KEYS.PROP_SHADOW,
     'tex_leaf': ASSET_KEYS.VFX_LEAF,
     'tex_wall': ASSET_KEYS.PROP_WALL,
-    // [PLACEHOLDER M1]
     'tex_stump': ASSET_KEYS.PROP_STUMP,
     'tex_workbench': ASSET_KEYS.PROP_WORKBENCH,
     'tex_gate_closed': ASSET_KEYS.PROP_GATE_CLOSED,

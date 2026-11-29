@@ -2,7 +2,7 @@
  * src/systems/TerrainRenderer.js
  * Composant dédié au rendu du terrain 2.5D (grille orthogonale 64x64).
  * - Support natif Dual-Grid 15-piece (masque 4 bits TL/TR/BL/BR = 15 transitions + vide)
- *   pour les transitions organiques herbe/terre et eau/rive (format compatible SpriteCook MCP)
+ *   pour les transitions organiques herbe/terre et eau/rive (format wang16 SpriteKiln ComfyUI)
  * - Support 17-piece (masque cardinal + coins intérieurs) pour chemins/structures spéciales
  * - Fallback automatique vers le tileset 4-frames puis Phaser Graphics sans régression
  * - Séparation 2.5D BACK (tablier du pont) / FRONT (garde-corps et bornes triés en Y)
