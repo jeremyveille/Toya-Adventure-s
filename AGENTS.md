@@ -9,10 +9,10 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 
 ## Commandes
 - `npm start` : `npx serve -l 3000` → http://localhost:3000. Pas de hot reload : recharger le navigateur.
-- `npm test` : 165 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique), sans navigateur.
-- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js` ou `node tests/test_iteration1_suite.js`.
+- `npm test` : 303 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière), sans navigateur.
+- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js` ou `node tests/test_intro_clearing_suite.js`.
 - Les logs `Sauvegarde ignorée (pas de consentement RGPD)` sont normaux ; se fier au résumé final et au code de sortie.
-- `tests/run_tests.js` code en dur les totaux 52, 93 et 15 : les mettre à jour si des tests sont ajoutés.
+- `tests/run_tests.js` code en dur les totaux 52, 93, 15 et 138 : les mettre à jour si des tests sont ajoutés.
 
 ## Contraintes browser/Node (important)
 - Pas d'ESM (`import`/`export`). Chaque fichier de `src/` est un script classique exposant des globals (`GameConfig`, `MapsData`, `Player`, `Enemy`, `WorldScene`, `OcclusionManager`, etc.).
