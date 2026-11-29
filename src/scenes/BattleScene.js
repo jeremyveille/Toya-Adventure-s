@@ -13,6 +13,9 @@ class BattleScene extends Phaser.Scene {
 
     create() {
         // Fond de combat pixel-art fantasy (800x600 plein écran, net nearest-neighbor)
+        if (this.cameras && this.cameras.main) {
+            this.cameras.main.roundPixels = true;
+        }
         this.bgImage = this.add.image(0, 0, 'battle_bg').setOrigin(0, 0);
         this.cameras.main.fadeIn(500, 255, 255, 255); // Le flash de transition
 
@@ -51,6 +54,16 @@ class BattleScene extends Phaser.Scene {
         this.events.emit('Message', `Le Gardien des Lieux attaque !`);
     }
 
+    _shakeCamera(duration, intensity) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const acc = gs && gs.accessibility ? gs.accessibility : null;
+        const shakeEnabled = acc ? (acc.cameraShakeEnabled !== false) : true;
+        const reducedMotion = Boolean(acc && acc.reducedMotion === true);
+        if (shakeEnabled && !reducedMotion && this.cameras && this.cameras.main && typeof this.cameras.main.shake === 'function') {
+            this.cameras.main.shake(duration, intensity);
+        }
+    }
+
     updateUIBars() {
         this.events.emit('UpdateStats', {
             php: this.playerHp, pmax: this.playerMaxHp,
@@ -73,8 +86,11 @@ class BattleScene extends Phaser.Scene {
                 onYoyo: () => {
                     // Au moment d'impacter
                     this.enemySprite.setTint(0xff0000);
-                    this.cameras.main.shake(100, 0.01);
-                    let dmg = window.gameState.player.damage + Phaser.Math.Between(-5, 5);
+                    this._shakeCamera(100, 0.01);
+                    const baseDmg = (window.gameState && typeof window.gameState.getEffectiveDamage === 'function')
+                        ? window.gameState.getEffectiveDamage()
+                        : ((window.gameState && window.gameState.player) ? window.gameState.player.damage : 20);
+                    let dmg = baseDmg + Phaser.Math.Between(-5, 5);
                     this.enemyHp -= dmg;
                     this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0xffffff);
                     this.updateUIBars();
@@ -111,7 +127,7 @@ class BattleScene extends Phaser.Scene {
                      this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0x00ffff);
                      this.updateUIBars();
                      this.enemySprite.setTintFill(0xffffff);
-                     this.cameras.main.shake(300, 0.02);
+                     this._shakeCamera(300, 0.02);
                      this.time.delayedCall(200, () => {
                          if (this.isBossSliced) {
                              this.enemySprite.clearTint();
@@ -223,11 +239,14 @@ class BattleScene extends Phaser.Scene {
             targets: nrg, x: 150, duration: 400,
             onComplete: () => {
                 nrg.destroy();
-                this.cameras.main.shake(200, 0.02);
+                this._shakeCamera(200, 0.02);
                 this.playerSprite.setTint(0xff0000);
                 this.time.delayedCall(200, () => this.playerSprite.clearTint());
 
-                let baseDmg = 30 + Phaser.Math.Between(-5, 5);
+                const effDef = (window.gameState && typeof window.gameState.getEffectiveDefense === 'function')
+                    ? window.gameState.getEffectiveDefense()
+                    : 0;
+                let baseDmg = Math.max(1, 30 - effDef + Phaser.Math.Between(-5, 5));
                 let dmg = this.isDefending ? Math.floor(baseDmg / 2) : baseDmg;
                 this.isDefending = false;
                 this.playerHp -= dmg;
