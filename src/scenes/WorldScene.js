@@ -759,9 +759,46 @@ class WorldScene extends Phaser.Scene {
     }
 
     createCliff(cx, cy, ts, x, y, layout, width, height) {
-        let hasBelow = y < height - 1 && layout[y + 1][x] === 'C';
+        const hasAbove = y > 0 && layout[y - 1][x] === 'C';
+        const hasBelow = y < height - 1 && layout[y + 1][x] === 'C';
+        const hasLeft = x > 0 && layout[y][x - 1] === 'C';
+        const hasRight = x < width - 1 && layout[y][x + 1] === 'C';
         let cliff = this.add.sprite(cx, cy, 'tex_cliff');
         let baseDepth = this._applyDepth(cliff, 0, { baseY: cy + ts * 0.5 });
+
+        // Bordures 2.5D contextuelles uniquement sur les arêtes exposées (zéro couture interne sur les falaises multi-colonnes!)
+        if (this.add && typeof this.add.graphics === 'function' && (!hasAbove || !hasBelow || !hasLeft || !hasRight)) {
+            const g = this.add.graphics();
+            const px = cx - ts / 2;
+            const py = cy - ts / 2;
+            g.setDepth(baseDepth + 0.1);
+            if (!hasAbove) {
+                g.fillStyle(0x5c9636, 1);
+                g.fillRect(px, py, ts, 6);
+                g.fillStyle(0x7cb84e, 1);
+                g.fillRect(px, py, ts, 2);
+                g.fillStyle(0x3a6124, 1);
+                g.fillRect(px, py + 6, ts, 2);
+            }
+            if (!hasLeft) {
+                g.fillStyle(0x332b24, 1);
+                g.fillRect(px, py, 2, ts);
+                g.fillStyle(0x9e8f7b, 0.75);
+                g.fillRect(px + 2, py, 2, ts);
+            }
+            if (!hasRight) {
+                g.fillStyle(0x574c40, 0.9);
+                g.fillRect(px + ts - 4, py, 2, ts);
+                g.fillStyle(0x332b24, 1);
+                g.fillRect(px + ts - 2, py, 2, ts);
+            }
+            if (!hasBelow) {
+                g.fillStyle(0x473d33, 1);
+                g.fillRect(px, py + ts - 6, ts, 4);
+                g.fillStyle(0x261f1a, 1);
+                g.fillRect(px, py + ts - 2, ts, 2);
+            }
+        }
 
         // Si la case en-dessous n'est pas une falaise, c'est la paroi verticale frontale
         if (!hasBelow) {

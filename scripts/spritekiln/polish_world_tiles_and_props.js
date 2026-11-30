@@ -289,56 +289,52 @@ function makeInteriorWoodFloor() {
 
 function makeCliffTile() {
     const c = new PxCanvas(32, 32);
-    // Warm earthy-slate & mossy 2.5D Zelda cliff ridge (tiles cleanly vertically and horizontally)
+    // Warm earthy-slate 2.5D Zelda cliff rock (100% seamless horizontally & vertically — zero internal green stripes!)
     const rockSun = 0x9e8f7b;
     const rockMid = 0x7a6c5b;
     const rockDark = 0x574c40;
     const rockCrevice = 0x332b24;
-    const grassTop = 0x6ea844;
-    const grassLight = 0x82bd4f;
-    const grassDark = 0x457029;
+    const moss = 0x5f943c;
+    const mossDark = 0x3e6626;
 
     c.fill(rockMid);
-    // Natural warm rock facets & strata (seamless periodic noise on all 4 edges)
+    // Seamless periodic faceted stone texture (tiles smoothly across both 1-wide ridges and multi-column Village cliffs!)
     for (let y = 0; y < 32; y++) {
         for (let x = 0; x < 32; x++) {
             const n = smoothPeriodicNoise(x, y, 32, 4, 412);
             const n2 = smoothPeriodicNoise(x, y, 32, 8, 419);
-            const edgeWaveL = Math.round(Math.sin((y / 32) * Math.PI * 2) * 1.2);
-            const edgeWaveR = Math.round(Math.cos((y / 32) * Math.PI * 2) * 1.2);
-            if (x === 0 || x === 31) {
-                c.px(x, y, rockCrevice);
-            } else if (x <= 2 + Math.max(0, edgeWaveL)) {
-                c.px(x, y, x === 1 ? grassLight : grassTop);
-            } else if (x === 3 + Math.max(0, edgeWaveL)) {
-                c.px(x, y, grassDark);
-            } else if (x >= 29 - Math.max(0, edgeWaveR)) {
-                c.px(x, y, rockDark);
-            } else if (n > 0.64) {
+            if (n > 0.63) {
                 c.px(x, y, rockSun);
-            } else if (n < 0.34) {
+            } else if (n < 0.35) {
                 c.px(x, y, rockDark);
             } else if (n2 < 0.14) {
                 c.px(x, y, rockCrevice);
             }
         }
     }
-    // Stepped vertical rock ledges & weathered cracks (seamless vertically)
+    // Natural staggered rocky strata & cracks (strictly periodic across 32x32)
     for (let y = 0; y < 32; y++) {
-        const ledge1 = 11 + Math.round(Math.sin((y / 32) * Math.PI * 2) * 1.4);
-        const ledge2 = 22 + Math.round(Math.cos((y / 32) * Math.PI * 2 + 1.0) * 1.3);
+        const ledge1 = (8 + Math.round(Math.sin((y / 32) * Math.PI * 2) * 1.4) + 32) % 32;
+        const ledge2 = (23 + Math.round(Math.cos((y / 32) * Math.PI * 2 + 1.0) * 1.4) + 32) % 32;
         c.px(ledge1, y, rockCrevice);
-        c.px(ledge1 + 1, y, rockSun);
+        c.px((ledge1 + 1) % 32, y, rockSun);
         c.px(ledge2, y, rockDark);
         if (y % 8 === 3) {
-            for (let x = ledge1 + 2; x < ledge2; x++) {
+            const spanStart = (ledge1 + 2) % 32;
+            for (let k = 0; k < 12; k++) {
+                const x = (spanStart + k) % 32;
                 c.px(x, y, (x + y) % 3 === 0 ? rockCrevice : rockDark);
                 if (y + 1 < 32) c.px(x, y + 1, rockSun);
             }
         }
-        if (y % 10 === 1) {
-            c.px(ledge1 + 2, y, grassTop);
-            c.px(ledge1 + 3, y, grassDark);
+        // Subtle tiny moss tufts tucked into crevices (never a full-height vertical strip!)
+        if (y === 6 || y === 21) {
+            c.px((ledge1 + 2) % 32, y, moss);
+            c.px((ledge1 + 3) % 32, y, mossDark);
+        }
+        if (y === 14) {
+            c.px((ledge2 + 2) % 32, y, moss);
+            c.px((ledge2 + 3) % 32, y, mossDark);
         }
     }
     return c.to64();
