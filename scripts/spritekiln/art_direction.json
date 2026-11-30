@@ -27,7 +27,7 @@
       "no ground beneath objects",
       "consistent proportions across 64x64 tile grid"
     ],
-    "promptSuffixSprite": "modern 16-bit 32-bit pixel art RPG game sprite, warm medieval fantasy style, three-quarter top-down perspective, sunlit from top-left, crisp clean pixel clusters, subtle dark warm outline, vibrant natural colors, centered isolated floating object, no ground, no floor, no cast shadow, no drop shadow, plain solid flat pure white background, no blur, no anti-aliasing, no 3D render",
+    "promptSuffixSprite": "modern 16-bit 32-bit pixel art RPG game sprite, warm medieval fantasy style, front-facing orthogonal three-quarter top-down RPG view (not isometric), sunlit from top-left, crisp clean pixel clusters, subtle dark warm outline, vibrant natural colors, centered isolated floating object, no ground, no floor, no cast shadow, no drop shadow, plain solid flat pure white background, no blur, no anti-aliasing, no 3D render",
     "promptSuffixTile": "Pixel art style, seamless tileable top-down RPG terrain texture, warm medieval fantasy 16-bit 32-bit pixel art, natural sunlit palette from top-left, crisp organic pixel clusters, rich readable game floor tile, no objects, no blur, no anti-aliasing, no 3D render, no photo",
     "promptSuffixIcon": "modern 16-bit pixel art RPG inventory item icon, warm medieval fantasy style, crisp dark warm outline, sunlit from top-left, centered, clean silhouette, plain solid flat pure white background, no drop shadow, no text, no frame, no blur, no anti-aliasing",
     "promptSuffixUI": "modern 16-bit 32-bit pixel art medieval fantasy RPG UI frame element, warm carved wood and aged bronze metal trim, parchment tones, crisp dark warm outlines, sunlit from top-left, no text, no blur, no anti-aliasing"
