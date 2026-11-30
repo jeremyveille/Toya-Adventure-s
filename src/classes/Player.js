@@ -1,16 +1,48 @@
+const TOYA_DIRS_8 = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const TOYA_CARD4_TO_ROW = { down: 0, left: 1, right: 2, up: 3 };
+const TOYA_EQUIP_TEXTURE_MAP = {
+    sword_iron: 'equip_layer_sword_iron',
+    sword_upgrade: 'equip_layer_sword_iron',
+    hatchet: 'equip_layer_axe_woodcutter',
+    axe_woodcutter: 'equip_layer_axe_woodcutter',
+    pickaxe_miner: 'equip_layer_pickaxe_miner',
+    bow_hunter: 'equip_layer_bow_hunter',
+    reinforced_staff: 'equip_layer_staff_arcane',
+    staff_arcane: 'equip_layer_staff_arcane',
+    shield_oak: 'equip_layer_shield_oak',
+    helmet_iron: 'equip_layer_helmet_iron',
+    armor_leather: 'equip_layer_armor_leather',
+    boots_traveler: 'equip_layer_boots_traveler',
+    cape_crimson: 'equip_layer_cape_crimson',
+    bag_adventurer: 'equip_layer_bag_adventurer',
+    amulet_sun: 'equip_layer_amulet_sun'
+};
+
 class Player extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, texture) {
+        const hasSpriteKilnToya = Boolean(
+            scene && scene.textures && typeof scene.textures.exists === 'function' &&
+            scene.textures.exists('toya_walk_8dir')
+        );
+
         super(scene, x, y, texture);
         scene.add.existing(this);
         scene.physics.add.existing(this);
 
-        this.setScale(0.21); // Proportions harmonisées avec les PNJ et décors 64px (~54px)
-        this.setOrigin(0.5, 0.95); // Ancrage 2.5D au sol (aux pieds)
+        this.useSpriteKilnToya = hasSpriteKilnToya && (texture === 'hero' || texture === 'toya_walk_8dir' || !texture);
+        if (this.useSpriteKilnToya) {
+            this.setScale(1.0); // Pixel-art natif 64x64 aligné 1:1 sur la grille orthogonale
+            this.setOrigin(0.5, 0.95); // Point d'ancrage verrouillé aux pieds
+            this.body.setSize(22, 12);
+            this.body.setOffset(21, 49);
+        } else {
+            this.setScale(0.21); // Proportions harmonisées avec les PNJ et décors 64px (~54px)
+            this.setOrigin(0.5, 0.95); // Ancrage 2.5D au sol (aux pieds)
+            // Hitbox 2.5D restreinte strictement à l'empreinte au sol des pieds (~18x10 px monde)
+            this.body.setSize(86, 48);
+            this.body.setOffset(115, 160);
+        }
         this.setCollideWorldBounds(true);
-
-        // Hitbox 2.5D restreinte strictement à l'empreinte au sol des pieds (~18x10 px monde)
-        this.body.setSize(86, 48);
-        this.body.setOffset(115, 160);
 
         // Statistiques
         this.hp = 100;
@@ -27,9 +59,13 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._attackCooldownTimer = null;
         this._hurtTintTimer = null;
         this._invulnTimer = null;
+        this._actionAnimTimer = null;
+        this._isPlayingActionAnim = false;
+        this.equipmentLayers = {};
 
-        // Direction actuelle pour savoir où lancer l'attaque
+        // Direction actuelle (4 cardinaux canoniques + 8 directions SpriteKiln)
         this.facing = 'down';
+        this.facing8 = 'S';
 
         // Contrôles (ZQSD + Flèches, conservés pour compatibilité + InputManager multi-périphérique)
         this.cursors = scene.input.keyboard.createCursorKeys();
@@ -58,10 +94,102 @@ class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     createAnimations() {
-        // Définition des animations (basé sur 3 colonnes, 4 lignes)
-        // Ligne 1: Down (0,1,2), Ligne 2: Left (3,4,5), Ligne 3: Right (6,7,8), Ligne 4: Up (9,10,11)
         const anims = this.scene.anims;
-        if(!anims.exists('walk-down')) {
+        const hasTex = (k) => Boolean(this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists(k));
+
+        if (this.useSpriteKilnToya) {
+            // 8 directions : Idle (2 frames), Walk (4 frames), Run (4 frames)
+            TOYA_DIRS_8.forEach((dir, row) => {
+                if (hasTex('toya_idle_8dir') && !anims.exists(`toya-idle-${dir}`)) {
+                    anims.create({
+                        key: `toya-idle-${dir}`,
+                        frames: anims.generateFrameNumbers('toya_idle_8dir', { start: row * 2, end: row * 2 + 1 }),
+                        frameRate: 3,
+                        repeat: -1
+                    });
+                }
+                if (hasTex('toya_walk_8dir') && !anims.exists(`toya-walk-${dir}`)) {
+                    anims.create({
+                        key: `toya-walk-${dir}`,
+                        frames: anims.generateFrameNumbers('toya_walk_8dir', { start: row * 4, end: row * 4 + 3 }),
+                        frameRate: 8,
+                        repeat: -1
+                    });
+                }
+                if (hasTex('toya_run_8dir') && !anims.exists(`toya-run-${dir}`)) {
+                    anims.create({
+                        key: `toya-run-${dir}`,
+                        frames: anims.generateFrameNumbers('toya_run_8dir', { start: row * 4, end: row * 4 + 3 }),
+                        frameRate: 12,
+                        repeat: -1
+                    });
+                }
+            });
+
+            // 13 animations d'action SpriteKiln (4 directions ou séquence unique)
+            const dirActions = [
+                { key: 'attack_sword', cols: 3, fps: 14 },
+                { key: 'attack_ranged', cols: 3, fps: 10 },
+                { key: 'dodge', cols: 3, fps: 14 },
+                { key: 'block', cols: 2, fps: 8 },
+                { key: 'hurt', cols: 2, fps: 10 },
+                { key: 'harvest_wood', cols: 3, fps: 12 },
+                { key: 'harvest_mine', cols: 3, fps: 12 },
+                { key: 'harvest_herb', cols: 2, fps: 8 },
+                { key: 'interact', cols: 2, fps: 8 },
+                { key: 'tool', cols: 2, fps: 10 }
+            ];
+            dirActions.forEach(({ key, cols, fps }) => {
+                const texKey = `toya_${key}`;
+                if (!hasTex(texKey)) return;
+                Object.entries(TOYA_CARD4_TO_ROW).forEach(([card, row]) => {
+                    const animKey = `toya-${key}-${card}`;
+                    if (!anims.exists(animKey)) {
+                        anims.create({
+                            key: animKey,
+                            frames: anims.generateFrameNumbers(texKey, { start: row * cols, end: row * cols + cols - 1 }),
+                            frameRate: fps,
+                            repeat: 0
+                        });
+                    }
+                });
+            });
+            [
+                { key: 'death', cols: 4, fps: 8 },
+                { key: 'craft', cols: 3, fps: 8 },
+                { key: 'potion', cols: 3, fps: 8 }
+            ].forEach(({ key, cols, fps }) => {
+                const texKey = `toya_${key}`;
+                if (hasTex(texKey) && !anims.exists(`toya-${key}`)) {
+                    anims.create({
+                        key: `toya-${key}`,
+                        frames: anims.generateFrameNumbers(texKey, { start: 0, end: cols - 1 }),
+                        frameRate: fps,
+                        repeat: 0
+                    });
+                }
+            });
+
+            // Alias compatibles walk-*/attack-* pointant vers Toya SpriteKiln
+            if (!anims.exists('walk-down')) {
+                anims.create({ key: 'walk-down', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+                anims.create({ key: 'walk-left', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 8, end: 11 }), frameRate: 8, repeat: -1 });
+                anims.create({ key: 'walk-right', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 24, end: 27 }), frameRate: 8, repeat: -1 });
+                anims.create({ key: 'walk-up', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 16, end: 19 }), frameRate: 8, repeat: -1 });
+            }
+            if (!anims.exists('attack-down')) {
+                const atkTex = hasTex('toya_attack_sword') ? 'toya_attack_sword' : 'toya_walk_8dir';
+                const cols = atkTex === 'toya_attack_sword' ? 3 : 4;
+                Object.entries(TOYA_CARD4_TO_ROW).forEach(([card, row]) => {
+                    const start = atkTex === 'toya_attack_sword' ? row * cols : (card === 'down' ? 0 : card === 'left' ? 8 : card === 'right' ? 24 : 16);
+                    anims.create({ key: `attack-${card}`, frames: anims.generateFrameNumbers(atkTex, { start, end: start + cols - 1 }), frameRate: 14, repeat: 0 });
+                });
+            }
+            return;
+        }
+
+        // Mode legacy / tests headless (3 colonnes, 4 lignes)
+        if (!anims.exists('walk-down')) {
             anims.create({ key: 'walk-down', frames: anims.generateFrameNumbers(this.texture.key, { start: 0, end: 2 }), frameRate: 8, repeat: -1 });
             anims.create({ key: 'walk-left', frames: anims.generateFrameNumbers(this.texture.key, { start: 3, end: 5 }), frameRate: 8, repeat: -1 });
             anims.create({ key: 'walk-right', frames: anims.generateFrameNumbers(this.texture.key, { start: 6, end: 8 }), frameRate: 8, repeat: -1 });
@@ -75,7 +203,104 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
+    static resolveFacing8(vx, vy, fallback = 'S') {
+        if (Math.abs(vx) < 1e-3 && Math.abs(vy) < 1e-3) return fallback;
+        const angle = Math.atan2(vy, vx); // 0 = E, PI/2 = S, PI = W, -PI/2 = N
+        const octant = Math.round(angle / (Math.PI / 4));
+        const map = { 0: 'E', 1: 'SE', 2: 'S', 3: 'SW', 4: 'W', '-4': 'W', '-3': 'NW', '-2': 'N', '-1': 'NE' };
+        return map[octant] || fallback;
+    }
+
+    static facing4To8(facing4) {
+        if (facing4 === 'left') return 'W';
+        if (facing4 === 'right') return 'E';
+        if (facing4 === 'up') return 'N';
+        return 'S';
+    }
+
+    playActionAnimation(actionName, durationMs = 260) {
+        if (!this.useSpriteKilnToya || !this.anims || typeof this.anims.play !== 'function') return false;
+        const dirKey = `toya-${actionName}-${this.facing}`;
+        const singleKey = `toya-${actionName}`;
+        const targetKey = this.scene.anims.exists(dirKey) ? dirKey : (this.scene.anims.exists(singleKey) ? singleKey : null);
+        if (!targetKey) return false;
+        this._isPlayingActionAnim = true;
+        this.anims.play(targetKey, true);
+        if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+            if (this._actionAnimTimer && typeof this._actionAnimTimer.remove === 'function') {
+                this._actionAnimTimer.remove();
+            }
+            this._actionAnimTimer = this.scene.time.delayedCall(durationMs, () => {
+                this._isPlayingActionAnim = false;
+                if (this.active && !this.isAttacking) this._applyIdleFrame();
+            });
+        } else {
+            this._isPlayingActionAnim = false;
+        }
+        return true;
+    }
+
+    syncEquipmentLayers() {
+        if (!this.useSpriteKilnToya || !this.scene || !this.scene.add || typeof this.scene.add.sprite !== 'function') return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const equip = (gs && gs.equipment) ? gs.equipment : null;
+        const hasTex = (k) => Boolean(this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists(k));
+        const frameIdx = TOYA_CARD4_TO_ROW[this.facing] !== undefined ? TOYA_CARD4_TO_ROW[this.facing] : 0;
+
+        const desired = {};
+        if (equip) {
+            Object.entries(equip).forEach(([slot, entry]) => {
+                if (!entry || !entry.id) return;
+                const texKey = TOYA_EQUIP_TEXTURE_MAP[entry.id];
+                if (texKey && hasTex(texKey)) {
+                    desired[slot] = texKey;
+                }
+            });
+        }
+
+        // Remove unequipped layers
+        Object.keys(this.equipmentLayers).forEach(slot => {
+            if (!desired[slot]) {
+                const spr = this.equipmentLayers[slot];
+                if (spr && typeof spr.destroy === 'function') spr.destroy();
+                delete this.equipmentLayers[slot];
+            }
+        });
+
+        // Create or update active equipment layers locked to Toya's foot anchor & Y-depth
+        Object.entries(desired).forEach(([slot, texKey]) => {
+            let spr = this.equipmentLayers[slot];
+            if (!spr || spr.texture.key !== texKey) {
+                if (spr && typeof spr.destroy === 'function') spr.destroy();
+                spr = this.scene.add.sprite(this.x, this.y, texKey, frameIdx);
+                spr.setOrigin(0.5, 0.95);
+                this.equipmentLayers[slot] = spr;
+            }
+            spr.setPosition(this.x, this.y);
+            spr.setScale(this.scaleX, this.scaleY);
+            if (typeof spr.setFrame === 'function') spr.setFrame(frameIdx);
+            const isBackLayer = (slot === 'back' || slot === 'bag');
+            const depthDelta = isBackLayer
+                ? (this.facing === 'up' ? 0.15 : -0.15)
+                : (slot === 'weapon' || slot === 'tool' ? 0.35 : 0.25);
+            spr.setDepth(this.depth + depthDelta);
+            spr.setVisible(this.visible && this.active);
+        });
+    }
+
     _applyIdleFrame() {
+        if (this.useSpriteKilnToya) {
+            const idleAnim = `toya-idle-${this.facing8 || Player.facing4To8(this.facing)}`;
+            if (this.anims && this.scene && this.scene.anims && this.scene.anims.exists(idleAnim)) {
+                this.anims.play(idleAnim, true);
+                return;
+            }
+            if (typeof this.setFrame === 'function') {
+                const idx8 = Math.max(0, TOYA_DIRS_8.indexOf(this.facing8 || Player.facing4To8(this.facing)));
+                this.setFrame(idx8 * 4);
+            }
+            return;
+        }
         if (typeof this.setFrame !== 'function') return;
         if (this.facing === 'down') this.setFrame(1);
         else if (this.facing === 'left') this.setFrame(4);
@@ -104,7 +329,8 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         } else {
             this.facing = dy >= 0 ? 'down' : 'up';
         }
-        if (!this.isAttacking && (!this.anims || !this.anims.isPlaying)) {
+        this.facing8 = Player.resolveFacing8(dx, dy, Player.facing4To8(this.facing));
+        if (!this.isAttacking && !this._isPlayingActionAnim && (!this.anims || !this.anims.isPlaying)) {
             this._applyIdleFrame();
         }
         this._updateInteractionHitbox();
@@ -135,33 +361,44 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         let down = this.cursors.down.isDown || this.keys.S.isDown;
 
         // Mouvement unifié : clavier direct (compat tests) ou InputManager (WASD / Stick gauche / D-Pad)
+        let vxMove = 0;
+        let vyMove = 0;
         if (left || right || up || down) {
             if (left) {
+                vxMove = -currentSpeed;
                 this.setVelocityX(-currentSpeed);
-                this.anims.play('walk-left', true);
                 this.facing = 'left';
                 isMoving = true;
             } else if (right) {
+                vxMove = currentSpeed;
                 this.setVelocityX(currentSpeed);
-                this.anims.play('walk-right', true);
                 this.facing = 'right';
                 isMoving = true;
             }
 
             if (up) {
+                vyMove = -currentSpeed;
                 this.setVelocityY(-currentSpeed);
-                this.anims.play('walk-up', true);
                 this.facing = 'up';
                 isMoving = true;
             } else if (down) {
+                vyMove = currentSpeed;
                 this.setVelocityY(currentSpeed);
-                this.anims.play('walk-down', true);
                 this.facing = 'down';
                 isMoving = true;
             }
 
             if (this.body.velocity.x !== 0 && this.body.velocity.y !== 0) {
                 this.body.velocity.normalize().scale(currentSpeed);
+            }
+            this.facing8 = Player.resolveFacing8(vxMove, vyMove, Player.facing4To8(this.facing));
+            if (this.useSpriteKilnToya) {
+                const locoKey = isSprinting && this.scene.anims.exists(`toya-run-${this.facing8}`)
+                    ? `toya-run-${this.facing8}`
+                    : `toya-walk-${this.facing8}`;
+                this.anims.play(locoKey, true);
+            } else {
+                this.anims.play(`walk-${this.facing}`, true);
             }
         } else if (im) {
             const move = im.getMovementVector();
@@ -174,14 +411,24 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 } else {
                     this.facing = move.y < 0 ? 'up' : 'down';
                 }
-                this.anims.play(`walk-${this.facing}`, true);
+                this.facing8 = Player.resolveFacing8(move.x, move.y, Player.facing4To8(this.facing));
+                if (this.useSpriteKilnToya) {
+                    const locoKey = isSprinting && this.scene.anims.exists(`toya-run-${this.facing8}`)
+                        ? `toya-run-${this.facing8}`
+                        : `toya-walk-${this.facing8}`;
+                    this.anims.play(locoKey, true);
+                } else {
+                    this.anims.play(`walk-${this.facing}`, true);
+                }
                 isMoving = true;
             }
         }
 
-        if (!isMoving) {
-            this.anims.stop();
-            // Retour au frame de repos
+        if (!isMoving && !this._isPlayingActionAnim) {
+            if (!this.useSpriteKilnToya) {
+                this.anims.stop();
+            }
+            // Retour au frame / animation de repos
             this._applyIdleFrame();
         }
 
@@ -203,6 +450,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
         // Depth sorting unifié 2.5D au point de contact au sol (pieds)
         this.setDepth(Math.floor(this.y));
+        this.syncEquipmentLayers();
     }
 
     takeDamage(amount, sourceX = null, sourceY = null) {
@@ -218,6 +466,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         this.setTint(0xff4444);
+        if (this.hp <= 0) {
+            this.playActionAnimation('death', 600);
+        } else {
+            this.playActionAnimation('hurt', 220);
+        }
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const shakeEnabled = (gs && gs.accessibility) ? (gs.accessibility.cameraShakeEnabled !== false) : true;
         const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion);
@@ -387,6 +640,16 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         if (this._invulnTimer && typeof this._invulnTimer.remove === 'function') {
             this._invulnTimer.remove();
             this._invulnTimer = null;
+        }
+        if (this._actionAnimTimer && typeof this._actionAnimTimer.remove === 'function') {
+            this._actionAnimTimer.remove();
+            this._actionAnimTimer = null;
+        }
+        if (this.equipmentLayers) {
+            Object.values(this.equipmentLayers).forEach(spr => {
+                if (spr && typeof spr.destroy === 'function') spr.destroy();
+            });
+            this.equipmentLayers = {};
         }
         if (typeof super.destroy === 'function') {
             super.destroy(...args);

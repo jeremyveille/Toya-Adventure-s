@@ -140,7 +140,7 @@ class WorldScene extends Phaser.Scene {
             }
         }
         if (_preloadAssets) {
-            _preloadAssets(this, ['character', 'prop', 'vfx', 'monster', 'item', 'ui', 'terrain']);
+            _preloadAssets(this, ['character', 'prop', 'vfx', 'monster', 'item', 'ui', 'terrain', 'equipment', 'resource']);
         }
     }
 

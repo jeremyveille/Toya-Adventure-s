@@ -86,6 +86,24 @@ const ASSET_KEYS = {
 
     // Characters & NPCs
     HERO: 'hero',
+    TOYA_MASTER_REF: 'toya_master_ref',
+    TOYA_SPRITESHEET: 'toya_spritesheet',
+    TOYA_IDLE_8DIR: 'toya_idle_8dir',
+    TOYA_WALK_8DIR: 'toya_walk_8dir',
+    TOYA_RUN_8DIR: 'toya_run_8dir',
+    TOYA_ATTACK_SWORD: 'toya_attack_sword',
+    TOYA_ATTACK_RANGED: 'toya_attack_ranged',
+    TOYA_DODGE: 'toya_dodge',
+    TOYA_BLOCK: 'toya_block',
+    TOYA_HURT: 'toya_hurt',
+    TOYA_DEATH: 'toya_death',
+    TOYA_HARVEST_WOOD: 'toya_harvest_wood',
+    TOYA_HARVEST_MINE: 'toya_harvest_mine',
+    TOYA_HARVEST_HERB: 'toya_harvest_herb',
+    TOYA_INTERACT: 'toya_interact',
+    TOYA_CRAFT: 'toya_craft',
+    TOYA_POTION: 'toya_potion',
+    TOYA_TOOL: 'toya_tool',
     NPC_GUIDE: 'npc_guide',
     NPC_ELDER: 'npc_elder',
 
@@ -985,6 +1003,191 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.95 },
         scale: 0.15,
         footprint: { width: 120, height: 67, offsetX: 111, offsetY: 180 }
+    },
+    [ASSET_KEYS.TOYA_MASTER_REF]: {
+        key: ASSET_KEYS.TOYA_MASTER_REF,
+        path: 'assets/characters/toya_master_ref.png',
+        category: 'character',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        footprint: { width: 22, height: 12, offsetY: 0 }
+    },
+    [ASSET_KEYS.TOYA_SPRITESHEET]: {
+        key: ASSET_KEYS.TOYA_SPRITESHEET,
+        path: 'assets/characters/toya_spritesheet.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        footprint: { width: 22, height: 12, offsetY: 0 }
+    },
+    [ASSET_KEYS.TOYA_IDLE_8DIR]: {
+        key: ASSET_KEYS.TOYA_IDLE_8DIR,
+        path: 'assets/characters/toya_idle_8dir.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        directions: 8,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_WALK_8DIR]: {
+        key: ASSET_KEYS.TOYA_WALK_8DIR,
+        path: 'assets/characters/toya_walk_8dir.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        directions: 8,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_RUN_8DIR]: {
+        key: ASSET_KEYS.TOYA_RUN_8DIR,
+        path: 'assets/characters/toya_run_8dir.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        directions: 8,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_ATTACK_SWORD]: {
+        key: ASSET_KEYS.TOYA_ATTACK_SWORD,
+        path: 'assets/characters/toya_actions/toya_attack_sword.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_ATTACK_RANGED]: {
+        key: ASSET_KEYS.TOYA_ATTACK_RANGED,
+        path: 'assets/characters/toya_actions/toya_attack_ranged.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_DODGE]: {
+        key: ASSET_KEYS.TOYA_DODGE,
+        path: 'assets/characters/toya_actions/toya_dodge.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_BLOCK]: {
+        key: ASSET_KEYS.TOYA_BLOCK,
+        path: 'assets/characters/toya_actions/toya_block.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_HURT]: {
+        key: ASSET_KEYS.TOYA_HURT,
+        path: 'assets/characters/toya_actions/toya_hurt.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_DEATH]: {
+        key: ASSET_KEYS.TOYA_DEATH,
+        path: 'assets/characters/toya_actions/toya_death.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_HARVEST_WOOD]: {
+        key: ASSET_KEYS.TOYA_HARVEST_WOOD,
+        path: 'assets/characters/toya_actions/toya_harvest_wood.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_HARVEST_MINE]: {
+        key: ASSET_KEYS.TOYA_HARVEST_MINE,
+        path: 'assets/characters/toya_actions/toya_harvest_mine.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_HARVEST_HERB]: {
+        key: ASSET_KEYS.TOYA_HARVEST_HERB,
+        path: 'assets/characters/toya_actions/toya_harvest_herb.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_INTERACT]: {
+        key: ASSET_KEYS.TOYA_INTERACT,
+        path: 'assets/characters/toya_actions/toya_interact.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_CRAFT]: {
+        key: ASSET_KEYS.TOYA_CRAFT,
+        path: 'assets/characters/toya_actions/toya_craft.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_POTION]: {
+        key: ASSET_KEYS.TOYA_POTION,
+        path: 'assets/characters/toya_actions/toya_potion.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_TOOL]: {
+        key: ASSET_KEYS.TOYA_TOOL,
+        path: 'assets/characters/toya_actions/toya_tool.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
     },
     [ASSET_KEYS.NPC_GUIDE]: {
         key: ASSET_KEYS.NPC_GUIDE,
