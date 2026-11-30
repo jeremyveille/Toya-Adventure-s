@@ -338,13 +338,26 @@ class TerrainRenderer {
         let dualGridDirtCount = 0;
         let dualGridWaterCount = 0;
         if (useDualDirt) {
+            const isDirtPathTile = (tx, ty) => {
+                const ch = layout[ty][tx];
+                if (ch === 'd') return true;
+                if (ch === 'S' || ch === 'N') {
+                    let adjD = 0;
+                    if (ty > 0 && layout[ty - 1][tx] === 'd') adjD++;
+                    if (ty < height - 1 && layout[ty + 1][tx] === 'd') adjD++;
+                    if (tx > 0 && layout[ty][tx - 1] === 'd') adjD++;
+                    if (tx < width - 1 && layout[ty][tx + 1] === 'd') adjD++;
+                    return adjD >= 2;
+                }
+                return false;
+            };
             dualGridDirtCount = this.renderDualGridLayer(
                 this.dualGridDirtKey,
                 1,
                 width,
                 height,
                 ts,
-                (tx, ty) => layout[ty][tx] === 'd'
+                isDirtPathTile
             );
         }
         if (useDualWater) {

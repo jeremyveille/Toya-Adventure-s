@@ -93,7 +93,7 @@ class WorldScene extends Phaser.Scene {
             this._onKeyDownE = null;
         }
         if (this.ambientLife && typeof this.ambientLife.destroy === 'function') {
-            this.ambientLife.destroy();
+            this.ambientLife.destroy(true);
         }
         this.ambientLife = null;
         if (this.interactionManager && typeof this.interactionManager.clear === 'function') {
@@ -263,7 +263,7 @@ class WorldScene extends Phaser.Scene {
                     }
                 } else if (cell === '>') {
                     const signSprite = this.createProp(cx, cy, ts, 'tex_sign');
-                    this.createWall(cx, cy + ts * 0.2, 22, 14);
+                    this.createWall(cx, cy + ts * 0.28, 14, 10);
                     if (this.interactionManager && signSprite) {
                         const signText = this.targetMapName === 'Clairiere'
                             ? (x > 18
@@ -373,7 +373,7 @@ class WorldScene extends Phaser.Scene {
         this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
         this.cameras.main.setBounds(0, 0, width * ts, height * ts);
         this.cameras.main.setDeadzone(40, 30);
-        this.cameras.main.setZoom(this.isIndoorMap ? 1.8 : 1.5);
+        this.cameras.main.setZoom(this.isIndoorMap ? 1.5 : 1.25);
         this.cameras.main.roundPixels = true;
 
         // --- COLLISIONS & PHYSIQUE ---
@@ -1026,7 +1026,7 @@ class WorldScene extends Phaser.Scene {
             ? 'prop_workbench'
             : 'tex_workbench';
 
-        this.createWall(wx, wy + ts * 0.2, 44, 24);
+        this.createWall(wx, wy + ts * 0.24, 34, 14);
         const sprite = this.add.sprite(wx, wy + ts * 0.2, tex);
         sprite.setOrigin(0.5, 0.85);
         const shadow = this.add.sprite(wx, wy + ts * 0.2, 'tex_shadow');
