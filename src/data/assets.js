@@ -133,11 +133,37 @@ const ASSET_KEYS = {
     TOYA_TOOL: 'toya_tool',
     NPC_GUIDE: 'npc_guide',
     NPC_ELDER: 'npc_elder',
+    NPC_VILLAGER: 'npc_villager',
+    NPC_BLACKSMITH: 'npc_blacksmith',
+    NPC_MERCHANT: 'npc_merchant',
+    NPC_ARTISAN: 'npc_artisan',
+    NPC_GUARD: 'npc_guard',
+    NPC_EXPLORER: 'npc_explorer',
+    NPC_ALCHEMIST: 'npc_alchemist',
 
-    // Monsters & Bosses
+    // Monsters & Bosses (+ 4-frame attack telegraph animation sheets)
     MONSTER_SLIME: 'monster_slime',
+    MONSTER_SLIME_SHEET: 'monster_slime_sheet',
     MONSTER_SHOOTER: 'monster_shooter',
+    MONSTER_SHOOTER_SHEET: 'monster_shooter_sheet',
     MONSTER_BOSS: 'monster_boss',
+    MONSTER_BOSS_SHEET: 'monster_boss_sheet',
+    MONSTER_FOREST_CREATURE: 'monster_forest_creature',
+    MONSTER_FOREST_CREATURE_SHEET: 'monster_forest_creature_sheet',
+    MONSTER_WOLF: 'monster_wolf',
+    MONSTER_WOLF_SHEET: 'monster_wolf_sheet',
+    MONSTER_SPIDER: 'monster_spider',
+    MONSTER_SPIDER_SHEET: 'monster_spider_sheet',
+    MONSTER_BANDIT: 'monster_bandit',
+    MONSTER_BANDIT_SHEET: 'monster_bandit_sheet',
+    MONSTER_SKELETON: 'monster_skeleton',
+    MONSTER_SKELETON_SHEET: 'monster_skeleton_sheet',
+    MONSTER_GOLEM: 'monster_golem',
+    MONSTER_GOLEM_SHEET: 'monster_golem_sheet',
+    MONSTER_ANCIENT_SPIRIT: 'monster_ancient_spirit',
+    MONSTER_ANCIENT_SPIRIT_SHEET: 'monster_ancient_spirit_sheet',
+    MONSTER_MINI_BOSS: 'monster_mini_boss',
+    MONSTER_MINI_BOSS_SHEET: 'monster_mini_boss_sheet',
     ENEMY_LEGACY: 'enemy',
 
     // UI & VFX
@@ -1284,6 +1310,30 @@ const ASSET_MANIFEST = {
         scale: 1.0,
         footprint: { width: 28, height: 20, offsetY: 0 }
     },
+    ...[
+        ['VILLAGER', 'npc_villager', 'Villageois'],
+        ['BLACKSMITH', 'npc_blacksmith', 'Forgeron'],
+        ['MERCHANT', 'npc_merchant', 'Marchand'],
+        ['ARTISAN', 'npc_artisan', 'Artisan'],
+        ['GUARD', 'npc_guard', 'Garde'],
+        ['EXPLORER', 'npc_explorer', 'Explorateur'],
+        ['ALCHEMIST', 'npc_alchemist', 'Alchimiste']
+    ].reduce((acc, [suffix, fileId, label]) => {
+        const key = ASSET_KEYS[`NPC_${suffix}`];
+        acc[key] = {
+            key,
+            path: `assets/characters/npcs/${fileId}.png`,
+            category: 'character',
+            type: 'image',
+            width: 64,
+            height: 64,
+            anchor: { x: 0.5, y: 0.90 },
+            scale: 1.0,
+            footprint: { width: 28, height: 20, offsetY: 0 },
+            name: label
+        };
+        return acc;
+    }, {}),
 
     // ==========================================
     // 4. MONSTERS & BOSSES (assets/monsters/)
@@ -1301,6 +1351,17 @@ const ASSET_MANIFEST = {
         footprint: { width: 36, height: 18, offsetY: 0 },
         hp: 30
     },
+    [ASSET_KEYS.MONSTER_SLIME_SHEET]: {
+        key: ASSET_KEYS.MONSTER_SLIME_SHEET,
+        path: 'assets/monsters/slime_charger_sheet.png',
+        category: 'monster',
+        subType: 'minor',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
     [ASSET_KEYS.MONSTER_SHOOTER]: {
         key: ASSET_KEYS.MONSTER_SHOOTER,
         path: 'assets/monsters/goblin_shooter.png',
@@ -1313,6 +1374,17 @@ const ASSET_MANIFEST = {
         scale: 1.0,
         footprint: { width: 36, height: 18, offsetY: 0 },
         hp: 40
+    },
+    [ASSET_KEYS.MONSTER_SHOOTER_SHEET]: {
+        key: ASSET_KEYS.MONSTER_SHOOTER_SHEET,
+        path: 'assets/monsters/goblin_shooter_sheet.png',
+        category: 'monster',
+        subType: 'shooter',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
     },
     [ASSET_KEYS.MONSTER_BOSS]: {
         key: ASSET_KEYS.MONSTER_BOSS,
@@ -1327,6 +1399,57 @@ const ASSET_MANIFEST = {
         footprint: { width: 72, height: 36, offsetY: 0 },
         hp: 200
     },
+    [ASSET_KEYS.MONSTER_BOSS_SHEET]: {
+        key: ASSET_KEYS.MONSTER_BOSS_SHEET,
+        path: 'assets/monsters/boss_guardian_sheet.png',
+        category: 'monster',
+        subType: 'major',
+        type: 'spritesheet',
+        frameWidth: 128,
+        frameHeight: 128,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    ...[
+        ['FOREST_CREATURE', 'forest_creature', 64, 64, 35, 'minor', 'Créature Forestière'],
+        ['WOLF', 'wolf', 64, 64, 40, 'minor', 'Loup Sauvage'],
+        ['SPIDER', 'spider', 64, 64, 35, 'minor', 'Araignée des Bois'],
+        ['BANDIT', 'bandit', 64, 64, 50, 'minor', 'Bandit'],
+        ['SKELETON', 'skeleton', 64, 64, 45, 'minor', 'Squelette'],
+        ['GOLEM', 'golem', 96, 96, 90, 'minor', 'Golem de Pierre'],
+        ['ANCIENT_SPIRIT', 'ancient_spirit', 64, 64, 55, 'shooter', 'Esprit Ancien'],
+        ['MINI_BOSS', 'mini_boss_warden', 96, 96, 140, 'major', 'Gardien de Ronces (Mini-Boss)']
+    ].reduce((acc, [suffix, fileId, w, h, hp, subType, label]) => {
+        const key = ASSET_KEYS[`MONSTER_${suffix}`];
+        const sheetKey = ASSET_KEYS[`MONSTER_${suffix}_SHEET`];
+        acc[key] = {
+            key,
+            path: `assets/monsters/${fileId}.png`,
+            category: 'monster',
+            subType,
+            type: 'image',
+            width: w,
+            height: h,
+            anchor: { x: 0.5, y: 0.95 },
+            scale: 1.0,
+            footprint: { width: Math.round(w * 0.55), height: Math.round(h * 0.28), offsetY: 0 },
+            hp,
+            name: label
+        };
+        acc[sheetKey] = {
+            key: sheetKey,
+            path: `assets/monsters/${fileId}_sheet.png`,
+            category: 'monster',
+            subType,
+            type: 'spritesheet',
+            frameWidth: w,
+            frameHeight: h,
+            anchor: { x: 0.5, y: 0.95 },
+            scale: 1.0,
+            name: `${label} (Animation)`
+        };
+        return acc;
+    }, {}),
     [ASSET_KEYS.ENEMY_LEGACY]: {
         key: ASSET_KEYS.ENEMY_LEGACY,
         path: 'assets/enemy.png',

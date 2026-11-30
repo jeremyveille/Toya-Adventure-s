@@ -307,6 +307,28 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.telegraphMarker = null;
     }
 
+    _syncAnimationFrame(time = 0) {
+        if (!this.scene || !this.scene.textures || typeof this.scene.textures.exists !== 'function') return;
+        const baseKey = this._baseTextureKey || (this.texture && this.texture.key) || null;
+        if (!baseKey || baseKey.endsWith('_sheet')) return;
+        this._baseTextureKey = baseKey;
+        const sheetKey = `${baseKey}_sheet`;
+        if (!this.scene.textures.exists(sheetKey)) return;
+        if (typeof this.setTexture !== 'function') return;
+
+        // 4-frame SpriteKiln enemy sheet: 0=idle, 1=move/bob, 2=telegraph windup, 3=attack strike
+        let frameIdx = 0;
+        if (this.isTelegraphing) frameIdx = 2;
+        else if (this.isLunging) frameIdx = 3;
+        else frameIdx = (Math.floor((time || 0) / 360) % 2);
+
+        if (this.texture.key !== sheetKey) {
+            this.setTexture(sheetKey, frameIdx);
+        } else if (typeof this.setFrame === 'function') {
+            this.setFrame(frameIdx);
+        }
+    }
+
     preUpdate(time, delta) {
         if (typeof super.preUpdate === 'function') {
             super.preUpdate(time, delta);
@@ -321,6 +343,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             }
         }
         this.updateAI(false);
+        this._syncAnimationFrame(time);
     }
 
     shootAtPlayer() {
