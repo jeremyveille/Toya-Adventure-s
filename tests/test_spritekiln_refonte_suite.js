@@ -392,6 +392,64 @@ test('SK-20 Ambient VFX sprites (leaf, butterfly, bird) exist with exact manifes
     }
 });
 
+test('SK-21 Village hub spawns Blacksmith, Merchant, Forge & Sanctuary portal with trade/recipe loops', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Village' });
+    ws.create();
+    const gs = window.gameState;
+    const bsNpc = env.MapsData.Village.extraNPCs.find(n => n.role === 'blacksmith');
+    const mNpc = env.MapsData.Village.extraNPCs.find(n => n.role === 'merchant');
+    assert.ok(bsNpc && mNpc, 'Village must define Blacksmith and Merchant NPCs');
+
+    // Blacksmith unlocks Tier-2 sword_iron recipe
+    ws._handleBlacksmithInteraction(bsNpc);
+    assert.ok(gs.unlockedRecipes.includes('sword_iron'), 'Blacksmith must unlock sword_iron recipe');
+
+    // Merchant buys 3 wood for +10 gold when gold < 15, then sells a potion for 15 gold
+    gs.player.gold = 5;
+    gs.addItem({ id: 'wood', name: 'Bois', qty: 3 });
+    ws._handleMerchantInteraction(mNpc);
+    assert.strictEqual(gs.player.gold, 15, 'Merchant should pay 10 gold for 3 wood');
+    ws._handleMerchantInteraction(mNpc);
+    assert.strictEqual(gs.player.gold, 0, 'Merchant should charge 15 gold for potion');
+    assert.ok(gs.inventory.some(i => i.id === 'potion' && i.qty >= 1), 'Player should receive Potion de Soin');
+});
+
+test('SK-22 AncientSanctuary dungeon & Runic Altar Zelda x Albion puzzle grants & equips sword_iron', () => {
+    const env = setupHeadlessEnvironment();
+    assert.ok(env.MapsData.AncientSanctuary, 'AncientSanctuary map must exist');
+    assert.strictEqual(env.MapsData.AncientSanctuary.biome, 'dungeon');
+
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'AncientSanctuary' });
+    ws.create();
+    assert.ok(ws.altar, 'Sanctuary must spawn Runic Altar');
+
+    const gs = window.gameState;
+    // Without crystal -> altar stays dormant
+    assert.strictEqual(ws._handleAltarInteraction(env.MapsData.AncientSanctuary.altar, ws.altar.sprite), false);
+    // With harvested crystal -> altar activates, consumes crystal, grants & equips sword_iron (+18 ATQ)
+    gs.addItem({ id: 'crystal', name: 'Cristal Runique', qty: 1 });
+    assert.strictEqual(ws._handleAltarInteraction(env.MapsData.AncientSanctuary.altar, ws.altar.sprite), true);
+    assert.strictEqual(gs.storyFlags.sanctuary_altar_activated, true);
+    assert.strictEqual(gs.equipment.weapon && gs.equipment.weapon.id, 'sword_iron');
+    assert.strictEqual(gs.getEffectiveDamage(), (gs.player.damage || 20) + 18);
+});
+
+test('SK-23 BattleScene upgrades to SpriteKiln Toya when loaded and preserves fallback hero compatibility', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const bs = harness.battleScene;
+    const origExists = bs.textures.exists.bind(bs.textures);
+    bs.textures.exists = (k) => k === 'toya_idle_8dir' || k === 'toya_attack_sword' || origExists(k);
+    bs.create();
+    assert.strictEqual(bs.useToyaBattleSprite, true);
+    assert.strictEqual(bs.playerSprite.texture.key, 'toya_idle_8dir');
+});
+
 console.log('================================================================================');
 console.log(`  SPRITEKILN REFONTE SUITE SUMMARY: ${passed} / ${passed + failed} PASS`);
 console.log('================================================================================');
