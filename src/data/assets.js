@@ -19,6 +19,33 @@ const ASSET_KEYS = {
     ITEM_BERRY: 'item_berry',
     ITEM_REINFORCED_STAFF: 'item_reinforced_staff',
 
+    // Modular Equipment Icons & Toya Overlay Layers (SpriteKiln SK_LayerExtract)
+    EQUIP_ICON_SWORD_IRON: 'equip_icon_sword_iron',
+    EQUIP_ICON_AXE_WOODCUTTER: 'equip_icon_axe_woodcutter',
+    EQUIP_ICON_PICKAXE_MINER: 'equip_icon_pickaxe_miner',
+    EQUIP_ICON_BOW_HUNTER: 'equip_icon_bow_hunter',
+    EQUIP_ICON_STAFF_ARCANE: 'equip_icon_staff_arcane',
+    EQUIP_ICON_SHIELD_OAK: 'equip_icon_shield_oak',
+    EQUIP_ICON_HELMET_IRON: 'equip_icon_helmet_iron',
+    EQUIP_ICON_ARMOR_LEATHER: 'equip_icon_armor_leather',
+    EQUIP_ICON_BOOTS_TRAVELER: 'equip_icon_boots_traveler',
+    EQUIP_ICON_CAPE_CRIMSON: 'equip_icon_cape_crimson',
+    EQUIP_ICON_BAG_ADVENTURER: 'equip_icon_bag_adventurer',
+    EQUIP_ICON_AMULET_SUN: 'equip_icon_amulet_sun',
+
+    EQUIP_LAYER_SWORD_IRON: 'equip_layer_sword_iron',
+    EQUIP_LAYER_AXE_WOODCUTTER: 'equip_layer_axe_woodcutter',
+    EQUIP_LAYER_PICKAXE_MINER: 'equip_layer_pickaxe_miner',
+    EQUIP_LAYER_BOW_HUNTER: 'equip_layer_bow_hunter',
+    EQUIP_LAYER_STAFF_ARCANE: 'equip_layer_staff_arcane',
+    EQUIP_LAYER_SHIELD_OAK: 'equip_layer_shield_oak',
+    EQUIP_LAYER_HELMET_IRON: 'equip_layer_helmet_iron',
+    EQUIP_LAYER_ARMOR_LEATHER: 'equip_layer_armor_leather',
+    EQUIP_LAYER_BOOTS_TRAVELER: 'equip_layer_boots_traveler',
+    EQUIP_LAYER_CAPE_CRIMSON: 'equip_layer_cape_crimson',
+    EQUIP_LAYER_BAG_ADVENTURER: 'equip_layer_bag_adventurer',
+    EQUIP_LAYER_AMULET_SUN: 'equip_layer_amulet_sun',
+
     // Terrain Tilesets (64x64 top-down + Dual-Grid 15-piece wang16 SpriteKiln ComfyUI)
     TILESET_MEADOW_DIRT: 'tileset_meadow_dirt',
     TILESET_BIOMES_ATLAS: 'tileset_biomes_atlas',
@@ -271,6 +298,52 @@ const ASSET_MANIFEST = {
         name: 'Bâton renforcé',
         desc: 'Bâton de chêne cerclé de pierre et de fer (+10 dégâts).'
     },
+
+    // ==========================================
+    // 1A. MODULAR EQUIPMENT ICONS & OVERLAY LAYERS (SpriteKiln SK_LayerExtract)
+    // ==========================================
+    ...[
+        ['SWORD_IRON', 'sword_iron', 'Épée en Fer', 'weapon'],
+        ['AXE_WOODCUTTER', 'axe_woodcutter', 'Hache de Bûcheron', 'tool'],
+        ['PICKAXE_MINER', 'pickaxe_miner', 'Pioche de Mineur', 'tool'],
+        ['BOW_HUNTER', 'bow_hunter', 'Arc de Chasseur', 'weapon'],
+        ['STAFF_ARCANE', 'staff_arcane', 'Bâton Magique', 'weapon'],
+        ['SHIELD_OAK', 'shield_oak', 'Bouclier de Chêne', 'offhand'],
+        ['HELMET_IRON', 'helmet_iron', 'Casque en Fer', 'head'],
+        ['ARMOR_LEATHER', 'armor_leather', 'Armure de Cuir', 'armor'],
+        ['BOOTS_TRAVELER', 'boots_traveler', 'Bottes de Voyageur', 'feet'],
+        ['CAPE_CRIMSON', 'cape_crimson', 'Cape Pourpre', 'back'],
+        ['BAG_ADVENTURER', 'bag_adventurer', 'Sac d\'Aventurier', 'bag'],
+        ['AMULET_SUN', 'amulet_sun', 'Amulette Solaire', 'accessory']
+    ].reduce((acc, [constSuffix, fileId, label, slot]) => {
+        const iconKey = ASSET_KEYS[`EQUIP_ICON_${constSuffix}`];
+        const layerKey = ASSET_KEYS[`EQUIP_LAYER_${constSuffix}`];
+        acc[iconKey] = {
+            key: iconKey,
+            path: `assets/items/equipment/${fileId}.png`,
+            category: 'item',
+            type: 'image',
+            width: 32,
+            height: 32,
+            anchor: { x: 0.5, y: 0.5 },
+            scale: 1.0,
+            slot,
+            name: label
+        };
+        acc[layerKey] = {
+            key: layerKey,
+            path: `assets/characters/equipment/layer_${fileId}.png`,
+            category: 'equipment',
+            type: 'spritesheet',
+            frameWidth: 64,
+            frameHeight: 64,
+            anchor: { x: 0.5, y: 0.95 },
+            scale: 1.0,
+            slot,
+            name: `${label} (Calque Toya)`
+        };
+        return acc;
+    }, {}),
 
     // ==========================================
     // 1B. TERRAIN TILESETS (assets/tilesets/)
