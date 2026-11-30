@@ -17,18 +17,26 @@ class UIScene extends Phaser.Scene {
         this.graphics.lineStyle(2, 0x5c4620);
         this.graphics.strokeRoundedRect(16, 456, 768, 128, 5);
 
-        // Zone de message
-        this.messageText = this.add.text(30, 470, "", { color: '#ffffff', fontSize: '20px', fontFamily: 'Courier' });
+        // Zone de message (police pixel-art harmonisée avec HUDScene)
+        this.messageText = this.add.text(28, 468, "", {
+            color: '#f5ead0',
+            fontSize: '11px',
+            fontFamily: '"Press Start 2P", monospace',
+            wordWrap: { width: 365 },
+            lineSpacing: 6,
+            stroke: '#000',
+            strokeThickness: 2
+        });
 
-        // Menu d'actions
+        // Menu d'actions (2x2 aligné à droite du cadre bas)
         this.menus = [];
         this.menuActions = ['attack', 'magic', 'heal', 'flee'];
         this.selectedIndex = 0;
         this.menuEnabled = true;
-        this.createMenuItem(450, 470, "> Attaquer", 'attack', 0);
-        this.createMenuItem(450, 510, "> Magie (PM: 15)", 'magic', 1);
-        this.createMenuItem(650, 470, "> Soin (PM: 10)", 'heal', 2);
-        this.createMenuItem(650, 510, "> Fuir", 'flee', 3);
+        this.createMenuItem(418, 474, "▸ Attaquer", 'attack', 0);
+        this.createMenuItem(418, 524, "▸ Magie (15)", 'magic', 1);
+        this.createMenuItem(596, 474, "▸ Soin (10)", 'heal', 2);
+        this.createMenuItem(596, 524, "▸ Fuir", 'flee', 3);
         this.updateSelectionHighlight();
 
         // Navigation clavier / manette centralisée via InputManager (touches conservées pour compatibilité)
@@ -64,7 +72,13 @@ class UIScene extends Phaser.Scene {
     }
 
     createMenuItem(x, y, text, id, index) {
-        let txt = this.add.text(x, y, text, { color: '#ffffff', fontSize: '20px', fontFamily: 'Courier' })
+        let txt = this.add.text(x, y, text, {
+            color: '#f0ead6',
+            fontSize: '11px',
+            fontFamily: '"Press Start 2P", monospace',
+            stroke: '#000',
+            strokeThickness: 2
+        })
             .setInteractive({ useHandCursor: true })
             .on('pointerdown', () => this.selectAction(id))
             .on('pointerover', () => {
@@ -80,7 +94,7 @@ class UIScene extends Phaser.Scene {
     updateSelectionHighlight() {
         for (let i = 0; i < this.menus.length; i++) {
             if (this.menus[i] && typeof this.menus[i].setColor === 'function') {
-                this.menus[i].setColor(i === this.selectedIndex ? '#ffff00' : '#ffffff');
+                this.menus[i].setColor(i === this.selectedIndex ? '#ffd54f' : '#f0ead6');
             }
         }
     }
@@ -122,32 +136,50 @@ class UIScene extends Phaser.Scene {
         this.barTexts.forEach(t => t.destroy());
         this.barTexts = [];
 
-        // Fonction locale
-        const drawBar = (x, y, val, max, color, labelText) => {
-            let width = 200;
-            // Background
-            this.hpGraphics.fillStyle(0x000000);
-            this.hpGraphics.fillRect(x, y, width, 15);
-            // Filled
-            let percent = Phaser.Math.Clamp(val / max, 0, 1);
-            this.hpGraphics.fillStyle(color);
-            this.hpGraphics.fillRect(x, y, width * percent, 15);
-            // Border
-            this.hpGraphics.lineStyle(2, 0xffffff);
-            this.hpGraphics.strokeRect(x, y, width, 15);
-            
-            // Label
-            let txt = this.add.text(x + width + 10, y - 2, `${labelText} ${val}/${max}`, { fontSize: '14px', fontFamily: 'Courier', color: '#ffffff' });
-            this.barTexts.push(txt);
-        }
+        // Cadre sombre médiéval en haut pour la barre de vie du Boss (lisible sur le ciel clair)
+        this.hpGraphics.fillStyle(0x0c151c, 0.88);
+        this.hpGraphics.lineStyle(2, 0xc9a24b);
+        this.hpGraphics.fillRoundedRect(216, 12, 368, 44, 6);
+        this.hpGraphics.strokeRoundedRect(216, 12, 368, 44, 6);
 
-        // Joueur : HP
-        drawBar(30, 520, stats.php, stats.pmax, 0x00ff00, "HP");
-        // Joueur : MP
-        drawBar(30, 550, stats.pmp, 50, 0x0000ff, "MP"); // Max MP assumé
-        
-        // Boss HP (en haut !)
-        drawBar(300, 20, stats.ehp, stats.emax, 0xff0000, "BOSS HP");
+        const drawBar = (x, y, width, height, val, max, fillCol, hiCol, labelText, labelX, labelY) => {
+            this.hpGraphics.fillStyle(0x1b2229);
+            this.hpGraphics.fillRect(x, y, width, height);
+            let percent = Phaser.Math.Clamp(val / Math.max(1, max), 0, 1);
+            let fw = Math.floor(width * percent);
+            if (fw > 0) {
+                this.hpGraphics.fillStyle(fillCol);
+                this.hpGraphics.fillRect(x, y, fw, height);
+                this.hpGraphics.fillStyle(hiCol);
+                this.hpGraphics.fillRect(x, y, fw, Math.max(3, Math.floor(height / 3)));
+            }
+            this.hpGraphics.lineStyle(2, 0xc9a24b);
+            this.hpGraphics.strokeRect(x, y, width, height);
+
+            let txt = this.add.text(labelX, labelY, `${labelText} ${Math.max(0, Math.ceil(val))}/${max}`, {
+                fontSize: '9px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#ffffff',
+                stroke: '#000',
+                strokeThickness: 2
+            });
+            this.barTexts.push(txt);
+        };
+
+        // Joueur : PV & PM dans le cadre bas gauche
+        drawBar(28, 520, 200, 15, stats.php, stats.pmax, 0x4caf50, 0x81c784, "PV", 238, 523);
+        drawBar(28, 550, 200, 15, stats.pmp, 50, 0x2196f3, 0x64b5f6, "PM", 238, 553);
+
+        // Boss PV centré en haut dans son cartouche doré
+        const bossTitle = this.add.text(230, 18, "GARDIEN DES LIEUX", {
+            fontSize: '9px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffd54f',
+            stroke: '#000',
+            strokeThickness: 2
+        });
+        this.barTexts.push(bossTitle);
+        drawBar(230, 34, 224, 14, stats.ehp, stats.emax, 0xe53935, 0xff7961, "PV", 464, 37);
     }
 
     updateMessage(text) {

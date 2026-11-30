@@ -6,6 +6,12 @@ class BattleScene extends Phaser.Scene {
     preload() {
         this.load.image('battle_bg', 'assets/ui/battle_bg.png');
         this.load.image('monster_boss', 'assets/monsters/boss_guardian.png');
+        if (!this.textures || !this.textures.exists || !this.textures.exists('toya_idle_8dir')) {
+            this.load.spritesheet('toya_idle_8dir', 'assets/characters/toya_idle_8dir.png', { frameWidth: 64, frameHeight: 64 });
+        }
+        if (!this.textures || !this.textures.exists || !this.textures.exists('toya_attack_sword')) {
+            this.load.spritesheet('toya_attack_sword', 'assets/characters/toya_attack_sword.png', { frameWidth: 64, frameHeight: 64 });
+        }
         if (!this.textures || !this.textures.exists || !this.textures.exists('hero')) {
             this.load.spritesheet('hero', 'assets/hero_spritesheet.png', { frameWidth: 341, frameHeight: 256 });
         }
@@ -19,17 +25,30 @@ class BattleScene extends Phaser.Scene {
         this.bgImage = this.add.image(0, 0, 'battle_bg').setOrigin(0, 0);
         this.cameras.main.fadeIn(500, 255, 255, 255); // Le flash de transition
 
-        // Joueur : on utilise la frame où il regarde à droite (Frame 7 ou 8)
-        this.playerSprite = this.add.sprite(150, 350, 'hero', 7);
-        this.playerSprite.setScale(0.8);
-        
+        // Ombres au sol douces sous Toya et le Gardien
+        if (this.add && typeof this.add.ellipse === 'function') {
+            this.add.ellipse(150, 412, 108, 28, 0x000000, 0.35);
+            this.add.ellipse(650, 422, 165, 36, 0x000000, 0.42);
+        }
+
+        // Joueur : Toya SpriteKiln 64x64 (direction Est, frame 12 = ligne 6 * 2) avec fallback legacy 'hero'
+        const hasToyaBattle = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_idle_8dir'));
+        this.useToyaBattleSprite = hasToyaBattle;
+        if (hasToyaBattle) {
+            this.playerSprite = this.add.sprite(150, 345, 'toya_idle_8dir', 12);
+            this.playerSprite.setScale(2.5);
+        } else {
+            this.playerSprite = this.add.sprite(150, 350, 'hero', 7);
+            this.playerSprite.setScale(0.8);
+        }
+
         // Ennemi (Le boss)
         const hasBossTex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('monster_boss'));
         this.isBossSliced = hasBossTex;
         const bossTex = hasBossTex ? 'monster_boss' : 'enemy';
         this.enemySprite = this.add.sprite(650, 350, bossTex);
         if (hasBossTex) {
-            this.enemySprite.setScale(1.5);
+            this.enemySprite.setScale(1.6);
         } else {
             this.enemySprite.setScale(0.5);
             this.enemySprite.setTint(0xff00ff);
@@ -76,11 +95,15 @@ class BattleScene extends Phaser.Scene {
     receivePlayerSelection(action) {
         if(action === 'attack') {
             this.events.emit('Message', `Attaque physique !`);
+            const hasAttackTex = this.useToyaBattleSprite && this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_attack_sword');
+            if (hasAttackTex && typeof this.playerSprite.setTexture === 'function') {
+                this.playerSprite.setTexture('toya_attack_sword', 7); // Frappe vers la droite
+            }
             
             // Tween d'attaque : le perso saute vers l'avant !
             this.tweens.add({
                 targets: this.playerSprite,
-                x: 500,
+                x: 485,
                 duration: 200,
                 yoyo: true, // Revient à sa place
                 onYoyo: () => {
@@ -103,7 +126,12 @@ class BattleScene extends Phaser.Scene {
                         }
                     });
                 },
-                onComplete: () => this.time.delayedCall(1000, this.enemyTurn, [], this)
+                onComplete: () => {
+                    if (hasAttackTex && this.playerSprite && typeof this.playerSprite.setTexture === 'function') {
+                        this.playerSprite.setTexture('toya_idle_8dir', 12);
+                    }
+                    this.time.delayedCall(1000, this.enemyTurn, [], this);
+                }
             });
 
         } else if (action === 'magic') {
