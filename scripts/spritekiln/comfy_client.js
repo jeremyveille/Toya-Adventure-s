@@ -282,7 +282,9 @@ function buildSpriteWorkflow(opts) {
         ? ART.artDirection.promptSuffixIcon
         : suffixType === 'ui'
             ? ART.artDirection.promptSuffixUI
-            : ART.artDirection.promptSuffixSprite;
+            : suffixType === 'character'
+                ? 'modern 32-bit pixel art RPG character sprite, warm medieval fantasy style, front-facing orthogonal three-quarter top-down RPG view, sunlit from top-left, crisp clean pixel clusters, clear readable face and eyes, subtle dark warm outline, centered full body isolated character, no ground, no floor, no cast shadow, plain solid flat mid-gray background, no blur, no anti-aliasing, no 3D render'
+                : ART.artDirection.promptSuffixSprite;
     const fullPrompt = `${prompt}, ${suffix}`;
 
     const wf = {
