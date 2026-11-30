@@ -83,6 +83,12 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.weaponHitbox.body.setEnable(false); // Désactivée par défaut
 
         this.createAnimations();
+        if (this.useSpriteKilnToya) {
+            // Démarre immédiatement sur le sprite Toya 64x64 dès la frame 0 (évite tout flash du spritesheet legacy 341px)
+            this._applyIdleFrame();
+            this.body.setSize(22, 12);
+            this.body.setOffset(21, 49);
+        }
     }
 
     get facingDir() {

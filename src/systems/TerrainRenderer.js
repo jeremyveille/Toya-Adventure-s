@@ -220,8 +220,8 @@ class TerrainRenderer {
                 const cy = py + ts / 2;
                 const isWildTile = this._isWildOrCombatTile(mapData, targetMapName, x, y);
 
-                // --- 1. Base Grass / Wild Grass / Biome Ground (variantes sans couture hashées par coordonnées) ---
-                if (cell !== 'w' && cell !== 'f' && cell !== 'W' && cell !== 'B') {
+                // --- 1. Base Grass / Wild Grass / Biome Ground (également sous W/B quand Dual-Grid eau actif pour zéro coin carré) ---
+                if (cell !== 'w' && cell !== 'f' && (useDualWater || (cell !== 'W' && cell !== 'B'))) {
                     const biome = mapData && mapData.biome;
                     if (useBiomesAtlas && typeof this.scene.add.image === 'function' && (biome === 'forest' || biome === 'dungeon' || biome === 'mine' || biome === 'swamp' || biome === 'beach')) {
                         const biomeFrame = biome === 'forest' ? 12 : biome === 'dungeon' ? 14 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
@@ -245,25 +245,29 @@ class TerrainRenderer {
                     }
                 }
 
-                // --- 2. Recessed 2.5D River Water (SpriteKiln pixel-art water or procedural fallback) ---
+                // --- 2. Recessed 2.5D River Water (fallback plein si Dual-Grid eau absent) ---
                 if (cell === 'W') {
-                    if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
-                        const waterFrame = ((x + y) & 1) === 0 ? 7 : 8;
-                        const waterTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, waterFrame);
-                        if (waterTile && typeof waterTile.setDepth === 'function') waterTile.setDepth(0);
-                    } else {
-                        this._drawWaterTile(terrainGraphics, px, py, ts);
+                    if (!useDualWater) {
+                        if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
+                            const waterFrame = ((x + y) & 1) === 0 ? 7 : 8;
+                            const waterTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, waterFrame);
+                            if (waterTile && typeof waterTile.setDepth === 'function') waterTile.setDepth(0);
+                        } else {
+                            this._drawWaterTile(terrainGraphics, px, py, ts);
+                        }
                     }
                     createWallFn(cx, cy, ts);
                 }
 
                 // --- 3. Elevated 2.5D Bridge (BACK deck depth=2, FRONT railings/pillars depth=baseY) ---
                 if (cell === 'B') {
-                    if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
-                        const riverTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 9);
-                        if (riverTile && typeof riverTile.setDepth === 'function') riverTile.setDepth(0);
-                    } else {
-                        this._drawWaterTile(terrainGraphics, px, py, ts);
+                    if (!useDualWater) {
+                        if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
+                            const riverTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 9);
+                            if (riverTile && typeof riverTile.setDepth === 'function') riverTile.setDepth(0);
+                        } else {
+                            this._drawWaterTile(terrainGraphics, px, py, ts);
+                        }
                     }
                     if (useTileset && typeof this.scene.add.image === 'function') {
                         const deck = this.scene.add.image(cx, cy, this.tilesetKey, 7);

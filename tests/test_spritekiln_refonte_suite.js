@@ -88,26 +88,44 @@ test('SK-04 All 24 seamless 64x64 biome tiles & 6 compiled tilesets/Dual-Grid wa
 
 test('SK-05 TerrainRenderer uses biomes_atlas pixel-art for water, interior floor & Dual-Grid layers', () => {
     const env = setupHeadlessEnvironment();
-    const images = [];
-    const mockScene = {
-        textures: { exists: (k) => ['tileset_meadow_dirt', 'tileset_biomes_atlas', 'tileset_grass_dirt_dualgrid', 'tileset_water_bank_dualgrid'].includes(k) },
-        add: {
-            graphics: () => ({ setDepth() {}, fillStyle() {}, fillRect() {}, lineStyle() {}, strokeRect() {} }),
-            image: (x, y, key, frame) => { const o = { x, y, key, frame, depth: 0, setDepth(d) { this.depth = d; return this; } }; images.push(o); return o; },
-            zone: () => ({ body: { setEnable() {} } })
-        },
-        physics: { add: { existing() {} } }
+    const makeMockScene = (texList) => {
+        const images = [];
+        return {
+            images,
+            scene: {
+                textures: { exists: (k) => texList.includes(k) },
+                add: {
+                    graphics: () => ({ setDepth() {}, fillStyle() {}, fillRect() {}, lineStyle() {}, strokeRect() {} }),
+                    image: (x, y, key, frame) => { const o = { x, y, key, frame, depth: 0, setDepth(d) { this.depth = d; return this; } }; images.push(o); return o; },
+                    zone: () => ({ body: { setEnable() {} } })
+                },
+                physics: { add: { existing() {} } }
+            }
+        };
     };
-    const tr = new env.TerrainRenderer(mockScene);
-    const out = tr.renderMap({
+
+    // Mode Dual-Grid complet : berges arrondies 2.5D sans coins carrés + plancher intérieur biomes_atlas
+    const full = makeMockScene(['tileset_meadow_dirt', 'tileset_biomes_atlas', 'tileset_grass_dirt_dualgrid', 'tileset_water_bank_dualgrid']);
+    const trFull = new env.TerrainRenderer(full.scene);
+    const outFull = trFull.renderMap({
         tileSize: 64,
         biome: 'meadow',
         layoutText: ['..dW', '..BW', 'wffw']
     }, 'TestMap', () => {}, () => {}, null);
-    assert.strictEqual(out.usedTileset, true);
-    assert.strictEqual(out.usedDualGrid, true);
-    assert.ok(images.some(i => i.key === 'tileset_biomes_atlas' && (i.frame === 7 || i.frame === 8)), 'Water pixel-art tile should be rendered');
-    assert.ok(images.some(i => i.key === 'tileset_biomes_atlas' && i.frame === 15), 'Interior wood floor pixel-art tile should be rendered');
+    assert.strictEqual(outFull.usedTileset, true);
+    assert.strictEqual(outFull.usedDualGrid, true);
+    assert.ok(outFull.dualGridWaterCount > 0 && full.images.some(i => i.key === 'tileset_water_bank_dualgrid'), 'Dual-Grid 2.5D water bank layer should be rendered');
+    assert.ok(full.images.some(i => i.key === 'tileset_biomes_atlas' && i.frame === 15), 'Interior wood floor pixel-art tile should be rendered');
+
+    // Mode fallback sans Dual-Grid eau : tuiles eau biomes_atlas rendues directement
+    const fb = makeMockScene(['tileset_meadow_dirt', 'tileset_biomes_atlas', 'tileset_grass_dirt_dualgrid']);
+    const trFb = new env.TerrainRenderer(fb.scene);
+    trFb.renderMap({
+        tileSize: 64,
+        biome: 'meadow',
+        layoutText: ['..dW', '..BW', 'wffw']
+    }, 'TestMap', () => {}, () => {}, null);
+    assert.ok(fb.images.some(i => i.key === 'tileset_biomes_atlas' && (i.frame === 7 || i.frame === 8)), 'Water pixel-art fallback tile should be rendered');
 });
 
 test('SK-06 All 21 vegetation sprites, separated shadows & canopy_wall.png exist', () => {
