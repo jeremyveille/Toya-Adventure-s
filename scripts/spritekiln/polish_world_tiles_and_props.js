@@ -20,6 +20,7 @@ const rootDir = path.resolve(__dirname, '../..');
 const tilesetDir = path.join(rootDir, 'assets/tilesets');
 const biomesDir = path.join(tilesetDir, 'biomes');
 const propsDir = path.join(rootDir, 'assets/props');
+const buildingsDir = path.join(propsDir, 'buildings');
 const monDir = path.join(rootDir, 'assets/monsters');
 
 // 32x32 native pixel-art canvas (1 texel = 2x2 screen pixels -> crisp 64x64 tile matching Toya & trees!)
@@ -623,10 +624,261 @@ function makeForestSlime(state = 0) {
 }
 
 // ============================================================================
+// 5. ORTHOGONAL VILLAGE HUB BUILDINGS & ANCIENT SANCTUARY DUNGEON ASSETS
+// ============================================================================
+
+function makeDungeonFloor() {
+    const c = new PxCanvas(32, 32);
+    // Clean ancient carved slate flagstones (100% seamless, readable contrast for enemies & runes)
+    const base = 0x3b424d;
+    const mid = 0x47505c;
+    const hi = 0x596473;
+    const seam = 0x262b33;
+    const moss = 0x486e37;
+
+    c.fill(mid);
+    for (let y = 0; y < 32; y++) {
+        const row = Math.floor(y / 16);
+        const ly = y % 16;
+        const jointX = row === 0 ? 16 : 8;
+        for (let x = 0; x < 32; x++) {
+            const lx = (x - jointX + 32) % 16;
+            if (ly === 0 || lx === 0) c.px(x, y, seam);
+            else if (ly === 1 || lx === 1) c.px(x, y, hi);
+            else if (ly === 15 || lx === 15) c.px(x, y, base);
+            else {
+                const r = hash2d(x, y, 711);
+                if (r > 0.88) c.px(x, y, base);
+                else if (r < 0.06) c.px(x, y, hi);
+            }
+        }
+    }
+    // Subtle moss flecks in corners
+    c.px(1, 15, moss); c.px(2, 15, moss);
+    c.px(24, 31, moss); c.px(25, 30, moss);
+    return c.to64();
+}
+
+function makeOrthogonalForge() {
+    const c = new PxCanvas(96, 96); // -> 192x192 exact manifest dimensions!
+    const roofDark = 0x3f4752;
+    const roofMid = 0x576270;
+    const roofLight = 0x738191;
+    const timber = 0x6b4428;
+    const timberDark = 0x422816;
+    const timberHi = 0x91603b;
+    const stoneDark = 0x524c48;
+    const stoneMid = 0x736b64;
+    const stoneHi = 0x968c82;
+    const hearthOuter = 0xd9531e;
+    const hearthMid = 0xff9429;
+    const hearthCore = 0xffe478;
+    const iron = 0x2c323b;
+    const ironHi = 0x606c7d;
+
+    // Stone chimney (top-right)
+    c.rect(62, 6, 16, 26, stoneMid);
+    c.rect(62, 6, 16, 3, stoneHi);
+    c.rect(64, 8, 12, 2, iron);
+    c.rect(62, 14, 16, 1, stoneDark);
+    c.rect(62, 21, 16, 1, stoneDark);
+
+    // Pitched slate forge roof (straight orthogonal front view matching house.png!)
+    for (let y = 16; y < 52; y++) {
+        const inset = Math.max(0, Math.floor((34 - y) * 0.45));
+        const rx = 8 + inset;
+        const rw = 80 - inset * 2;
+        const tileBand = ((y - 16) % 5 === 0) ? roofDark : ((y - 16) % 5 === 1 ? roofLight : roofMid);
+        c.rect(rx, y, rw, 1, tileBand);
+        for (let sx = rx + ((y % 2) * 4); sx < rx + rw; sx += 8) {
+            c.px(sx, y, roofDark);
+        }
+    }
+    // Roof ridge beam & eaves
+    c.rect(16, 16, 64, 3, timberHi);
+    c.rect(8, 50, 80, 4, timber);
+    c.rect(8, 53, 80, 2, timberDark);
+
+    // Left enclosed stone workshop wall & right open-air smithy bay
+    c.rect(12, 54, 72, 34, stoneMid);
+    // Stone courses
+    for (let y = 60; y < 88; y += 6) {
+        c.rect(12, y, 72, 1, stoneDark);
+        for (let x = 16 + ((y % 12) ? 6 : 0); x < 82; x += 12) c.rect(x, y - 5, 1, 5, stoneDark);
+    }
+    // Timber framing posts
+    c.rect(12, 54, 5, 34, timber);
+    c.rect(48, 54, 4, 34, timber);
+    c.rect(79, 54, 5, 34, timber);
+    c.rect(12, 85, 72, 3, stoneDark);
+
+    // Glowing furnace arch (left bay)
+    c.rect(20, 62, 22, 23, iron);
+    c.rect(22, 60, 18, 4, stoneHi);
+    c.ellipse(31, 76, 8, 7, hearthOuter);
+    c.ellipse(31, 77, 6, 5, hearthMid);
+    c.ellipse(31, 78, 3, 3, hearthCore);
+    c.rect(20, 82, 22, 4, stoneDark);
+
+    // Open-air smithy bay + Iron Anvil & Quench Barrel (right bay)
+    c.rect(53, 56, 25, 29, 0x2b2421);
+    // Wooden bench / tool rack on back wall
+    c.rect(56, 60, 19, 3, timberHi);
+    // Anvil on stump
+    c.rect(61, 78, 9, 7, timber);
+    c.rect(58, 73, 15, 5, iron);
+    c.rect(57, 72, 16, 2, ironHi);
+    c.rect(62, 77, 7, 2, iron);
+
+    c.outline(0x1b151a);
+    return c.to64();
+}
+
+function makeOrthogonalMerchantStall() {
+    const c = new PxCanvas(64, 64); // -> 128x128 exact manifest dimensions!
+    const red = 0xc93b3b;
+    const redDark = 0x8f2424;
+    const cream = 0xf5ead0;
+    const creamDark = 0xd6c39c;
+    const wood = 0x996538;
+    const woodLight = 0xbd8651;
+    const woodDark = 0x5c3a1e;
+
+    // Back canopy shadow
+    c.rect(8, 24, 48, 22, 0x2e231c);
+
+    // Striped red & cream awning (straight orthogonal front!)
+    for (let y = 10; y < 28; y++) {
+        for (let x = 6; x < 58; x++) {
+            const stripe = Math.floor((x - 6) / 6) % 2 === 0;
+            const isShade = y >= 25;
+            c.px(x, y, stripe ? (isShade ? redDark : red) : (isShade ? creamDark : cream));
+        }
+    }
+    // Scalloped awning valance
+    for (let x = 6; x < 58; x++) {
+        const sc = (x - 6) % 6;
+        if (sc >= 1 && sc <= 4) c.px(x, 28, Math.floor((x - 6) / 6) % 2 === 0 ? redDark : creamDark);
+        if (sc >= 2 && sc <= 3) c.px(x, 29, Math.floor((x - 6) / 6) % 2 === 0 ? redDark : creamDark);
+    }
+
+    // Support posts
+    c.rect(8, 28, 4, 28, wood);
+    c.rect(8, 28, 1, 28, woodLight);
+    c.rect(52, 28, 4, 28, wood);
+    c.rect(55, 28, 1, 28, woodDark);
+
+    // Wooden counter
+    c.rect(8, 40, 48, 4, woodLight);
+    c.rect(8, 44, 48, 13, wood);
+    c.rect(8, 55, 48, 2, woodDark);
+    for (let x = 16; x < 52; x += 8) c.rect(x, 44, 1, 11, woodDark);
+
+    // Wares displayed on counter (red potions, blue flask, golden coins, herbs!)
+    c.rect(14, 35, 5, 5, 0xe53935); c.px(16, 34, 0xf5ead0); c.px(15, 36, 0xffcdd2);
+    c.rect(21, 35, 5, 5, 0x2196f3); c.px(23, 34, 0xf5ead0); c.px(22, 36, 0xbbdefb);
+    c.rect(30, 36, 8, 4, 0x6ea844); c.px(32, 35, 0xfff6a1); c.px(35, 35, 0xf7b2c4);
+    c.rect(42, 36, 7, 4, 0xd4af37); c.rect(43, 35, 5, 1, 0xffe082);
+
+    c.outline(0x1b151a);
+    return c.to64();
+}
+
+function makeOrthogonalDungeonEntrance() {
+    const c = new PxCanvas(96, 80); // -> 192x160 exact manifest dimensions!
+    const stoneHi = 0x999082;
+    const stoneMid = 0x736b60;
+    const stoneDark = 0x4d4740;
+    const stoneDeep = 0x2b2724;
+    const moss = 0x5c9638;
+    const mossHi = 0x7cb84e;
+    const runeGlow = 0x4fc3f7;
+    const runeCore = 0xe1f5fe;
+
+    // Massive orthogonal carved stone lintel & pillars
+    c.rect(10, 12, 76, 62, stoneMid);
+    c.rect(10, 12, 76, 4, stoneHi);
+    c.rect(14, 8, 68, 6, stoneMid);
+    c.rect(14, 8, 68, 2, stoneHi);
+    // Stone block joints
+    for (let y = 20; y < 74; y += 8) {
+        c.rect(10, y, 76, 1, stoneDark);
+    }
+    c.rect(10, 12, 4, 62, stoneHi);
+    c.rect(82, 12, 4, 62, stoneDark);
+
+    // Moss patches draped on top
+    c.rect(16, 8, 16, 4, moss); c.rect(18, 8, 10, 2, mossHi);
+    c.rect(60, 9, 18, 5, moss); c.rect(62, 9, 12, 2, mossHi);
+    c.rect(12, 22, 6, 8, moss);
+
+    // Deep dark arched doorway (center)
+    c.rect(31, 30, 34, 44, 0x11131a);
+    c.ellipse(48, 32, 17, 10, 0x11131a);
+    // Carved stone arch trim
+    for (let a = 0; a <= 180; a += 5) {
+        const rad = (a * Math.PI) / 180;
+        const ax = Math.round(48 + Math.cos(rad) * 18);
+        const ay = Math.round(32 - Math.sin(rad) * 11);
+        c.rect(ax - 1, ay - 1, 3, 3, stoneHi);
+    }
+    // Descending stone steps inside doorway
+    c.rect(33, 62, 30, 4, stoneDark);
+    c.rect(35, 67, 26, 4, stoneMid);
+    c.rect(32, 71, 32, 4, stoneHi);
+
+    // Twin glowing cyan rune braziers flanking the archway
+    for (const bx of [19, 73]) {
+        c.rect(bx - 3, 44, 10, 14, stoneDeep);
+        c.rect(bx - 2, 46, 8, 4, stoneDark);
+        c.ellipse(bx + 2, 42, 4, 5, runeGlow);
+        c.ellipse(bx + 2, 42, 2, 3, runeCore);
+    }
+
+    c.outline(0x1b151a);
+    return c.to64();
+}
+
+function makeOrthogonalAltar() {
+    const c = new PxCanvas(48, 48); // -> 96x96 exact manifest dimensions!
+    const stoneHi = 0xa39b8e;
+    const stoneMid = 0x787166;
+    const stoneDark = 0x4e4942;
+    const rune = 0x4fc3f7;
+    const runeCore = 0xe1f5fe;
+    const moss = 0x5c9638;
+
+    // Stepped stone dais
+    c.rect(6, 36, 36, 8, stoneDark);
+    c.rect(8, 34, 32, 4, stoneMid);
+    // Main carved altar pedestal
+    c.rect(11, 18, 26, 18, stoneMid);
+    c.rect(11, 18, 26, 3, stoneHi);
+    c.rect(11, 33, 26, 3, stoneDark);
+    // Carved vertical pilasters
+    c.rect(13, 21, 3, 12, stoneHi);
+    c.rect(32, 21, 3, 12, stoneDark);
+    // Glowing cyan rune basin on top + engraved glyph on front
+    c.rect(15, 13, 18, 6, stoneHi);
+    c.ellipse(24, 14, 7, 3, rune);
+    c.ellipse(24, 14, 4, 2, runeCore);
+    // Front rune glyph
+    c.rect(23, 23, 2, 8, rune);
+    c.rect(20, 26, 8, 2, rune);
+    c.px(23, 26, runeCore);
+    // Tiny moss accents
+    c.rect(9, 34, 4, 2, moss);
+    c.rect(35, 35, 3, 2, moss);
+
+    c.outline(0x1b151a);
+    return c.to64();
+}
+
+// ============================================================================
 // RUN POLISH PASS
 // ============================================================================
 
-console.log('[Polish Pass] Upgrading seamless terrains, 2.5D Dual-Grid banks, orthogonal props & forest slime...');
+console.log('[Polish Pass] Upgrading seamless terrains, 2.5D Dual-Grid banks, orthogonal props, buildings & forest slime...');
 
 const g0 = makeMeadowGrass(0, false, false);
 const g1 = makeMeadowGrass(1, false, false);
@@ -643,6 +895,7 @@ const water1 = makeWaterTile(1, false);
 const river = makeWaterTile(0, true);
 const cliff = makeCliffTile();
 const woodFloor = makeInteriorWoodFloor();
+const dungeonFloor = makeDungeonFloor();
 
 // Save updated source biome tiles
 writePNG(path.join(biomesDir, 'grass_main_0.png'), g0);
@@ -660,11 +913,12 @@ writePNG(path.join(biomesDir, 'water_1.png'), water1);
 writePNG(path.join(biomesDir, 'river_current.png'), river);
 writePNG(path.join(biomesDir, 'cliff_face.png'), cliff);
 writePNG(path.join(biomesDir, 'interior_wood_floor.png'), woodFloor);
+writePNG(path.join(biomesDir, 'dungeon_floor.png'), dungeonFloor);
 
 // Recompile meadow_dirt_64.png (512x64, 8 frames)
 writePNG(path.join(tilesetDir, 'meadow_dirt_64.png'), packHorizontalStrip([g0, g1, g2, g3, gw0, gw1, dirt, bridge]));
 
-// Recompile biomes_atlas_64.png (1024x64, 16 frames) keeping SpriteKiln sand/mud/rock/cobble/swamp/forest/mine/dungeon
+// Recompile biomes_atlas_64.png (1024x64, 16 frames)
 const sand = decodePNG(path.join(biomesDir, 'sand.png'));
 const mud = decodePNG(path.join(biomesDir, 'mud.png'));
 const rockGround = decodePNG(path.join(biomesDir, 'rock_ground.png'));
@@ -672,7 +926,6 @@ const cobble = decodePNG(path.join(biomesDir, 'cobblestone.png'));
 const swamp = decodePNG(path.join(biomesDir, 'swamp.png'));
 const forestFloor = decodePNG(path.join(biomesDir, 'forest_floor.png'));
 const mineFloor = decodePNG(path.join(biomesDir, 'mine_floor.png'));
-const dungeonFloor = decodePNG(path.join(biomesDir, 'dungeon_floor.png'));
 
 writePNG(path.join(tilesetDir, 'biomes_atlas_64.png'), packHorizontalStrip([
     gfl, gw0, pathPeb, sand, mud, rockGround, cobble,
@@ -686,13 +939,17 @@ writePNG(path.join(tilesetDir, 'grass_sand_dualgrid_64.png'), buildScallopedDual
 writePNG(path.join(tilesetDir, 'grass_cobble_dualgrid_64.png'), buildScallopedDualGrid(cobble, { isWater: false, seed: 44 }));
 writePNG(path.join(tilesetDir, 'forest_dirt_dualgrid_64.png'), buildScallopedDualGrid(forestFloor, { isWater: false, seed: 55 }));
 
-// Update orthogonal props & cliff
+// Update orthogonal props, cliff & Village/Dungeon buildings
 writePNG(path.join(propsDir, 'cliff.png'), cliff);
 writePNG(path.join(propsDir, 'fence.png'), makeOrthogonalFence());
 writePNG(path.join(propsDir, 'sign.png'), makeOrthogonalSign());
 writePNG(path.join(propsDir, 'gate_closed.png'), makeOrthogonalGate(false));
 writePNG(path.join(propsDir, 'gate_open.png'), makeOrthogonalGate(true));
 writePNG(path.join(propsDir, 'workbench.png'), makeOrthogonalWorkbench());
+writePNG(path.join(buildingsDir, 'forge.png'), makeOrthogonalForge());
+writePNG(path.join(buildingsDir, 'merchant_stall.png'), makeOrthogonalMerchantStall());
+writePNG(path.join(buildingsDir, 'dungeon_entrance.png'), makeOrthogonalDungeonEntrance());
+writePNG(path.join(buildingsDir, 'altar.png'), makeOrthogonalAltar());
 
 // Upgrade Slime enemy to iconic bouncy forest slime (+ 4-frame telegraph sheet)
 const slime0 = makeForestSlime(0);
@@ -702,4 +959,4 @@ const slime3 = makeForestSlime(3);
 writePNG(path.join(monDir, 'slime_charger.png'), slime0);
 writePNG(path.join(monDir, 'slime_charger_sheet.png'), packHorizontalStrip([slime0, slime1, slime2, slime3]));
 
-console.log('[Polish Pass] Done! All terrains, Dual-Grid banks, orthogonal props & forest slime polished.');
+console.log('[Polish Pass] Done! All terrains, Dual-Grid banks, orthogonal props, buildings & forest slime polished.');
