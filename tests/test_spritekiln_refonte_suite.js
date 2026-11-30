@@ -1,0 +1,384 @@
+/**
+ * tests/test_spritekiln_refonte_suite.js
+ * Automated 20-test verification suite for the Toya Adventure's SpriteKiln Graphical Overhaul:
+ * - Art direction, local open-weight licenses & QA validator
+ * - Terrains (24 seamless tiles + 6 compiled 64x64 atlases/Dual-Grid wang16) & TerrainRenderer
+ * - Vegetation (21 sprites + separated shadows + canopy wall)
+ * - Buildings & world props (28 assets)
+ * - Toya (master ref + 8-dir turnaround + 16 animations + foot-anchor stability + Player 8-dir)
+ * - Modular Equipment (12 icons + 12 SK_LayerExtract overlay sheets + Player.syncEquipmentLayers)
+ * - Original NPCs (9) & Enemies/Bosses (11 + telegraph sheets + Enemy._syncAnimationFrame)
+ * - Harvestable Resources (10 4-state sheets + icons + ResourceNode states) & Complete UI Kit + VFX
+ */
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+
+const rootDir = path.resolve(__dirname, '..');
+const { ASSET_KEYS, ASSET_MANIFEST } = require(path.join(rootDir, 'src/data/assets.js'));
+const { decodePNG, cropRect, getOpaqueBounds } = require(path.join(rootDir, 'scripts/spritekiln/png_utils.js'));
+const { validateAll } = require(path.join(rootDir, 'scripts/spritekiln/validate_assets.js'));
+const { setupHeadlessEnvironment } = require(path.join(rootDir, 'tests/helpers/HeadlessPhaser.js'));
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+    try {
+        fn();
+        console.log(`  [PASS] ${name}`);
+        passed++;
+    } catch (err) {
+        console.error(`  [FAIL] ${name}`);
+        console.error('        ', err.message || err);
+        failed++;
+    }
+}
+
+console.log('================================================================================');
+console.log('        TOYA SPRITEKILN GRAPHICAL OVERHAUL - AUTOMATED QA SUITE (20 TESTS)');
+console.log('================================================================================');
+
+test('SK-01 Art direction bible & local open-weight license audit exist (zero paid APIs)', () => {
+    const adPath = path.join(rootDir, 'scripts/spritekiln/art_direction.json');
+    const licPath = path.join(rootDir, 'scripts/spritekiln/LICENSES.md');
+    assert.ok(fs.existsSync(adPath), 'art_direction.json missing');
+    assert.ok(fs.existsSync(licPath), 'LICENSES.md missing');
+    const ad = JSON.parse(fs.readFileSync(adPath, 'utf8'));
+    assert.strictEqual(ad.pipeline.unet, 'flux-2-klein-4b.safetensors');
+    assert.strictEqual(ad.pipeline.clip, 'qwen_3_4b.safetensors');
+    assert.ok(Array.isArray(ad.masterPalette.hexList) && ad.masterPalette.hexList.length >= 48);
+    const lic = fs.readFileSync(licPath, 'utf8');
+    assert.ok(lic.includes('Apache 2.0') && lic.includes('GNU GPL'));
+});
+
+test('SK-02 validate_assets.js QA passes with 0 errors across full catalog (>=180 assets)', () => {
+    const res = validateAll();
+    assert.ok(res.checked >= 180, `Expected >=180 manifest assets, got ${res.checked}`);
+    assert.strictEqual(res.errors.length, 0, `QA errors: ${res.errors.join('; ')}`);
+});
+
+test('SK-03 Legacy collection.webp byte-size lock (1,422,058 B) & baseline files intact', () => {
+    const coll = path.join(rootDir, 'assets/collection.webp');
+    assert.strictEqual(fs.statSync(coll).size, 1422058);
+    for (const rel of ['assets/hero_spritesheet.png', 'assets/enemy.png', 'assets/tileset.png', 'assets/hero.png']) {
+        assert.ok(fs.existsSync(path.join(rootDir, rel)), `Missing legacy file ${rel}`);
+    }
+});
+
+test('SK-04 All 24 seamless 64x64 biome tiles & 6 compiled tilesets/Dual-Grid wang16 exist', () => {
+    const biomesDir = path.join(rootDir, 'assets/tilesets/biomes');
+    const files = fs.readdirSync(biomesDir).filter(f => f.endsWith('.png'));
+    assert.ok(files.length >= 24, `Expected >=24 seamless biome tiles, found ${files.length}`);
+    for (const sheet of [
+        'meadow_dirt_64.png',
+        'biomes_atlas_64.png',
+        'grass_dirt_dualgrid_64.png',
+        'water_bank_dualgrid_64.png',
+        'grass_sand_dualgrid_64.png',
+        'grass_cobble_dualgrid_64.png',
+        'forest_dirt_dualgrid_64.png'
+    ]) {
+        const img = decodePNG(path.join(rootDir, 'assets/tilesets', sheet));
+        assert.strictEqual(img.height, 64, `${sheet} height must be 64`);
+        assert.strictEqual(img.width % 64, 0, `${sheet} width must be divisible by 64`);
+    }
+});
+
+test('SK-05 TerrainRenderer uses biomes_atlas pixel-art for water, interior floor & Dual-Grid layers', () => {
+    const env = setupHeadlessEnvironment();
+    const images = [];
+    const mockScene = {
+        textures: { exists: (k) => ['tileset_meadow_dirt', 'tileset_biomes_atlas', 'tileset_grass_dirt_dualgrid', 'tileset_water_bank_dualgrid'].includes(k) },
+        add: {
+            graphics: () => ({ setDepth() {}, fillStyle() {}, fillRect() {}, lineStyle() {}, strokeRect() {} }),
+            image: (x, y, key, frame) => { const o = { x, y, key, frame, depth: 0, setDepth(d) { this.depth = d; return this; } }; images.push(o); return o; },
+            zone: () => ({ body: { setEnable() {} } })
+        },
+        physics: { add: { existing() {} } }
+    };
+    const tr = new env.TerrainRenderer(mockScene);
+    const out = tr.renderMap({
+        tileSize: 64,
+        biome: 'meadow',
+        layoutText: ['..dW', '..BW', 'wffw']
+    }, 'TestMap', () => {}, () => {}, null);
+    assert.strictEqual(out.usedTileset, true);
+    assert.strictEqual(out.usedDualGrid, true);
+    assert.ok(images.some(i => i.key === 'tileset_biomes_atlas' && (i.frame === 7 || i.frame === 8)), 'Water pixel-art tile should be rendered');
+    assert.ok(images.some(i => i.key === 'tileset_biomes_atlas' && i.frame === 15), 'Interior wood floor pixel-art tile should be rendered');
+});
+
+test('SK-06 All 21 vegetation sprites, separated shadows & canopy_wall.png exist', () => {
+    const vegKeys = [
+        'PROP_TREE_LARGE', 'PROP_TREE_OAK_VAR1', 'PROP_TREE_OAK_VAR2', 'PROP_TREE_SMALL',
+        'PROP_TREE_SMALL_VAR1', 'PROP_TREE_PINE', 'PROP_TREE_PINE_VAR1', 'PROP_TREE_DEAD',
+        'PROP_TREE_HARVESTABLE', 'PROP_BUSH', 'PROP_BUSH_BERRY', 'PROP_FERN', 'PROP_HERB_PATCH',
+        'PROP_FLOWER_PATCH', 'PROP_FLOWER_WILD', 'PROP_MUSHROOM_PATCH', 'PROP_ROOTS', 'PROP_VINES',
+        'PROP_RARE_PLANT', 'PROP_STUMP', 'PROP_STUMP_MOSSY', 'PROP_SHADOW', 'PROP_SHADOW_LARGE',
+        'PROP_CANOPY_WALL'
+    ];
+    for (const k of vegKeys) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
+        assert.ok(entry, `Missing manifest entry for ${k}`);
+        assert.ok(fs.existsSync(path.join(rootDir, entry.path)), `Missing file ${entry.path}`);
+    }
+});
+
+test('SK-07 All 28 medieval buildings, bridges, ruins, statues, altars & entrances exist', () => {
+    const bldKeys = [
+        'PROP_HOUSE', 'PROP_HOUSE_ALT', 'PROP_INN', 'PROP_FORGE', 'PROP_CRAFT_ATELIER',
+        'PROP_MERCHANT_STALL', 'PROP_WAREHOUSE', 'PROP_BRIDGE_WOOD', 'PROP_BRIDGE_STONE',
+        'PROP_WELL', 'PROP_BARREL', 'PROP_CRATE', 'PROP_LANTERN', 'PROP_STATUE', 'PROP_ALTAR',
+        'PROP_CAVE_ENTRANCE', 'PROP_DUNGEON_ENTRANCE', 'PROP_WORKBENCH', 'PROP_CHEST_CLOSED',
+        'PROP_CHEST_OPENED', 'PROP_SIGN', 'PROP_FENCE', 'PROP_GATE_CLOSED', 'PROP_GATE_OPEN',
+        'PROP_RUIN', 'PROP_ROCK', 'PROP_ROCK_SMALL', 'PROP_ROCK_LARGE'
+    ];
+    for (const k of bldKeys) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
+        assert.ok(entry, `Missing manifest entry ${k}`);
+        const img = decodePNG(path.join(rootDir, entry.path));
+        assert.strictEqual(img.width, entry.width);
+        assert.strictEqual(img.height, entry.height);
+    }
+});
+
+test('SK-08 Toya master ref, 8-dir Idle/Walk/Run & all 13 action spritesheets exist with 64x64 frames', () => {
+    const toyaSheets = [
+        ['TOYA_IDLE_8DIR', 128, 512],
+        ['TOYA_WALK_8DIR', 256, 512],
+        ['TOYA_RUN_8DIR', 256, 512],
+        ['TOYA_SPRITESHEET', 192, 256],
+        ['TOYA_ATTACK_SWORD', 192, 256],
+        ['TOYA_ATTACK_RANGED', 192, 256],
+        ['TOYA_DODGE', 192, 256],
+        ['TOYA_BLOCK', 128, 256],
+        ['TOYA_HURT', 128, 256],
+        ['TOYA_DEATH', 256, 64],
+        ['TOYA_HARVEST_WOOD', 192, 256],
+        ['TOYA_HARVEST_MINE', 192, 256],
+        ['TOYA_HARVEST_HERB', 128, 256],
+        ['TOYA_INTERACT', 128, 256],
+        ['TOYA_CRAFT', 192, 64],
+        ['TOYA_POTION', 192, 64],
+        ['TOYA_TOOL', 128, 256]
+    ];
+    assert.ok(fs.existsSync(path.join(rootDir, ASSET_MANIFEST[ASSET_KEYS.TOYA_MASTER_REF].path)));
+    for (const [k, ew, eh] of toyaSheets) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
+        assert.ok(entry, `Missing Toya manifest entry ${k}`);
+        const img = decodePNG(path.join(rootDir, entry.path));
+        assert.strictEqual(img.width, ew, `${k} width`);
+        assert.strictEqual(img.height, eh, `${k} height`);
+    }
+});
+
+test('SK-09 Toya foot-anchor stability locked within +/-2px across all 8 directions', () => {
+    const walkImg = decodePNG(path.join(rootDir, 'assets/characters/toya_walk_8dir.png'));
+    const footRows = [];
+    for (let row = 0; row < 8; row++) {
+        const frame = cropRect(walkImg, 0, row * 64, 64, 64);
+        const bounds = getOpaqueBounds(frame);
+        assert.ok(bounds, `Direction row ${row} is empty`);
+        footRows.push(bounds.maxY);
+    }
+    const minFoot = Math.min(...footRows);
+    const maxFoot = Math.max(...footRows);
+    assert.ok(maxFoot - minFoot <= 2, `Foot anchor drift too wide across 8 dirs: ${footRows.join(', ')}`);
+});
+
+test('SK-10 Player.resolveFacing8 resolves all 8 compass directions accurately', () => {
+    const env = setupHeadlessEnvironment();
+    assert.strictEqual(env.Player.resolveFacing8(0, 1), 'S');
+    assert.strictEqual(env.Player.resolveFacing8(-1, 1), 'SW');
+    assert.strictEqual(env.Player.resolveFacing8(-1, 0), 'W');
+    assert.strictEqual(env.Player.resolveFacing8(-1, -1), 'NW');
+    assert.strictEqual(env.Player.resolveFacing8(0, -1), 'N');
+    assert.strictEqual(env.Player.resolveFacing8(1, -1), 'NE');
+    assert.strictEqual(env.Player.resolveFacing8(1, 0), 'E');
+    assert.strictEqual(env.Player.resolveFacing8(1, 1), 'SE');
+});
+
+test('SK-11 Player upgrades seamlessly to SpriteKiln 8-dir Toya mode when textures exist', () => {
+    const env = setupHeadlessEnvironment();
+    const createdAnims = new Set();
+    const loadedTex = new Set(['hero', 'toya_walk_8dir', 'toya_idle_8dir', 'toya_run_8dir', 'toya_attack_sword', 'toya_harvest_wood', 'toya_potion']);
+    const scene = new env.Phaser.Scene('WorldScene');
+    scene.textures = { exists: (k) => loadedTex.has(k) };
+    scene.anims = {
+        exists: (k) => createdAnims.has(k),
+        create: (cfg) => createdAnims.add(cfg.key),
+        generateFrameNumbers: (k, o) => [{ key: k, frame: o.start }]
+    };
+    const player = new env.Player(scene, 128, 128, 'hero');
+    assert.strictEqual(player.useSpriteKilnToya, true);
+    assert.strictEqual(player.texture.key, 'hero', 'Preserves hero key compatibility');
+    assert.strictEqual(player.scaleX, 1.0, 'Uses native 1:1 64x64 pixel-art scale');
+    assert.ok(createdAnims.has('toya-walk-SE') && createdAnims.has('toya-run-NW') && createdAnims.has('toya-idle-S'));
+    assert.ok(createdAnims.has('toya-harvest_wood-down') && createdAnims.has('toya-potion'));
+    player.destroy();
+});
+
+test('SK-12 All 12 modular equipment icons & SK_LayerExtract overlay sheets exist and are non-empty', () => {
+    const eqList = [
+        'SWORD_IRON', 'AXE_WOODCUTTER', 'PICKAXE_MINER', 'BOW_HUNTER', 'STAFF_ARCANE', 'SHIELD_OAK',
+        'HELMET_IRON', 'ARMOR_LEATHER', 'BOOTS_TRAVELER', 'CAPE_CRIMSON', 'BAG_ADVENTURER', 'AMULET_SUN'
+    ];
+    for (const eq of eqList) {
+        const iconEntry = ASSET_MANIFEST[ASSET_KEYS[`EQUIP_ICON_${eq}`]];
+        const layerEntry = ASSET_MANIFEST[ASSET_KEYS[`EQUIP_LAYER_${eq}`]];
+        assert.ok(iconEntry && layerEntry, `Missing manifest entries for ${eq}`);
+        const iconImg = decodePNG(path.join(rootDir, iconEntry.path));
+        assert.strictEqual(iconImg.width, 32);
+        assert.strictEqual(iconImg.height, 32);
+        const layerImg = decodePNG(path.join(rootDir, layerEntry.path));
+        assert.strictEqual(layerImg.width, 256);
+        assert.strictEqual(layerImg.height, 64);
+        assert.ok(getOpaqueBounds(layerImg), `Equipment layer ${eq} has zero opaque pixels`);
+    }
+});
+
+test('SK-13 Player.syncEquipmentLayers renders, aligns & cleans up equipped Toya overlays', () => {
+    const env = setupHeadlessEnvironment();
+    const loadedTex = new Set(['hero', 'toya_walk_8dir', 'equip_layer_sword_iron', 'equip_layer_cape_crimson']);
+    const scene = new env.Phaser.Scene('WorldScene');
+    scene.textures = { exists: (k) => loadedTex.has(k) };
+    const createdAnims = new Set();
+    scene.anims = { exists: (k) => createdAnims.has(k), create: (c) => createdAnims.add(c.key), generateFrameNumbers: () => [] };
+    global.window.gameState.equipment = {
+        weapon: { id: 'sword_iron', name: 'Épée en Fer' },
+        back: { id: 'cape_crimson', name: 'Cape Pourpre' }
+    };
+    const player = new env.Player(scene, 200, 300, 'hero');
+    player.setDepth(300);
+    player.facing = 'down';
+    player.syncEquipmentLayers();
+    assert.ok(player.equipmentLayers.weapon, 'Weapon overlay mounted');
+    assert.ok(player.equipmentLayers.back, 'Cape overlay mounted');
+    assert.strictEqual(player.equipmentLayers.weapon.x, 200);
+    assert.strictEqual(player.equipmentLayers.weapon.y, 300);
+    assert.ok(player.equipmentLayers.back.depth < player.depth, 'Cape renders behind Toya facing south');
+    assert.ok(player.equipmentLayers.weapon.depth > player.depth, 'Weapon renders in front of Toya');
+    player.destroy();
+    assert.strictEqual(Object.keys(player.equipmentLayers).length, 0);
+});
+
+test('SK-14 All 9 original NPCs exist with exact manifest dimensions', () => {
+    const npcs = ['NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT', 'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST'];
+    for (const n of npcs) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[n]];
+        assert.ok(entry, `Missing NPC ${n}`);
+        const img = decodePNG(path.join(rootDir, entry.path));
+        assert.strictEqual(img.width, entry.width);
+        assert.strictEqual(img.height, entry.height);
+    }
+});
+
+test('SK-15 All 11 original Enemies/Bosses & 4-frame attack telegraph sheets exist', () => {
+    const mons = [
+        'SLIME', 'SHOOTER', 'BOSS', 'FOREST_CREATURE', 'WOLF', 'SPIDER',
+        'BANDIT', 'SKELETON', 'GOLEM', 'ANCIENT_SPIRIT', 'MINI_BOSS'
+    ];
+    for (const m of mons) {
+        const base = ASSET_MANIFEST[ASSET_KEYS[`MONSTER_${m}`]];
+        const sheet = ASSET_MANIFEST[ASSET_KEYS[`MONSTER_${m}_SHEET`]];
+        assert.ok(base && sheet, `Missing monster ${m}`);
+        const sImg = decodePNG(path.join(rootDir, sheet.path));
+        assert.strictEqual(sImg.width, sheet.frameWidth * 4, `${m} telegraph sheet must have 4 frames`);
+        assert.strictEqual(sImg.height, sheet.frameHeight);
+    }
+});
+
+test('SK-16 Enemy._syncAnimationFrame switches frames on idle, telegraph & lunge', () => {
+    const env = setupHeadlessEnvironment();
+    const scene = new env.Phaser.Scene('WorldScene');
+    scene.textures = { exists: (k) => k === 'monster_slime' || k === 'monster_slime_sheet' };
+    const enemy = new env.Enemy(scene, 100, 100, 'monster_slime', 'minor');
+    let lastFrame = null;
+    enemy.setTexture = function (k, f) { this.texture = { key: k }; lastFrame = f; };
+    enemy.setFrame = function (f) { lastFrame = f; };
+
+    enemy.isTelegraphing = false;
+    enemy.isLunging = false;
+    enemy._syncAnimationFrame(0);
+    assert.strictEqual(lastFrame, 0);
+
+    enemy.isTelegraphing = true;
+    enemy._syncAnimationFrame(100);
+    assert.strictEqual(lastFrame, 2, 'Telegraph state uses frame 2');
+
+    enemy.isTelegraphing = false;
+    enemy.isLunging = true;
+    enemy._syncAnimationFrame(200);
+    assert.strictEqual(lastFrame, 3, 'Lunge state uses frame 3');
+    enemy.destroy();
+});
+
+test('SK-17 All 10 harvestable world resources have 4-state sheets (256x64) & 32x32 icons', () => {
+    const resIds = ['WOOD', 'STONE', 'COPPER', 'IRON', 'CRYSTAL', 'FIBER', 'HERB', 'MUSHROOM', 'RARE_ORE', 'MAGIC_ESSENCE'];
+    for (const id of resIds) {
+        const stateEntry = ASSET_MANIFEST[ASSET_KEYS[`RES_${id}_STATES`]];
+        const iconEntry = ASSET_MANIFEST[ASSET_KEYS[`ITEM_${id}`]];
+        assert.ok(stateEntry && iconEntry, `Missing resource or icon for ${id}`);
+        const stImg = decodePNG(path.join(rootDir, stateEntry.path));
+        assert.strictEqual(stImg.width, 256);
+        assert.strictEqual(stImg.height, 64);
+        const icImg = decodePNG(path.join(rootDir, iconEntry.path));
+        assert.strictEqual(icImg.width, 32);
+        assert.strictEqual(icImg.height, 32);
+    }
+});
+
+test('SK-18 ResourceNode supports expanded ores/magic, visualState transitions & Toya harvest anim', () => {
+    const env = setupHeadlessEnvironment();
+    const scene = new env.Phaser.Scene('WorldScene');
+    scene.textures = { exists: (k) => k === 'res_crystal_states' };
+    const node = new env.ResourceNode(scene, 200, 200, { type: 'crystal', quantity: 1, respawnMs: 1000 });
+    assert.strictEqual(node.type, 'crystal');
+    let playedAnim = null;
+    const mockPlayer = {
+        x: 190, y: 200, active: true, isAttacking: false,
+        faceToward() {},
+        playActionAnimation(name) { playedAnim = name; }
+    };
+    assert.strictEqual(node.harvest(mockPlayer, scene), true);
+    assert.strictEqual(playedAnim, 'harvest_mine');
+    assert.strictEqual(node.visualState, 'depleted');
+    node.respawn();
+    assert.strictEqual(node.visualState, 'available');
+    node.destroy();
+});
+
+test('SK-19 Complete medieval pixel-art UI kit & 6 skill icons exist with exact dimensions', () => {
+    const uiKeys = [
+        'BATTLE_BG', 'UI_PANEL', 'UI_FRAME', 'UI_BADGE_BANNER', 'UI_SLOT', 'UI_EQUIP_FRAME',
+        'UI_BAR_HP', 'UI_BAR_MP', 'UI_QUEST_JOURNAL', 'UI_WORLDMAP_FRAME', 'UI_MINIMAP_FRAME',
+        'UI_SKILL_SLASH', 'UI_SKILL_BOW', 'UI_SKILL_DODGE', 'UI_SKILL_SHIELD', 'UI_SKILL_GATHER', 'UI_SKILL_HEAL'
+    ];
+    for (const k of uiKeys) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
+        assert.ok(entry, `Missing UI entry ${k}`);
+        const img = decodePNG(path.join(rootDir, entry.path));
+        assert.strictEqual(img.width, entry.width);
+        assert.strictEqual(img.height, entry.height);
+    }
+});
+
+test('SK-20 Ambient VFX sprites (leaf, butterfly, bird) exist with exact manifest dimensions', () => {
+    for (const k of ['VFX_LEAF', 'VFX_BUTTERFLY', 'VFX_BIRD']) {
+        const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
+        const img = decodePNG(path.join(rootDir, entry.path));
+        assert.strictEqual(img.width, entry.width);
+        assert.strictEqual(img.height, entry.height);
+    }
+});
+
+console.log('================================================================================');
+console.log(`  SPRITEKILN REFONTE SUITE SUMMARY: ${passed} / ${passed + failed} PASS`);
+console.log('================================================================================');
+
+if (failed > 0) {
+    process.exit(1);
+}
+process.exit(0);
