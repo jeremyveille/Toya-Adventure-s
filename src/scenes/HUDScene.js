@@ -98,6 +98,10 @@ class HUDScene extends Phaser.Scene {
         this.hudToolText = this.add.text(18, 69, "Outil: Mains nues", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 }).setDepth(10);
         this.hudWeaponText = this.add.text(18, 84, "Arme: Aucune", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffe082', stroke: '#000', strokeThickness: 2 }).setDepth(10);
 
+        // 3a. Emplacements rapides SpriteKiln (Outil, Arme, Soin [H]) sous le panneau PV/PM
+        this._hudQuickSlots = { frames: [], icons: {}, labels: {} };
+        this._initHudQuickSlots();
+
         // 3b. ObjectiveTracker discret en haut à droite (profondeur 10)
         this.objectiveBox = this.add.graphics().setDepth(10);
         this.objectiveHeaderText = this.add.text(544, 16, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 238 }, lineSpacing: 3 }).setDepth(10);
@@ -171,6 +175,7 @@ class HUDScene extends Phaser.Scene {
         this.cKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C);
         this.mKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
         this.eKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
+        this.hKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.H);
         this.escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.upKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
         this.downKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
@@ -289,6 +294,9 @@ class HUDScene extends Phaser.Scene {
         if (!p) return null;
         const eq = gs.equipment || {};
         const acc = gs.accessibility || {};
+        const inv = Array.isArray(gs.inventory) ? gs.inventory : [];
+        const potionQty = (inv.find(i => i && i.id === 'potion') || {}).qty || 0;
+        const berryQty = (inv.find(i => i && i.id === 'berry') || {}).qty || 0;
         return [
             Math.ceil(p.hp !== undefined ? p.hp : (p.maxHp || 100)),
             p.maxHp || 100,
@@ -299,6 +307,8 @@ class HUDScene extends Phaser.Scene {
             eq.tool ? eq.tool.id : '',
             eq.weapon ? eq.weapon.id : '',
             eq.weapon ? (eq.weapon.damageBonus || 0) : 0,
+            potionQty,
+            berryQty,
             acc.cameraShakeEnabled !== false ? 1 : 0,
             acc.reducedMotion ? 1 : 0,
             this._currentZoneLabel,
@@ -328,16 +338,16 @@ class HUDScene extends Phaser.Scene {
         const stamRatio = hasStamina ? Phaser.Math.Clamp(p.stamina / maxStam, 0, 1) : 0;
 
         this.hudBarGraphics.clear();
-        // Cadre compact fantasy pixel-art (double bordure or/bronze)
-        this.hudBarGraphics.fillStyle(0x0c151c, 0.84);
+        // Cadre compact fantasy pixel-art (double bordure or/bronze, assez large pour les noms d'armes/outils)
+        this.hudBarGraphics.fillStyle(0x0c151c, 0.86);
         this.hudBarGraphics.lineStyle(2, 0xc9a24b);
-        this.hudBarGraphics.fillRoundedRect(10, 10, 214, 92, 6);
-        this.hudBarGraphics.strokeRoundedRect(10, 10, 214, 92, 6);
+        this.hudBarGraphics.fillRoundedRect(10, 10, 236, 92, 6);
+        this.hudBarGraphics.strokeRoundedRect(10, 10, 236, 92, 6);
 
         // Barre HP avec reflet lumineux haut
         this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 16, 198, 13);
-        const hpW = Math.floor(198 * hpRatio);
+        this.hudBarGraphics.fillRect(18, 16, 220, 13);
+        const hpW = Math.floor(220 * hpRatio);
         if (hpW > 0) {
             this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x4caf50 : 0xe53935);
             this.hudBarGraphics.fillRect(18, 16, hpW, 13);
@@ -346,7 +356,7 @@ class HUDScene extends Phaser.Scene {
         }
 
         // Barre MP (et endurance si présente)
-        const mpBarW = hasStamina ? 106 : 198;
+        const mpBarW = hasStamina ? 116 : 220;
         this.hudBarGraphics.fillStyle(0x1b2229);
         this.hudBarGraphics.fillRect(18, 33, mpBarW, 12);
         const mpW = Math.floor(mpBarW * mpRatio);
@@ -358,11 +368,11 @@ class HUDScene extends Phaser.Scene {
         }
         if (hasStamina) {
             this.hudBarGraphics.fillStyle(0x1b2229);
-            this.hudBarGraphics.fillRect(128, 33, 88, 12);
-            const stamW = Math.floor(88 * stamRatio);
+            this.hudBarGraphics.fillRect(138, 33, 100, 12);
+            const stamW = Math.floor(100 * stamRatio);
             if (stamW > 0) {
                 this.hudBarGraphics.fillStyle(0xffb300);
-                this.hudBarGraphics.fillRect(128, 33, stamW, 12);
+                this.hudBarGraphics.fillRect(138, 33, stamW, 12);
             }
         }
 
@@ -387,9 +397,82 @@ class HUDScene extends Phaser.Scene {
             const weapon = eq.weapon;
             this.hudWeaponText.setText(weapon ? `Arme: ${weapon.name} (+${weapon.damageBonus || 0})` : "Arme: Aucune");
         }
+        this._syncHudQuickSlots();
 
         this._lastHudSignature = this._getHudSignature();
         this._hudDirty = false;
+    }
+
+    _initHudQuickSlots() {
+        if (!this.add || typeof this.add.image !== 'function') return;
+        const hasFrame = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('ui_equip_frame'));
+        if (!hasFrame) return;
+
+        const defs = [
+            { id: 'tool', x: 10, tag: 'OUT' },
+            { id: 'weapon', x: 52, tag: 'ARM' },
+            { id: 'heal', x: 94, tag: '[H]' }
+        ];
+        defs.forEach((slot) => {
+            const frame = this.add.image(slot.x, 108, 'ui_equip_frame').setOrigin(0, 0).setDisplaySize(36, 36).setDepth(10);
+            this._hudQuickSlots.frames.push(frame);
+            const tag = this.add.text(slot.x + 18, 146, slot.tag, {
+                fontSize: '6px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#d4af37',
+                stroke: '#000',
+                strokeThickness: 2
+            }).setOrigin(0.5, 0).setDepth(11);
+            this._hudQuickSlots.labels[slot.id] = tag;
+        });
+        this._hudQuickSlots.healCount = this.add.text(127, 134, '', {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffffff',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(1, 0).setDepth(12);
+    }
+
+    _syncHudQuickSlots() {
+        if (!this._hudQuickSlots || !this._hudQuickSlots.frames || this._hudQuickSlots.frames.length === 0) return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return;
+        const eq = gs.equipment || {};
+        const inv = Array.isArray(gs.inventory) ? gs.inventory : [];
+        const potion = inv.find(i => i && i.id === 'potion' && i.qty > 0);
+        const berry = inv.find(i => i && i.id === 'berry' && i.qty > 0);
+        const healEntry = potion || berry || null;
+
+        const targets = [
+            { id: 'tool', x: 10, item: eq.tool || null },
+            { id: 'weapon', x: 52, item: eq.weapon || null },
+            { id: 'heal', x: 94, item: healEntry }
+        ];
+        targets.forEach((t) => {
+            const texKey = t.item ? this.getItemTextureKey(t.item) : null;
+            const hasTex = Boolean(texKey && this.textures && typeof this.textures.exists === 'function' && this.textures.exists(texKey));
+            let spr = this._hudQuickSlots.icons[t.id];
+            if (!hasTex) {
+                if (spr && typeof spr.setVisible === 'function') spr.setVisible(false);
+                return;
+            }
+            if (!spr) {
+                spr = this.add.image(t.x + 18, 126, texKey).setOrigin(0.5, 0.5).setDisplaySize(24, 24).setDepth(11);
+                this._hudQuickSlots.icons[t.id] = spr;
+            } else {
+                if (spr.texture && spr.texture.key !== texKey && typeof spr.setTexture === 'function') {
+                    spr.setTexture(texKey);
+                }
+                if (typeof spr.setDisplaySize === 'function') spr.setDisplaySize(24, 24);
+                if (typeof spr.setVisible === 'function') spr.setVisible(true);
+            }
+        });
+
+        if (this._hudQuickSlots.healCount) {
+            const totalHeal = (potion ? potion.qty : 0) + (berry ? berry.qty : 0);
+            this._hudQuickSlots.healCount.setText(totalHeal > 0 ? `x${totalHeal}` : '');
+        }
     }
 
     updateObjectiveTracker(force = false) {
@@ -591,6 +674,16 @@ class HUDScene extends Phaser.Scene {
                 this.togglePauseMenu();
                 return;
             }
+            // Raccourci rapide de soin [H] en exploration (Potion puis Baie sauvage)
+            if (this._isKeyJustDown(this.hKey)) {
+                const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+                if (gs && Array.isArray(gs.inventory)) {
+                    const hasPot = gs.inventory.some(i => i && i.id === 'potion' && i.qty > 0);
+                    const hasBerry = gs.inventory.some(i => i && i.id === 'berry' && i.qty > 0);
+                    if (hasPot) this._tryUseConsumable('potion');
+                    else if (hasBerry) this._tryUseConsumable('berry');
+                }
+            }
         }
 
         const invPressed = Boolean(im ? im.justDown('INVENTORY') : this._isKeyJustDown(this.iKey));
@@ -746,6 +839,10 @@ class HUDScene extends Phaser.Scene {
                 this._lastCraftedEquipCandidate = null;
             }
             this._craftFeedback = msg;
+            const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+            if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
+                ws.player.syncEquipmentLayers();
+            }
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce(msg);
             }
@@ -780,6 +877,10 @@ class HUDScene extends Phaser.Scene {
             this._lastCraftedEquipCandidate = null;
             if (item.slot === 'weapon' && gs.tutorialState) {
                 gs.tutorialState.attackRevealed = true;
+            }
+            const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+            if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
+                ws.player.syncEquipmentLayers();
             }
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce(msg);
