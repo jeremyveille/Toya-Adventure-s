@@ -248,6 +248,7 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
 
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
+        this._spawnHarvestFeedback(activeScene, reducedMotion);
 
         const rawYield = (gs && typeof gs.getHarvestYield === 'function')
             ? gs.getHarvestYield(this.type)
@@ -324,6 +325,50 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         }
 
         return true;
+    }
+
+    _spawnHarvestFeedback(activeScene, reducedMotion) {
+        if (reducedMotion || !activeScene) return;
+        const chipColors = {
+            wood: 0x9e6b3b,
+            stone: 0x9aa6b0,
+            copper: 0xd97a36,
+            iron: 0x7b8a99,
+            crystal: 0x4fc3f7,
+            rare_ore: 0xffd54f,
+            magic_essence: 0xce93d8,
+            herb: 0x6ea844,
+            fiber: 0xb39ddb,
+            berry: 0xe53935
+        };
+        const col = chipColors[this.type] || 0x8bc34a;
+        if (activeScene.tweens && typeof activeScene.tweens.add === 'function') {
+            const origX = this.x;
+            activeScene.tweens.add({
+                targets: this,
+                x: origX + 3,
+                duration: 45,
+                yoyo: true,
+                repeat: 1,
+                onComplete: () => { if (this && this.active) this.x = origX; }
+            });
+        }
+        if (activeScene.add && typeof activeScene.add.rectangle === 'function' && activeScene.tweens && typeof activeScene.tweens.add === 'function') {
+            for (let i = 0; i < 4; i++) {
+                const chip = activeScene.add.rectangle(this.x + (i - 1.5) * 4, this.y - 10, 4, 4, col);
+                if (chip && typeof chip.setDepth === 'function') chip.setDepth(Math.floor(this.y) + 6);
+                const angle = (-Math.PI * 0.85) + (i * Math.PI * 0.25);
+                activeScene.tweens.add({
+                    targets: chip,
+                    x: chip.x + Math.cos(angle) * 20,
+                    y: chip.y + Math.sin(angle) * 18,
+                    alpha: 0,
+                    duration: 280,
+                    ease: 'Quad.easeOut',
+                    onComplete: () => { if (chip && typeof chip.destroy === 'function') chip.destroy(); }
+                });
+            }
+        }
     }
 
     _spawnFeedback(scene, qty, reducedMotion) {

@@ -25,7 +25,7 @@ class HUDScene extends Phaser.Scene {
             }
         }
         if (_preloadAssets) {
-            _preloadAssets(this, ['item', 'ui']);
+            _preloadAssets(this, ['item', 'ui', 'equipment']);
         }
     }
 
@@ -302,6 +302,9 @@ class HUDScene extends Phaser.Scene {
             p.maxHp || 100,
             Math.ceil(p.mp !== undefined ? p.mp : (p.maxMp || 50)),
             p.maxMp || 50,
+            p.level || 1,
+            p.xp || 0,
+            p.gold || 0,
             p.stamina !== undefined ? Math.ceil(p.stamina) : -1,
             p.maxStamina !== undefined ? p.maxStamina : -1,
             eq.tool ? eq.tool.id : '',
@@ -338,11 +341,11 @@ class HUDScene extends Phaser.Scene {
         const stamRatio = hasStamina ? Phaser.Math.Clamp(p.stamina / maxStam, 0, 1) : 0;
 
         this.hudBarGraphics.clear();
-        // Cadre compact fantasy pixel-art (double bordure or/bronze, assez large pour les noms d'armes/outils)
+        // Cadre compact fantasy pixel-art (double bordure or/bronze + barre XP dorée en pied)
         this.hudBarGraphics.fillStyle(0x0c151c, 0.86);
         this.hudBarGraphics.lineStyle(2, 0xc9a24b);
-        this.hudBarGraphics.fillRoundedRect(10, 10, 236, 92, 6);
-        this.hudBarGraphics.strokeRoundedRect(10, 10, 236, 92, 6);
+        this.hudBarGraphics.fillRoundedRect(10, 10, 236, 98, 6);
+        this.hudBarGraphics.strokeRoundedRect(10, 10, 236, 98, 6);
 
         // Barre HP avec reflet lumineux haut
         this.hudBarGraphics.fillStyle(0x1b2229);
@@ -374,6 +377,17 @@ class HUDScene extends Phaser.Scene {
                 this.hudBarGraphics.fillStyle(0xffb300);
                 this.hudBarGraphics.fillRect(138, 33, stamW, 12);
             }
+        }
+
+        // Barre fine XP dorée (3 px) en bas du cadre HUD
+        const curLvl = Math.max(1, p.level || 1);
+        const xpRatio = Phaser.Math.Clamp((p.xp || 0) / (curLvl * 100), 0, 1);
+        this.hudBarGraphics.fillStyle(0x1b2229);
+        this.hudBarGraphics.fillRect(18, 100, 220, 4);
+        const xpW = Math.floor(220 * xpRatio);
+        if (xpW > 0) {
+            this.hudBarGraphics.fillStyle(0xffd54f);
+            this.hudBarGraphics.fillRect(18, 100, xpW, 4);
         }
 
         const lowHpPrefix = hpRatio <= 0.3 ? '[!] ' : '';
@@ -414,9 +428,9 @@ class HUDScene extends Phaser.Scene {
             { id: 'heal', x: 94, tag: '[H]' }
         ];
         defs.forEach((slot) => {
-            const frame = this.add.image(slot.x, 108, 'ui_equip_frame').setOrigin(0, 0).setDisplaySize(36, 36).setDepth(10);
+            const frame = this.add.image(slot.x, 114, 'ui_equip_frame').setOrigin(0, 0).setDisplaySize(36, 36).setDepth(10);
             this._hudQuickSlots.frames.push(frame);
-            const tag = this.add.text(slot.x + 18, 146, slot.tag, {
+            const tag = this.add.text(slot.x + 18, 152, slot.tag, {
                 fontSize: '6px',
                 fontFamily: '"Press Start 2P", monospace',
                 color: '#d4af37',
@@ -425,7 +439,7 @@ class HUDScene extends Phaser.Scene {
             }).setOrigin(0.5, 0).setDepth(11);
             this._hudQuickSlots.labels[slot.id] = tag;
         });
-        this._hudQuickSlots.healCount = this.add.text(127, 134, '', {
+        this._hudQuickSlots.healCount = this.add.text(127, 140, '', {
             fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#ffffff',
@@ -458,7 +472,7 @@ class HUDScene extends Phaser.Scene {
                 return;
             }
             if (!spr) {
-                spr = this.add.image(t.x + 18, 126, texKey).setOrigin(0.5, 0.5).setDisplaySize(24, 24).setDepth(11);
+                spr = this.add.image(t.x + 18, 132, texKey).setOrigin(0.5, 0.5).setDisplaySize(24, 24).setDepth(11);
                 this._hudQuickSlots.icons[t.id] = spr;
             } else {
                 if (spr.texture && spr.texture.key !== texKey && typeof spr.setTexture === 'function') {
@@ -1065,7 +1079,10 @@ class HUDScene extends Phaser.Scene {
             'hatchet': 'item_hatchet',
             'fiber': 'item_fiber',
             'berry': 'item_berry',
-            'reinforced_staff': 'item_reinforced_staff'
+            'reinforced_staff': 'item_reinforced_staff',
+            'copper': 'item_copper',
+            'crystal': 'item_crystal',
+            'sword_iron': 'equip_icon_sword_iron'
         };
         if (keyMap[rawKey]) return keyMap[rawKey];
         if (typeof rawKey === 'string' && rawKey.startsWith('item_')) return rawKey;
@@ -1468,7 +1485,7 @@ class HUDScene extends Phaser.Scene {
                 const f = gs.inventory.find(i => i.id === id);
                 return f ? f.qty : 0;
             };
-            const resNames = { wood: 'Bois', stone: 'Pierre', herb: 'Herbe', fiber: 'Fibre', berry: 'Baie' };
+            const resNames = { wood: 'Bois', stone: 'Pierre', herb: 'Herbe', fiber: 'Fibre', berry: 'Baie', copper: 'Cuivre', crystal: 'Cristal' };
 
             recipes.forEach((recipe, idx) => {
                 // Chaque recette occupe 3 lignes en 10px (lineSpacing 6) => ~48px par ligne
