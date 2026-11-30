@@ -1,0 +1,55 @@
+{
+  "project": "Toya Adventure's",
+  "version": "1.0.0",
+  "engine": "Phaser 3.55.2 (2.5D orthogonal 64x64 grid, pixelArt: true)",
+  "pipeline": {
+    "tool": "ComfyUI + ComfyUI-SpriteKiln (local only)",
+    "unet": "flux-2-klein-4b.safetensors",
+    "clip": "qwen_3_4b.safetensors",
+    "clipType": "flux2",
+    "vae": "flux2-vae.safetensors",
+    "lora": "spritekiln_klein_pixel_art.safetensors",
+    "bgRemoval": "birefnet.safetensors",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler": "euler"
+  },
+  "artDirection": {
+    "style": "modern 16/32-bit pixel art, warm medieval fantasy RPG",
+    "perspective": "three-quarter top-down RPG view",
+    "lighting": "warm sunlight from top-left, crisp pixel-art shading and subtle dark warm outlines",
+    "constraints": [
+      "no blur",
+      "no anti-aliasing",
+      "no 3D rendering",
+      "no photographic texture",
+      "pure transparent background for sprites and props",
+      "no ground beneath objects",
+      "consistent proportions across 64x64 tile grid"
+    ],
+    "promptSuffixSprite": "modern 16-bit 32-bit pixel art RPG game sprite, warm medieval fantasy style, three-quarter top-down perspective, sunlit from top-left, crisp clean pixel clusters, subtle dark warm outline, vibrant natural colors, centered isolated floating object, no ground, no floor, no cast shadow, no drop shadow, plain solid flat pure white background, no blur, no anti-aliasing, no 3D render",
+    "promptSuffixTile": "Pixel art style, seamless tileable top-down RPG terrain texture, warm medieval fantasy 16-bit 32-bit pixel art, natural sunlit palette from top-left, crisp organic pixel clusters, rich readable game floor tile, no objects, no blur, no anti-aliasing, no 3D render, no photo",
+    "promptSuffixIcon": "modern 16-bit pixel art RPG inventory item icon, warm medieval fantasy style, crisp dark warm outline, sunlit from top-left, centered, clean silhouette, plain solid flat pure white background, no drop shadow, no text, no frame, no blur, no anti-aliasing",
+    "promptSuffixUI": "modern 16-bit 32-bit pixel art medieval fantasy RPG UI frame element, warm carved wood and aged bronze metal trim, parchment tones, crisp dark warm outlines, sunlit from top-left, no text, no blur, no anti-aliasing"
+  },
+  "masterPalette": {
+    "name": "Toya Warm Medieval Fantasy 48",
+    "outlineHex": "#1b151a",
+    "hexList": [
+      "1b151a", "2b2126", "3d3036",
+      "c7e371", "a8d55e", "8ec752", "74b548", "5da340", "498c39", "3a7a34", "2f642f", "26542b", "1a3924",
+      "a7b854", "8da146", "758c3b", "5e7535", "4b6131", "324227",
+      "e6cfa3", "d9bb8a", "cfa974", "bf9460", "b0804e", "9c6d42", "8a5b36", "754b2d", "633e26", "45291a",
+      "f2e2ba", "dec28c", "bd9b66",
+      "d8dde0", "aeb8bf", "808c96", "5a646e", "3e454f",
+      "9ee8f5", "58c2e0", "3492bf", "226391", "1a4166",
+      "fff2c9", "f2cc5c", "de9733", "c96228", "9c3a22",
+      "d94646", "9e2835", "e8969e", "b85a8f", "733c78", "a972db",
+      "f7d5b4", "e0ac84", "b87e58", "85533a", "ffffff"
+    ]
+  },
+  "toyaCharacterIdentity": {
+    "name": "Toya",
+    "description": "original young fantasy adventurer named Toya, warm chestnut tousled short hair, bright determined eyes, forest-green cloth tunic with cream trim, brown leather traveler belt and shoulder strap, warm amber scarf, dark brown boots, sturdy wooden bracers, compact heroic chibi-RPG proportions fitting a 64x64 tile world, original design not resembling any existing franchise"
+  }
+}
