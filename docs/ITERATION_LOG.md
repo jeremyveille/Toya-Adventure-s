@@ -56,3 +56,20 @@
   - Chrome live (`live_iter3`, 6 captures) : **0 erreur console, 0 warning, 0 exception, 0 404** ; calques `hatchet` + `reinforced_staff` visibles sur Toya, soin rapide `[H]` vérifié (`70 → 85 PV`), combat Slime + télégraphe vérifié, falaises `Village` sans couture verte interne, combat Boss `Gardien des Lieux` vérifié (`200 → 165 PV`, `-35` avec `Bâton renforcé`).
 - **Note qualité** : **82 / 100 → 88 / 100 (+6 pts ; +26 pts cumulés depuis baseline 62/100)**.
 - **Prochaines priorités (Itération 4)** : `IMP-15` (intégration des PNJ/bâtiments SpriteKiln dans le `Village` + entrée de donjon/puzzle Zelda × Albion), `IMP-14` (modularisation `WorldScene.js`), `IMP-16` (juice récolte & barre XP HUD).
+
+## Itération 4 — Hub Village Vivant, Donjon `AncientSanctuary` & Juice Récolte/XP
+- **Problèmes traités** : `IMP-15`, `IMP-16`.
+- **Autocritique graphique préalable (Règle #5)** :
+  - `well.png`, `lantern.png`, `npc_blacksmith.png`, `npc_merchant.png`, `res_copper.png`, `res_crystal.png` validés tels quels.
+  - `forge.png`, `merchant_stall.png`, `dungeon_entrance.png`, `altar.png` détectés inclinés en isométrique 45° + `dungeon_floor.png` présentant une couture `+` → refondus en orthogonal strict via `polish_world_tiles_and_props.js` et réinspectés avant placement.
+  - Corrections issues du premier run live Itération 4 : décalage de l'étal marchand (`14.5`) pour éviter tout chevauchement d'arbre, suppression des oiseaux ambiants en biome `dungeon`, correction `gs.player.xp += 80; gs.checkLevelUp()`, préchargement catégorie `'equipment'` + clé `equip_icon_sword_iron` dans `HUDScene.js`, et libellés contextuels `Extraire Cristal` / `Miner Cuivre`.
+- **Modifications réalisées** :
+  - `config.js` : ressources `copper` / `crystal` + recette Tier-2 `sword_iron` (`+18 ATQ`).
+  - `maps.js` + `WorldScene.js` : hub `Village` enrichi data-driven (Forge + Borin, Étal + Lyra économie Or/Potions, Puits, Lanternes, Portail Sanctuaire) + donjon jouable `AncientSanctuary` avec puzzle Autel Runique (Cristal Runique → Épée de Fer `+18 ATQ`, `+50 Or`, `+80 XP`).
+  - `ResourceNode.js` + `HUDScene.js` : éclats pixel-art colorés + micro-secousse à la récolte ; barre XP dorée 3 px dans le HUD.
+  - `tests/test_spritekiln_refonte_suite.js` + `tests/run_tests.js` + `AGENTS.md` : ajout des tests `SK-21` à `SK-23` (**326 tests**).
+- **Tests & Résultats avant/après** :
+  - `npm test` : **326 / 326 PASS** ; `validate_assets.js` : **184 / 184 PASS**.
+  - Chrome live (`live_iter4`, 5 captures) : **0 erreur console, 0 warning, 0 exception, 0 404** ; Place du Village, Forge de Borin, Entrée du Sanctuaire, intérieur `AncientSanctuary`, récolte `Cristal Runique`, activation Autel Runique (`80 XP`, `50 Or`, Épée de Fer portée sur Toya et visible dans `ARM`) tous validés visuellement.
+- **Note qualité** : **88 / 100 → 92.5 / 100 (+4.5 pts ; +30.5 pts cumulés depuis baseline 62/100)**.
+- **Prochaines priorités (Itération 5)** : `IMP-14` (extraction modulaire `WorldFactory` hors de `WorldScene.js`) et `IMP-17` (quête dédiée du Sanctuaire Ancien reliant Borin, le Donjon et le Gardien).

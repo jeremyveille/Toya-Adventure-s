@@ -56,4 +56,21 @@
 | Stabilité et tests | 5 | 5 | **5 / 5** | 0 | **323 / 323** tests headless + **184 / 184** QA assets + **0 erreur console / 0 exception / 0 404** sur toute la boucle Chrome live (exploration + craft + combat Slime + Village + Boss). |
 | **TOTAL** | **100** | **82 / 100** | **88 / 100** | **+6 pts** | **Progression cumulée : 62 → 88 / 100 (+26 pts) avec preuves visuelles Chrome avant/après.** |
 
+## Réévaluation — Après Itération 4 (Village Vivant & Sanctuaire Ancien)
+
+| Catégorie | Max | Itér. 3 | Après Itér. 4 | Delta | Observations concrètes vérifiées en live Chrome |
+|---|---:|---:|---:|---:|---|
+| Direction artistique | 15 | 13 | **13.5 / 15** | +0.5 | 4 bâtiments isométriques (`forge`, `merchant_stall`, `dungeon_entrance`, `altar`) + `dungeon_floor` refondus en orthogonal strict cohérent avec `house.png` ; zéro oiseau dans le donjon souterrain. |
+| Rendu 2.5D | 10 | 9 | **9 / 10** | 0 | Occlusion toit active sur Forge, Étal et Entrée de Donjon ; ombres et Y-sorting propres sur le hub et dans le Sanctuaire. |
+| Exploration | 10 | 8.5 | **9.5 / 10** | +1.0 | 4 cartes jouables reliées (`Clairiere`, `ClearingCabin`, `Village`, `House1`, `AncientSanctuary`), landmarks riches (Place, Forge de Borin, Sanctuaire Ancien). |
+| Combat | 10 | 9 | **9 / 10** | 0 | Combat Slime, donjon et Boss `Gardien des Lieux` vérifiés en live. |
+| Récolte et craft | 10 | 9 | **9.5 / 10** | +0.5 | Nœuds `copper` et `crystal` récoltables avec particules d'éclats + micro-secousse, Tier-2 `Épée de Fer` débloquée chez Borin le Forgeron, économie d'achat/vente chez Lyra la Marchande. |
+| Fusion Zelda × Albion | 10 | 8.5 | **9.5 / 10** | +1.0 | **Vrai donjon hybride vérifié en live** : miner le Cristal Runique (Albion) → activer l'Autel Runique (Zelda) → obtenir & équiper l'Épée de Fer (`+18 ATQ`) visible sur Toya et dans le slot `ARM` + `+50 Or` + `+80 XP`. |
+| Level design | 10 | 8 | **9 / 10** | +1.0 | `Village` transformé en vrai hub vivant (Place + Puits + Marché + Forge + Portail Donjon) sans casser sa géométrie canonique `40×25` ; `AncientSanctuary` symétrique et lisible. |
+| Interface et contrôles | 10 | 9 | **9.5 / 10** | +0.5 | Barre XP dorée 3 px en pied du HUD, icône `equip_icon_sword_iron` dans le slot `ARM`, libellés contextuels exacts (`Extraire Cristal`, `Miner Cuivre`). Manette physique réelle non testée en live (couverte T4-02). |
+| Performances | 5 | 5 | **5 / 5** | 0 | Fluide (~60 FPS) sur `Village` enrichi et `AncientSanctuary`. |
+| Architecture et maintenabilité | 5 | 4 | **4 / 5** | 0 | Extensions data-driven propres (`extraBuildings`, `extraNPCs`, `extraProps`, `extraDoors`, `altar`) ; modularisation de `WorldScene.js` (`IMP-14`) planifiée pour la suite. |
+| Stabilité et tests | 5 | 5 | **5 / 5** | 0 | **326 / 326** tests headless + **184 / 184** QA assets + **0 erreur console / 0 warning / 0 exception / 0 404** en Chrome live. |
+| **TOTAL** | **100** | **88 / 100** | **92.5 / 100** | **+4.5 pts** | **Progression cumulée : 62 → 92.5 / 100 (+30.5 pts) en 4 itérations mesurées et réversibles.** |
+
 > Note d'honnêteté : seule la manette physique réelle (matériel USB/BT) reste non évaluée en live (couverte par la suite automatisée `T4-02` et `test_iteration1_suite.js`). Le combat Boss, les calques d'équipement portés, le soin rapide `[H]` et les falaises de `Village` ont tous été réellement vérifiés en Chrome.
