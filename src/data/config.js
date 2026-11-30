@@ -29,7 +29,9 @@ const GameConfig = {
         "stone": { id: "stone", name: "Pierre", category: "stone", rarity: "common", biome: "meadow", iconKey: "item_stone" },
         "herb": { id: "herb", name: "Herbe Médicinale", category: "plant", rarity: "common", biome: "meadow", iconKey: "item_herb" },
         "fiber": { id: "fiber", name: "Fibre sauvage", category: "plant", rarity: "common", biome: "clearing", iconKey: "item_fiber" },
-        "berry": { id: "berry", name: "Baie sauvage", category: "food", rarity: "common", biome: "clearing", iconKey: "item_berry" }
+        "berry": { id: "berry", name: "Baie sauvage", category: "food", rarity: "common", biome: "clearing", iconKey: "item_berry" },
+        "copper": { id: "copper", name: "Minerai de Cuivre", category: "ore", rarity: "uncommon", biome: "dungeon", iconKey: "item_copper" },
+        "crystal": { id: "crystal", name: "Cristal Runique", category: "crystal", rarity: "rare", biome: "dungeon", iconKey: "item_crystal" }
     },
     initialQuests: [
         { 
@@ -45,7 +47,8 @@ const GameConfig = {
         "bridge": { name: "Pont en Bois", cost: [{id: "wood", qty: 5}], result: {id: "bridge", name: "Pont en Bois", qty: 1, iconKey: "item_bridge"} },
         "potion": { name: "Potion de Soin", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "potion", name: "Potion de Soin", qty: 1, iconKey: "item_potion"} },
         "hatchet": { name: "Hachette de Récolte", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}, {id: "herb", qty: 1}], result: {id: "hatchet", name: "Hachette de Récolte", qty: 1, iconKey: "item_hatchet", slot: "tool", harvestBonus: 1} },
-        "reinforced_staff": { id: "reinforced_staff", name: "Bâton renforcé", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "reinforced_staff", name: "Bâton renforcé", qty: 1, iconKey: "item_reinforced_staff", slot: "weapon", damageBonus: 10} }
+        "reinforced_staff": { id: "reinforced_staff", name: "Bâton renforcé", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "reinforced_staff", name: "Bâton renforcé", qty: 1, iconKey: "item_reinforced_staff", slot: "weapon", damageBonus: 10} },
+        "sword_iron": { id: "sword_iron", name: "Épée de Fer", cost: [{id: "copper", qty: 2}, {id: "wood", qty: 1}], result: {id: "sword_iron", name: "Épée de Fer", qty: 1, iconKey: "equip_icon_sword_iron", slot: "weapon", damageBonus: 18} }
     }
 };
 

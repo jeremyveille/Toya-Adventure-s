@@ -11,10 +11,45 @@ const MapsData = {
         ],
         landmarks: [
             { id: "village_square", name: "Clairière du Guide", type: "landmark", tileX: 10, tileY: 7, radius: 192, zone: "peaceful" },
+            { id: "village_forge", name: "Forge de Borin", type: "building", tileX: 25, tileY: 7, radius: 190, zone: "peaceful" },
             { id: "village_cottage", name: "Chalet du Village", type: "building", tileX: 36, tileY: 4, radius: 200, zone: "peaceful" },
             { id: "frontier_bridge_lm", name: "Pont des Frontières", type: "transition", tileX: 27.5, tileY: 15.5, radius: 180, zone: "wild" },
+            { id: "ancient_sanctuary_entry", name: "Sanctuaire Ancien", type: "dungeon", tileX: 11, tileY: 20, radius: 190, zone: "wild" },
             { id: "wild_cache", name: "Cachette de la Prairie", type: "discovery", tileX: 4, tileY: 21, radius: 170, zone: "wild" },
             { id: "ancient_ruins", name: "Ruines du Gardien", type: "ruins", tileX: 34, tileY: 24, radius: 220, zone: "wild" }
+        ],
+        extraBuildings: [
+            { id: "village_forge_bld", texture: "prop_forge", tileX: 25, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
+            { id: "village_market_stall", texture: "prop_merchant_stall", tileX: 14.5, tileY: 4.5, width: 128, height: 128, footprintW: 96, footprintH: 40, occlude: true },
+            { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 11, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 48, occlude: true }
+        ],
+        extraProps: [
+            { id: "village_well", texture: "prop_well", tileX: 8, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
+            { id: "village_lantern_w", texture: "prop_lantern", tileX: 7, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "village_lantern_e", texture: "prop_lantern", tileX: 14, tileY: 8, solid: true, footprintW: 14, footprintH: 10 }
+        ],
+        extraNPCs: [
+            {
+                id: "npc_blacksmith",
+                name: "Borin le Forgeron",
+                role: "blacksmith",
+                texture: "npc_blacksmith",
+                tileX: 25,
+                tileY: 8,
+                dialogue: "Bienvenue à ma forge, Toya ! Apporte-moi du Cuivre du Sanctuaire Ancien (au sud du pont) : je t'apprends le plan de l'Épée de Fer (+18 ATQ) !"
+            },
+            {
+                id: "npc_merchant",
+                name: "Lyra la Marchande",
+                role: "merchant",
+                texture: "npc_merchant",
+                tileX: 14.5,
+                tileY: 6,
+                dialogue: "Bonjour voyageur ! Je vends des Potions de Soin (15 Or) et j'achète ton Bois ou ta Fibre (10 Or les 3)."
+            }
+        ],
+        extraDoors: [
+            { id: "sanctuary_entrance_door", tileX: 11, tileY: 20.5, width: 52, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8.5 } }
         ],
         extraResources: [
             { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 10 },
@@ -213,6 +248,60 @@ const MapsData = {
         doorsData: {
             "f_door": { targetMap: "Clairiere", targetSpawn: { x: 5, y: 6 } }
         }
+    },
+    "AncientSanctuary": {
+        displayName: "Sanctuaire Ancien",
+        tileSize: 64,
+        dangerLevel: "wild",
+        biome: "dungeon",
+        zones: [
+            { id: "sanctuary_hall", name: "Sanctuaire Ancien", dangerLevel: "wild", terrainStyle: "combat", minY: 0, maxY: 10 }
+        ],
+        landmarks: [
+            { id: "sanctuary_altar_room", name: "Autel Runique du Sanctuaire", type: "dungeon", tileX: 7, tileY: 3, radius: 190, zone: "wild" }
+        ],
+        altar: {
+            id: "sanctuary_altar",
+            name: "Autel Runique",
+            tileX: 7,
+            tileY: 3,
+            requiredItemId: "crystal",
+            requiredQty: 1,
+            flag: "sanctuary_altar_activated",
+            rewardItem: { id: "sword_iron", name: "Épée de Fer", qty: 1, iconKey: "equip_icon_sword_iron", slot: "weapon", damageBonus: 18 },
+            rewardGold: 50,
+            rewardXp: 80
+        },
+        extraResources: [
+            { id: "sanctuary_copper_w", type: "copper", yields: "copper", quantity: 2, tileX: 3, tileY: 5 },
+            { id: "sanctuary_copper_e", type: "copper", yields: "copper", quantity: 2, tileX: 11, tileY: 5 },
+            { id: "sanctuary_crystal", type: "crystal", yields: "crystal", quantity: 1, tileX: 7, tileY: 5 }
+        ],
+        extraProps: [
+            { id: "sanctuary_lantern_1", texture: "prop_lantern", tileX: 5, tileY: 3, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "sanctuary_lantern_2", texture: "prop_lantern", tileX: 9, tileY: 3, solid: true, footprintW: 14, footprintH: 10 }
+        ],
+        extraDoors: [
+            { id: "sanctuary_exit_door", tileX: 7, tileY: 9.7, width: 64, height: 32, targetMap: "Village", targetSpawn: { x: 11, y: 21.5 } }
+        ],
+        layoutText: [
+            "CCCCCCCCCCCCCCC",
+            "C.............C",
+            "C......o......C",
+            "C.............C",
+            "C..R.......R..C",
+            "C.............C",
+            "C..E.......E..C",
+            "C.............C",
+            "C......S......C",
+            "C.............C",
+            "CCCCCC...CCCCCC"
+        ],
+        npcsData: {},
+        chestsData: {
+            "o": { id: "chest_sanctuary", item: { id: "potion", name: "Potion de Soin", qty: 2, iconKey: "item_potion" }, gold: 30, opened: false }
+        },
+        doorsData: {}
     }
 };
 

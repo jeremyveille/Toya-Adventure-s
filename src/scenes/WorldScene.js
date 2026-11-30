@@ -181,7 +181,7 @@ class WorldScene extends Phaser.Scene {
         this.depthSortSystem = (typeof DepthSortSystem !== 'undefined') ? new DepthSortSystem(this) : null;
         this.depthSort = this.depthSortSystem;
         this.interactionManager = (typeof InteractionManager !== 'undefined') ? new InteractionManager(this) : null;
-        this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap)
+        this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap && this.currentMapData.biome !== 'dungeon')
             ? new AmbientLifeSystem(this, { worldWidth: width * ts, worldHeight: height * ts })
             : null;
 
@@ -304,6 +304,9 @@ class WorldScene extends Phaser.Scene {
         if (this.currentMapData.gate) {
             this.createClearingGate(this.currentMapData.gate, ts);
         }
+        if (this.currentMapData.altar) {
+            this.createAltar(this.currentMapData.altar, ts);
+        }
 
         // Détails floraux décoratifs (sans collision) pour enrichir la prairie / clairière
         if (!this.isIndoorMap && (this.targetMapName === "Village" || this.targetMapName === "Clairiere") &&
@@ -322,6 +325,22 @@ class WorldScene extends Phaser.Scene {
 
         // Bâtiments 2.5D en volume avec toits praticables et occlusion
         this.buildHouses(houseCells, ts);
+
+        // Bâtiments, décors, PNJ et portails supplémentaires data-driven (Village vivant & Donjons)
+        if (Array.isArray(this.currentMapData.extraBuildings)) {
+            this.currentMapData.extraBuildings.forEach(bld => this.createExtraBuilding(bld, ts));
+        }
+        if (Array.isArray(this.currentMapData.extraProps)) {
+            this.currentMapData.extraProps.forEach(prp => this.createExtraProp(prp, ts));
+        }
+        if (Array.isArray(this.currentMapData.extraNPCs)) {
+            this.currentMapData.extraNPCs.forEach(npc => {
+                this.createNPC(npc.tileX * ts + ts / 2, npc.tileY * ts + ts / 2, ts, npc);
+            });
+        }
+        if (Array.isArray(this.currentMapData.extraDoors)) {
+            this.currentMapData.extraDoors.forEach(dr => this.createExtraDoor(dr, ts));
+        }
 
         // --- JOUEUR (Ancrage 2.5D aux pieds) ---
         if (this.spawnOverride) {
@@ -949,9 +968,15 @@ class WorldScene extends Phaser.Scene {
                     ? 'Miner Pierre'
                     : (node.type === 'berry'
                         ? 'Cueillir Baies'
-                        : (node.type === 'fiber'
-                            ? 'Couper Fibre'
-                            : (node.type === 'herb' ? 'Cueillir Herbe' : 'Récolter Bois')));
+                        : (node.type === 'copper'
+                            ? 'Miner Cuivre'
+                            : (node.type === 'crystal'
+                                ? 'Extraire Cristal'
+                                : (node.type === 'iron'
+                                    ? 'Miner Fer'
+                                    : (node.type === 'fiber'
+                                        ? 'Couper Fibre'
+                                        : (node.type === 'herb' ? 'Cueillir Herbe' : 'Récolter Bois'))))));
                 this.interactionManager.register(node, {
                     id: node.nodeId || undefined,
                     type: 'harvest',
@@ -1097,6 +1122,214 @@ class WorldScene extends Phaser.Scene {
         const highlightId = (options && options.highlightRecipeId) || 'reinforced_staff';
         this.events.emit('OpenWorkbench', { highlightRecipeId: highlightId });
         return true;
+    }
+
+    createExtraBuilding(bld, ts) {
+        if (!bld) return null;
+        const cx = bld.tileX * ts + ts / 2;
+        const baseY = bld.tileY * ts + ts;
+        const w = bld.width || 128;
+        const h = bld.height || 128;
+        const fpW = bld.footprintW || Math.round(w * 0.78);
+        const fpH = bld.footprintH || 40;
+        const texKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists(bld.texture))
+            ? bld.texture
+            : 'tex_house';
+
+        const foundationY = baseY - fpH / 2;
+        if (bld.doorGapW && bld.doorGapW > 0) {
+            const sideW = Math.max(16, (fpW - bld.doorGapW) / 2);
+            this.createWall(cx - (bld.doorGapW / 2 + sideW / 2), foundationY, sideW, fpH);
+            this.createWall(cx + (bld.doorGapW / 2 + sideW / 2), foundationY, sideW, fpH);
+        } else {
+            this.createWall(cx, foundationY, fpW, fpH);
+        }
+
+        const sprite = this.add.sprite(cx, baseY, texKey);
+        sprite.setOrigin(0.5, 1.0);
+        const shadow = this.add.sprite(cx, baseY - 4, 'tex_shadow');
+        shadow.setScale((w / 32) * 0.9, 1.8);
+        this._applyDepth(sprite, 0, { baseY, shadow });
+
+        if (bld.occlude && this.occlusionManager) {
+            this.occlusionManager.register(
+                sprite,
+                { minX: cx - w / 2, maxX: cx + w / 2, minY: baseY - h, maxY: baseY - fpH },
+                0.38,
+                baseY - fpH
+            );
+        }
+        return sprite;
+    }
+
+    createExtraProp(prp, ts) {
+        if (!prp) return null;
+        const cx = prp.tileX * ts + ts / 2;
+        const cy = prp.tileY * ts + ts / 2;
+        const texKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists(prp.texture))
+            ? prp.texture
+            : 'tex_rock';
+        if (prp.solid !== false) {
+            this.createWall(cx, cy + ts * 0.2, prp.footprintW || 32, prp.footprintH || 18);
+        }
+        return this.createProp(cx, cy, ts, texKey);
+    }
+
+    createExtraDoor(dr, ts) {
+        if (!dr || !this.doors) return null;
+        const cx = dr.tileX * ts + ts / 2;
+        const cy = dr.tileY * ts + ts / 2;
+        const zone = this.add.zone(cx, cy, dr.width || ts, dr.height || ts * 0.5);
+        this.physics.add.existing(zone, true);
+        zone.doorData = {
+            targetMap: dr.targetMap,
+            targetSpawn: dr.targetSpawn || { x: 7, y: 8 }
+        };
+        this.doors.add(zone);
+        return zone;
+    }
+
+    createAltar(altarCfg, ts) {
+        if (!altarCfg) return null;
+        const ax = altarCfg.tileX * ts + ts / 2;
+        const ay = altarCfg.tileY * ts + ts / 2;
+        const tex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_altar'))
+            ? 'prop_altar'
+            : 'tex_ruin';
+
+        this.createWall(ax, ay + ts * 0.18, 52, 26);
+        const sprite = this.add.sprite(ax, ay + ts * 0.25, tex);
+        sprite.setOrigin(0.5, 0.88);
+        const shadow = this.add.sprite(ax, ay + ts * 0.25, 'tex_shadow');
+        shadow.setScale(1.4, 0.8);
+        this._applyDepth(sprite, 0, { baseY: ay + ts * 0.25, shadow });
+
+        const zone = this.add.zone(ax, ay, 88, 88);
+        this.physics.add.existing(zone, true);
+        zone.altarData = altarCfg;
+        zone.sprite = sprite;
+        this.interactiveZones.add(zone);
+
+        if (this.interactionManager) {
+            this.interactionManager.register(zone, {
+                id: altarCfg.id || 'sanctuary_altar',
+                type: 'use',
+                radius: 88,
+                priority: 4,
+                label: `Activer ${altarCfg.name || "l'Autel Runique"}`,
+                onInteract: () => this._handleAltarInteraction(altarCfg, sprite)
+            });
+        }
+        this.altar = { sprite, shadow, zone, config: altarCfg };
+        return this.altar;
+    }
+
+    _handleAltarInteraction(altarCfg, sprite) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !altarCfg) return false;
+        const flagKey = altarCfg.flag || 'sanctuary_altar_activated';
+        if (gs.storyFlags && gs.storyFlags[flagKey]) {
+            if (this.events) {
+                this.events.emit('StartDialogue', altarCfg.name || 'Autel Runique', "La rune du Sanctuaire brille déjà de toute sa puissance. L'Épée de Fer t'accompagne.", () => {});
+            }
+            return true;
+        }
+        const reqId = altarCfg.requiredItemId || 'crystal';
+        const reqQty = altarCfg.requiredQty || 1;
+        const owned = (gs.inventory || []).find(i => i && i.id === reqId);
+        if (!owned || owned.qty < reqQty) {
+            if (this.events) {
+                this.events.emit('StartDialogue', altarCfg.name || 'Autel Runique', "L'Autel Runique reste silencieux.\nRécolte un Cristal Runique dans le sanctuaire et reviens l'offrir ici.", () => {});
+            }
+            return false;
+        }
+
+        gs.removeItem(reqId, reqQty);
+        if (!gs.storyFlags) gs.storyFlags = {};
+        gs.storyFlags[flagKey] = true;
+        if (typeof gs.unlockRecipe === 'function') gs.unlockRecipe('sword_iron');
+
+        if (altarCfg.rewardItem) {
+            const rewardCopy = Object.assign({}, altarCfg.rewardItem);
+            gs.addItem(rewardCopy);
+            if (typeof gs.equipItem === 'function') {
+                const curWeapon = gs.equipment && gs.equipment.weapon;
+                const curBonus = curWeapon ? (curWeapon.damageBonus || 0) : 0;
+                if (!curWeapon || (rewardCopy.damageBonus || 0) > curBonus) {
+                    gs.equipItem(rewardCopy.id, 'weapon');
+                }
+            }
+        }
+        if (altarCfg.rewardGold) gs.player.gold = (gs.player.gold || 0) + altarCfg.rewardGold;
+        if (altarCfg.rewardXp) {
+            gs.player.xp = (gs.player.xp || 0) + altarCfg.rewardXp;
+            if (typeof gs.checkLevelUp === 'function') gs.checkLevelUp();
+        }
+        if (typeof gs.save === 'function') gs.save();
+
+        if (this.player && typeof this.player.syncEquipmentLayers === 'function') {
+            this.player.syncEquipmentLayers();
+        }
+        if (sprite && typeof sprite.setTint === 'function') {
+            sprite.setTint(0xb3e5fc);
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('quest');
+        }
+        if (this.events) {
+            this.events.emit('InventoryUpdated');
+            this.events.emit('EquipmentUpdated');
+            this.events.emit('HudDirty');
+            this.events.emit('DiscoveryBanner', 'Autel activé ! Épée de Fer (+18 ATQ) obtenue !', '#4fc3f7');
+            this.events.emit('StartDialogue', altarCfg.name || 'Autel Runique', "Le Cristal Runique résonne ! Une Épée de Fer (+18 ATQ) forgée par les Anciens apparaît et s'équipe à ta ceinture (+50 Or, +80 XP).", () => {});
+        }
+        return true;
+    }
+
+    _handleBlacksmithInteraction(npc) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (gs && typeof gs.unlockRecipe === 'function') {
+            gs.unlockRecipe('sword_iron');
+            if (typeof gs.save === 'function') gs.save();
+        }
+        if (this.events) {
+            this.events.emit('HudDirty');
+            this.events.emit('StartDialogue', npc.name || 'Forgeron', npc.dialogue, () => {
+                this.openWorkbench({ highlightRecipeId: 'sword_iron' });
+            });
+        }
+    }
+
+    _handleMerchantInteraction(npc) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        let msg = npc.dialogue;
+        if (gs && gs.player) {
+            if ((gs.player.gold || 0) >= 15) {
+                gs.player.gold -= 15;
+                gs.addItem({ id: 'potion', name: 'Potion de Soin', qty: 1, iconKey: 'item_potion' });
+                if (typeof gs.save === 'function') gs.save();
+                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                    window.audioManager.play('collect');
+                }
+                msg = `Merci Toya ! Voici une Potion de Soin (-15 Or). Il te reste ${gs.player.gold} Or.`;
+            } else {
+                const sellable = (gs.inventory || []).find(i => i && (i.id === 'wood' || i.id === 'fiber') && i.qty >= 3);
+                if (sellable) {
+                    gs.removeItem(sellable.id, 3);
+                    gs.player.gold = (gs.player.gold || 0) + 10;
+                    if (typeof gs.save === 'function') gs.save();
+                    if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                        window.audioManager.play('loot');
+                    }
+                    msg = `Je t'achète 3× ${sellable.name} pour +10 Or ! Tu as maintenant ${gs.player.gold} Or (Potion : 15 Or).`;
+                }
+            }
+        }
+        if (this.events) {
+            this.events.emit('InventoryUpdated');
+            this.events.emit('HudDirty');
+            this.events.emit('StartDialogue', npc.name || 'Marchande', msg, () => {});
+        }
     }
 
     createClearingGate(gateCfg, ts) {
@@ -1785,6 +2018,14 @@ class WorldScene extends Phaser.Scene {
                 this._handleIntroGuideInteraction(npc);
                 return;
             }
+            if (npc.role === 'blacksmith') {
+                this._handleBlacksmithInteraction(npc);
+                return;
+            }
+            if (npc.role === 'merchant') {
+                this._handleMerchantInteraction(npc);
+                return;
+            }
             let dialogueText = npc.dialogue;
             // Adapter les indications de touches dans le dialogue du Guide au périphérique actif
             if (npc.id === 'npc1' && typeof window !== 'undefined' && window.inputManager) {
@@ -1802,6 +2043,8 @@ class WorldScene extends Phaser.Scene {
             }
         } else if (interactiveZone.workbenchData) {
             this.openWorkbench();
+        } else if (interactiveZone.altarData) {
+            this._handleAltarInteraction(interactiveZone.altarData, interactiveZone.sprite);
         } else if (interactiveZone.chestData) {
             let chest = interactiveZone.chestData;
             if (!chest.opened) {
@@ -1998,9 +2241,17 @@ class WorldScene extends Phaser.Scene {
                 if (!r || !r.active || r.isDestroyed) continue;
                 const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, r.x, r.y);
                 if (d < 78) {
-                    const label = r.resData && r.resData.yields === 'herb'
-                        ? 'Cueillir Herbe'
-                        : (r.resData && r.resData.yields === 'stone' ? 'Miner Pierre' : 'Récolter Bois');
+                    const yld = r.resData && r.resData.yields;
+                    const labelMap = {
+                        herb: 'Cueillir Herbe',
+                        fiber: 'Cueillir Fibre',
+                        berry: 'Cueillir Baies',
+                        stone: 'Miner Pierre',
+                        copper: 'Miner Cuivre',
+                        iron: 'Miner Fer',
+                        crystal: 'Extraire Cristal'
+                    };
+                    const label = labelMap[yld] || 'Récolter Bois';
                     bestText = promptFor('INTERACT', label);
                     break;
                 }
