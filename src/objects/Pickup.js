@@ -225,18 +225,18 @@ class Pickup extends Phaser.Physics.Arcade.Sprite {
         return true;
     }
 
-    destroy() {
+    destroy(fromScene) {
         const activeScene = this.scene;
         if (activeScene && activeScene.tweens && typeof activeScene.tweens.killTweensOf === 'function') {
             activeScene.tweens.killTweensOf(this);
         }
-        if (activeScene && activeScene.pickupGroup && typeof activeScene.pickupGroup.remove === 'function') {
+        if (!fromScene && activeScene && activeScene.pickupGroup && typeof activeScene.pickupGroup.remove === 'function') {
             activeScene.pickupGroup.remove(this);
         }
         if (activeScene && Array.isArray(activeScene.pickups)) {
             activeScene.pickups = activeScene.pickups.filter(p => p !== this);
         }
-        super.destroy();
+        super.destroy(fromScene);
     }
 }
 

@@ -98,7 +98,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity((dx / dist) * speed, (dy / dist) * speed);
     }
 
-    _cancelCombatAction() {
+    _cancelCombatAction(fromScene = false) {
         if (this._telegraphTimer && typeof this._telegraphTimer.remove === 'function') {
             this._telegraphTimer.remove();
             this._telegraphTimer = null;
@@ -111,11 +111,15 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             this._retreatTimer.remove();
             this._retreatTimer = null;
         }
-        this.clearTelegraphMarker();
+        if (fromScene) {
+            this.telegraphMarker = null;
+        } else {
+            this.clearTelegraphMarker();
+        }
         this.isTelegraphing = false;
         this.isLunging = false;
         this.isRetreating = false;
-        if (this.active && !this.isDead && !this.isFlashing) {
+        if (!fromScene && this.active && !this.isDead && !this.isFlashing) {
             this.clearTint();
             if (this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') {
                 this.setTint(0x00ffff);
@@ -570,7 +574,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
     destroy(fromScene) {
         if (this._isDestroying) return;
         this._isDestroying = true;
-        this._cancelCombatAction();
+        this._cancelCombatAction(Boolean(fromScene));
         if (this._hurtTintTimer && typeof this._hurtTintTimer.remove === 'function') {
             this._hurtTintTimer.remove();
             this._hurtTintTimer = null;
@@ -584,7 +588,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             this.shootEvent = null;
         }
         if (this.shadow) {
-            if (typeof this.shadow.destroy === 'function') this.shadow.destroy();
+            if (!fromScene && typeof this.shadow.destroy === 'function') this.shadow.destroy();
             this.shadow = null;
         }
         if (typeof super.destroy === 'function') {

@@ -630,7 +630,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         return true;
     }
 
-    destroy(...args) {
+    destroy(fromScene, ...args) {
         if (this._attackWindowTimer && typeof this._attackWindowTimer.remove === 'function') {
             this._attackWindowTimer.remove();
             this._attackWindowTimer = null;
@@ -652,13 +652,15 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             this._actionAnimTimer = null;
         }
         if (this.equipmentLayers) {
-            Object.values(this.equipmentLayers).forEach(spr => {
-                if (spr && typeof spr.destroy === 'function') spr.destroy();
-            });
+            if (!fromScene) {
+                Object.values(this.equipmentLayers).forEach(spr => {
+                    if (spr && typeof spr.destroy === 'function') spr.destroy();
+                });
+            }
             this.equipmentLayers = {};
         }
         if (typeof super.destroy === 'function') {
-            super.destroy(...args);
+            super.destroy(fromScene, ...args);
         }
     }
 }

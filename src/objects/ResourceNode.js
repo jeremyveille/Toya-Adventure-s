@@ -401,13 +401,17 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         if (this.body && typeof this.body.setEnable === 'function') this.body.setEnable(true);
     }
 
-    destroy() {
+    destroy(fromScene) {
         this._destroyed = true;
         if (this._respawnTimer && typeof this._respawnTimer.remove === 'function') {
             this._respawnTimer.remove();
             this._respawnTimer = null;
         }
-        super.destroy();
+        if (!fromScene && this.shadow && typeof this.shadow.destroy === 'function') {
+            this.shadow.destroy();
+        }
+        this.shadow = null;
+        super.destroy(fromScene);
     }
 }
 

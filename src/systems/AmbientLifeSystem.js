@@ -29,7 +29,7 @@ class AmbientLifeSystem {
         this._destroyed = false;
 
         if (this.scene && this.scene.events && typeof this.scene.events.once === 'function') {
-            this._onShutdown = () => this.destroy();
+            this._onShutdown = () => this.destroy(true);
             this.scene.events.once('shutdown', this._onShutdown);
             this.scene.events.once('destroy', this._onShutdown);
         }
@@ -449,7 +449,7 @@ class AmbientLifeSystem {
     /**
      * Détruit proprement tous les visuels ambiants et libère la mémoire.
      */
-    destroy() {
+    destroy(fromScene = false) {
         if (this._destroyed) return;
         this._destroyed = true;
 
@@ -464,7 +464,7 @@ class AmbientLifeSystem {
             ent.active = false;
             if (ent.sprite) {
                 ent.sprite.active = false;
-                if (typeof ent.sprite.destroy === 'function') {
+                if (!fromScene && typeof ent.sprite.destroy === 'function') {
                     ent.sprite.destroy();
                 }
             }
