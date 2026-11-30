@@ -21,8 +21,12 @@ const ASSET_KEYS = {
 
     // Terrain Tilesets (64x64 top-down + Dual-Grid 15-piece wang16 SpriteKiln ComfyUI)
     TILESET_MEADOW_DIRT: 'tileset_meadow_dirt',
+    TILESET_BIOMES_ATLAS: 'tileset_biomes_atlas',
     TILESET_GRASS_DIRT_DUALGRID: 'tileset_grass_dirt_dualgrid',
     TILESET_WATER_BANK_DUALGRID: 'tileset_water_bank_dualgrid',
+    TILESET_GRASS_SAND_DUALGRID: 'tileset_grass_sand_dualgrid',
+    TILESET_GRASS_COBBLE_DUALGRID: 'tileset_grass_cobble_dualgrid',
+    TILESET_FOREST_DIRT_DUALGRID: 'tileset_forest_dirt_dualgrid',
 
     // Environmental Props & Interactables
     PROP_TREE_LARGE: 'prop_tree_large',
@@ -232,6 +236,17 @@ const ASSET_MANIFEST = {
         scale: 1.0,
         name: 'Tileset Prairie, Terre & Pont 64px'
     },
+    [ASSET_KEYS.TILESET_BIOMES_ATLAS]: {
+        key: ASSET_KEYS.TILESET_BIOMES_ATLAS,
+        path: 'assets/tilesets/biomes_atlas_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Atlas Biomes Complets 64px (16 terrains SpriteKiln)'
+    },
     [ASSET_KEYS.TILESET_GRASS_DIRT_DUALGRID]: {
         key: ASSET_KEYS.TILESET_GRASS_DIRT_DUALGRID,
         path: 'assets/tilesets/grass_dirt_dualgrid_64.png',
@@ -257,6 +272,45 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
         name: 'Tileset Dual-Grid 15-piece Eau/Rive 64px'
+    },
+    [ASSET_KEYS.TILESET_GRASS_SAND_DUALGRID]: {
+        key: ASSET_KEYS.TILESET_GRASS_SAND_DUALGRID,
+        path: 'assets/tilesets/grass_sand_dualgrid_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        dualGrid: true,
+        pieces: 15,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Dual-Grid 15-piece Herbe/Sable 64px'
+    },
+    [ASSET_KEYS.TILESET_GRASS_COBBLE_DUALGRID]: {
+        key: ASSET_KEYS.TILESET_GRASS_COBBLE_DUALGRID,
+        path: 'assets/tilesets/grass_cobble_dualgrid_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        dualGrid: true,
+        pieces: 15,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Dual-Grid 15-piece Herbe/Pavés 64px'
+    },
+    [ASSET_KEYS.TILESET_FOREST_DIRT_DUALGRID]: {
+        key: ASSET_KEYS.TILESET_FOREST_DIRT_DUALGRID,
+        path: 'assets/tilesets/forest_dirt_dualgrid_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        dualGrid: true,
+        pieces: 15,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Dual-Grid 15-piece Forêt/Terre 64px'
     },
 
     // ==========================================

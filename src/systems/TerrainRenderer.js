@@ -57,8 +57,12 @@ class TerrainRenderer {
         this.usedTileset = false;
         this.usedDualGrid = false;
         this.tilesetKey = 'tileset_meadow_dirt';
+        this.biomesAtlasKey = 'tileset_biomes_atlas';
         this.dualGridDirtKey = 'tileset_grass_dirt_dualgrid';
         this.dualGridWaterKey = 'tileset_water_bank_dualgrid';
+        this.dualGridSandKey = 'tileset_grass_sand_dualgrid';
+        this.dualGridCobbleKey = 'tileset_grass_cobble_dualgrid';
+        this.dualGridForestKey = 'tileset_forest_dirt_dualgrid';
     }
 
     /**
@@ -118,6 +122,10 @@ class TerrainRenderer {
 
     hasTileset() {
         return this._hasTexture(this.tilesetKey);
+    }
+
+    hasBiomesAtlas() {
+        return this._hasTexture(this.biomesAtlasKey);
     }
 
     hasDualGridDirt() {
@@ -185,9 +193,12 @@ class TerrainRenderer {
         const height = layout.length;
         const width = layout[0].length;
         const useTileset = this.hasTileset();
+        const useBiomesAtlas = this.hasBiomesAtlas();
         const useDualDirt = this.hasDualGridDirt();
         const useDualWater = this.hasDualGridWater();
-        this.usedTileset = useTileset || useDualDirt || useDualWater;
+        const useDualSand = this._hasTexture(this.dualGridSandKey);
+        const useDualCobble = this._hasTexture(this.dualGridCobbleKey);
+        this.usedTileset = useTileset || useBiomesAtlas || useDualDirt || useDualWater;
         this.usedDualGrid = useDualDirt || useDualWater;
 
         const terrainGraphics = this.scene.add.graphics();
@@ -209,24 +220,37 @@ class TerrainRenderer {
                 const cy = py + ts / 2;
                 const isWildTile = this._isWildOrCombatTile(mapData, targetMapName, x, y);
 
-                // --- 1. Base Grass / Wild Grass (variantes sans couture hashées par coordonnées) ---
+                // --- 1. Base Grass / Wild Grass / Biome Ground (variantes sans couture hashées par coordonnées) ---
                 if (cell !== 'w' && cell !== 'f' && cell !== 'W' && cell !== 'B') {
-                    if (useTileset && typeof this.scene.add.image === 'function') {
-                        const h = (x * 37 + y * 17) & 7;
-                        const frameIdx = isWildTile
-                            ? (h < 5 ? 4 : 5)
-                            : (h < 4 ? 0 : h === 4 ? 1 : h === 5 ? 2 : 3);
-                        const tileImg = this.scene.add.image(cx, cy, this.tilesetKey, frameIdx);
+                    const biome = mapData && mapData.biome;
+                    if (useBiomesAtlas && typeof this.scene.add.image === 'function' && (biome === 'forest' || biome === 'dungeon' || biome === 'mine' || biome === 'swamp' || biome === 'beach')) {
+                        const biomeFrame = biome === 'forest' ? 12 : biome === 'dungeon' ? 14 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
+                        const tileImg = this.scene.add.image(cx, cy, this.biomesAtlasKey, biomeFrame);
                         if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
+                    } else if (useTileset && typeof this.scene.add.image === 'function') {
+                        const h = (x * 37 + y * 17) & 15;
+                        if (!isWildTile && useBiomesAtlas && h === 15 && cell === '.') {
+                            const flowerTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 0);
+                            if (flowerTile && typeof flowerTile.setDepth === 'function') flowerTile.setDepth(0);
+                        } else {
+                            const h8 = h & 7;
+                            const frameIdx = isWildTile
+                                ? (h8 < 5 ? 4 : 5)
+                                : (h8 < 4 ? 0 : h8 === 4 ? 1 : h8 === 5 ? 2 : 3);
+                            const tileImg = this.scene.add.image(cx, cy, this.tilesetKey, frameIdx);
+                            if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
+                        }
                     } else {
                         this._drawProceduralGrass(terrainGraphics, px, py, ts, x, y, isWildTile);
                     }
                 }
 
-                // --- 2. Recessed 2.5D River Water ---
+                // --- 2. Recessed 2.5D River Water (SpriteKiln pixel-art water or procedural fallback) ---
                 if (cell === 'W') {
-                    if (useTileset && typeof this.scene.add.image === 'function') {
-                        this._drawWaterTile(terrainGraphics, px, py, ts);
+                    if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
+                        const waterFrame = ((x + y) & 1) === 0 ? 7 : 8;
+                        const waterTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, waterFrame);
+                        if (waterTile && typeof waterTile.setDepth === 'function') waterTile.setDepth(0);
                     } else {
                         this._drawWaterTile(terrainGraphics, px, py, ts);
                     }
@@ -235,7 +259,12 @@ class TerrainRenderer {
 
                 // --- 3. Elevated 2.5D Bridge (BACK deck depth=2, FRONT railings/pillars depth=baseY) ---
                 if (cell === 'B') {
-                    this._drawWaterTile(terrainGraphics, px, py, ts);
+                    if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
+                        const riverTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 9);
+                        if (riverTile && typeof riverTile.setDepth === 'function') riverTile.setDepth(0);
+                    } else {
+                        this._drawWaterTile(terrainGraphics, px, py, ts);
+                    }
                     if (useTileset && typeof this.scene.add.image === 'function') {
                         const deck = this.scene.add.image(cx, cy, this.tilesetKey, 7);
                         if (deck && typeof deck.setDepth === 'function') deck.setDepth(2);
@@ -245,15 +274,20 @@ class TerrainRenderer {
                     this._buildBridgeRailingsAndPillars(x, y, px, py, cx, cy, ts, layout, width, height, createWallFn);
                 }
 
-                // --- 4. Indoor House Floor / Walls ---
+                // --- 4. Indoor House Floor / Walls (SpriteKiln honey-oak planks or procedural fallback) ---
                 if (cell === 'f' || cell === 'w') {
                     terrainGraphics.fillStyle(0x151515);
                     terrainGraphics.fillRect(px, py, ts, ts);
                     if (cell === 'f') {
-                        dirtGraphics.fillStyle(0x8a6b4e);
-                        dirtGraphics.fillRect(px + 4, py + 4, ts - 8, ts - 8);
-                        dirtGraphics.fillStyle(0x6d4c41);
-                        dirtGraphics.fillRect(px + 4, py + ts / 2, ts - 8, 2);
+                        if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
+                            const floorTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 15);
+                            if (floorTile && typeof floorTile.setDepth === 'function') floorTile.setDepth(1);
+                        } else {
+                            dirtGraphics.fillStyle(0x8a6b4e);
+                            dirtGraphics.fillRect(px + 4, py + 4, ts - 8, ts - 8);
+                            dirtGraphics.fillStyle(0x6d4c41);
+                            dirtGraphics.fillRect(px + 4, py + ts / 2, ts - 8, 2);
+                        }
 
                         if (isIndoorMap && (fDoor || targetMapName === 'House1') && y === height - 1 && doorGroup) {
                             const doorData = fDoor || { targetMap: 'Village', targetSpawn: { x: 35, y: 5 } };
@@ -317,6 +351,26 @@ class TerrainRenderer {
                 height,
                 ts,
                 (tx, ty) => layout[ty][tx] === 'W' || layout[ty][tx] === 'B'
+            );
+        }
+        if (useDualSand) {
+            this.renderDualGridLayer(
+                this.dualGridSandKey,
+                1.1,
+                width,
+                height,
+                ts,
+                (tx, ty) => layout[ty][tx] === 's'
+            );
+        }
+        if (useDualCobble) {
+            this.renderDualGridLayer(
+                this.dualGridCobbleKey,
+                1.2,
+                width,
+                height,
+                ts,
+                (tx, ty) => layout[ty][tx] === 'p'
             );
         }
 
