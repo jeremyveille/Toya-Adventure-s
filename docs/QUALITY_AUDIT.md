@@ -39,4 +39,21 @@
 | Stabilité et tests | 5 | 3 | **5 / 5** | +2.0 | **0 erreur console, 0 warning, 0 exception, 0 erreur réseau (404)** en Chrome live + **323 / 323** tests headless + **184 / 184** QA assets. |
 | **TOTAL** | **100** | **62 / 100** | **82 / 100** | **+20 pts** | **Saut majeur de stabilité et d'ergonomie vérifié avant/après en navigateur réel.** |
 
-> Note d'honnêteté : la manette physique réelle et un combat de boss complet en navigateur n'ont pas encore été joués en live (couverts par la suite headless E2E uniquement).
+## Réévaluation — Après Itération 3 (Inspection Chrome Live Complète)
+
+| Catégorie | Max | Itér. 1–2 | Après Itér. 3 | Delta | Observations concrètes vérifiées en live Chrome |
+|---|---:|---:|---:|---:|---|
+| Direction artistique | 15 | 11.5 | **13 / 15** | +1.5 | Falaises multi-colonnes `Village` 100 % rocheuses et continues (zéro bande verte interne), **Toya SpriteKiln** désormais cohérent jusque dans `BattleScene` face au `Gardien des Lieux` sur `battle_bg.png`, autocritique respectée sur `ui_bar_hp/mp` (rejetés car bruités, `ui_equip_frame` validé et intégré). |
+| Rendu 2.5D | 10 | 8.5 | **9 / 10** | +0.5 | Arêtes 2.5D contextuelles sur falaises (`hasAbove/Below/Left/Right`), ombres de contact en combat de boss, calques d'équipement verrouillés sur Toya. |
+| Exploration | 10 | 8.5 | **8.5 / 10** | 0 | Ouverture de la barrière `Vieux Sentier` + transition `Village` vérifiées en live. |
+| Combat | 10 | 7 | **9 / 10** | +2.0 | **Vérifié en live Chrome** : combat Slime (télégraphe orange-rouge, i-frames, flash dégât) **et** combat Boss `Gardien des Lieux` (Toya animé à l'épée, `-35` dégâts avec `Bâton renforcé`, barre Boss dynamique `200 → 165`, UI combat médiévale cohérente). |
+| Récolte et craft | 10 | 8.5 | **9 / 10** | +0.5 | Craft live `Hachette de Récolte` + `Bâton renforcé` → équipement immédiat visible sur Toya et dans les emplacements rapides HUD. |
+| Fusion Zelda × Albion | 10 | 7.5 | **8.5 / 10** | +1.0 | Boucle complète vérifiée en live : matériaux → craft → équipement porté visuellement sur Toya + emplacements rapides `OUT`/`ARM`/`[H]` → bonus `+10 ATQ` effectif contre le Boss + soin rapide `[H]` en exploration (`70 → 85 PV`). |
+| Level design | 10 | 8 | **8 / 10** | 0 | Cohérence falaises `Village` & `Clairiere` validée ; prochaine étape : enrichir les zones avancées / donjon. |
+| Interface et contrôles | 10 | 8.5 | **9 / 10** | +0.5 | Emplacements rapides pixel-art `ui_equip_frame`, cadre HUD élargi (zéro texte collé à la bordure), raccourci `[H]` soin rapide, `UIScene` combat harmonisée (`Press Start 2P`, cartouche doré Boss). Manette physique réelle non testée en live (couverte T4-02). |
+| Performances | 5 | 5 | **5 / 5** | 0 | Fluide (~60 FPS) en exploration, combat Slime et combat Boss. |
+| Architecture et maintenabilité | 5 | 4 | **4 / 5** | 0 | Propre et sans régression ; modularisation de `WorldScene.js` (`IMP-14`) conservée pour une future itération dédiée. |
+| Stabilité et tests | 5 | 5 | **5 / 5** | 0 | **323 / 323** tests headless + **184 / 184** QA assets + **0 erreur console / 0 exception / 0 404** sur toute la boucle Chrome live (exploration + craft + combat Slime + Village + Boss). |
+| **TOTAL** | **100** | **82 / 100** | **88 / 100** | **+6 pts** | **Progression cumulée : 62 → 88 / 100 (+26 pts) avec preuves visuelles Chrome avant/après.** |
+
+> Note d'honnêteté : seule la manette physique réelle (matériel USB/BT) reste non évaluée en live (couverte par la suite automatisée `T4-02` et `test_iteration1_suite.js`). Le combat Boss, les calques d'équipement portés, le soin rapide `[H]` et les falaises de `Village` ont tous été réellement vérifiés en Chrome.

@@ -40,3 +40,19 @@
   - Chrome live (`live_iter2`) : **0 erreur console, 0 warning, 0 exception, 0 404**, `actualFps: 59`, transition réelle `Clairiere → Village` réussie (`villageTelemetry: Village (352, 224)`), dialogue Guide + Mare aux Libellules + Carte + Quêtes + Craft validés visuellement.
 - **Note qualité** : **62 / 100 → 82 / 100 (+20 points)**.
 - **Défaut résiduel identifié à l'inspection live de `Village`** : bande verte verticale interne visible entre colonnes de falaises `C` adjacentes horizontalement (`IMP-11`) → priorité de l'Itération 3 avec la vérification live de l'équipement porté et du combat de boss (`IMP-12`).
+
+## Itération 3 — Falaises Contextuelles, Combat Boss SpriteKiln & HUD Quick-Slots
+- **Problèmes traités** : `IMP-11`, `IMP-12`, `IMP-13`.
+- **Découvertes d'autocritique avant intégration** :
+  - `BattleScene.js` affichait encore l'ancien sprite legacy `'hero'` (341×256) au lieu de Toya SpriteKiln, et `UIScene.js` utilisait encore la police `Courier` et des barres néon `#00ff00`/`#0000ff`/`#ff0000`.
+  - Autocritique assets UI : `ui_equip_frame.png` et `battle_bg.png` jugés très propres et retenus ; `ui_bar_hp.png` / `ui_bar_mp.png` écartés car contenant des remplissages statiques bruités.
+  - Lors du premier run live Itération 3, `Outil: Hachette de Récolte` touchait la bordure droite du panneau HUD (`214px`) → élargi immédiatement à `236px`.
+- **Modifications réalisées** :
+  - `polish_world_tiles_and_props.js` + `WorldScene.createCliff()` : roche falaise 100 % continue + bordures 2.5D contextuelles (herbe en haut uniquement si `!hasAbove`, ombres latérales/bas uniquement sur arêtes exposées).
+  - `BattleScene.js` + `UIScene.js` : Toya SpriteKiln (`toya_idle_8dir` Est + `toya_attack_sword` en attaque) face au `Gardien des Lieux`, ombres au sol, interface combat `Press Start 2P` + cartouche doré Boss centré.
+  - `HUDScene.js` : 3 emplacements rapides `ui_equip_frame` (`OUT`, `ARM`, `[H]` soin), raccourci clavier `[H]` soin rapide en exploration, sync immédiate `syncEquipmentLayers()` au craft/équipement, cadre HUD élargi à `236px`.
+- **Tests & Résultats avant/après** :
+  - `npm test` : **323 / 323 PASS** ; `validate_assets.js` : **184 / 184 PASS**.
+  - Chrome live (`live_iter3`, 6 captures) : **0 erreur console, 0 warning, 0 exception, 0 404** ; calques `hatchet` + `reinforced_staff` visibles sur Toya, soin rapide `[H]` vérifié (`70 → 85 PV`), combat Slime + télégraphe vérifié, falaises `Village` sans couture verte interne, combat Boss `Gardien des Lieux` vérifié (`200 → 165 PV`, `-35` avec `Bâton renforcé`).
+- **Note qualité** : **82 / 100 → 88 / 100 (+6 pts ; +26 pts cumulés depuis baseline 62/100)**.
+- **Prochaines priorités (Itération 4)** : `IMP-15` (intégration des PNJ/bâtiments SpriteKiln dans le `Village` + entrée de donjon/puzzle Zelda × Albion), `IMP-14` (modularisation `WorldScene.js`), `IMP-16` (juice récolte & barre XP HUD).
