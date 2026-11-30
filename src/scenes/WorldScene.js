@@ -676,15 +676,25 @@ class WorldScene extends Phaser.Scene {
 
     createTree(cx, cy, ts, isSmall) {
         if (!isSmall) {
-            // Grand Arbre Volumétrique 2.5D (Canopée multi-couches et tronc visible)
+            // Grand Arbre Volumétrique 2.5D (variantes chênes / pins cohérentes SpriteKiln)
             let trunkBaseY = cy + ts * 0.35;
             // Collider restreint strictement au tronc au sol (~36x18 px)
             this.createWall(cx, trunkBaseY, 36, 18);
-            
-            let tree = this.add.sprite(cx, trunkBaseY + 5, 'tex_tree');
+
+            const largePool = ['tex_tree', 'prop_tree_oak_var1', 'prop_tree_oak_var2', 'prop_tree_pine', 'prop_tree_pine_var1']
+                .filter(k => this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+            const variantKey = largePool.length > 0
+                ? largePool[Math.abs(Math.floor(cx / ts) * 7 + Math.floor(cy / ts) * 13) % largePool.length]
+                : 'tex_tree';
+
+            let tree = this.add.sprite(cx, trunkBaseY + 5, variantKey);
             tree.setOrigin(0.5, 0.95);
-            let shadow = this.add.sprite(cx, trunkBaseY, 'tex_shadow');
-            shadow.setScale(1.6, 1.0);
+            const shadowKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_shadow_large'))
+                ? 'prop_shadow_large'
+                : 'tex_shadow';
+            let shadow = this.add.sprite(cx, trunkBaseY, shadowKey);
+            if (shadowKey === 'tex_shadow') shadow.setScale(1.6, 1.0);
+            else shadow.setScale(0.9, 0.75);
             let baseDepth = (typeof DepthSortSystem !== 'undefined' && DepthSortSystem)
                 ? DepthSortSystem.applyTrunkDepth(tree, trunkBaseY + 5, 0)
                 : this._applyDepth(tree);
@@ -713,7 +723,13 @@ class WorldScene extends Phaser.Scene {
             let trunkBaseY = cy + ts * 0.25;
             this.createWall(cx, trunkBaseY, 24, 14);
 
-            let tree = this.add.sprite(cx, trunkBaseY + 4, 'tex_tree_small');
+            const smallPool = ['tex_tree_small', 'prop_tree_small_var1']
+                .filter(k => this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+            const smallKey = smallPool.length > 0
+                ? smallPool[Math.abs(Math.floor(cx / ts) * 5 + Math.floor(cy / ts) * 11) % smallPool.length]
+                : 'tex_tree_small';
+
+            let tree = this.add.sprite(cx, trunkBaseY + 4, smallKey);
             tree.setOrigin(0.5, 0.95);
             let shadow = this.add.sprite(cx, trunkBaseY, 'tex_shadow');
             shadow.setScale(1.05, 0.75);
