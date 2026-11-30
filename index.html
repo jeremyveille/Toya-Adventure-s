@@ -3,8 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RPG - L'Éveil</title>
-    <meta name="description" content="Un jeu RPG 2D dans le navigateur.">
+    <title>Toya Adventure's — L'Éveil</title>
+    <meta name="description" content="Un jeu RPG 2.5D pixel-art dans le navigateur.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c151c'/%3E%3Cpath d='M8 2l5 3v4c0 3-2 4.5-5 5-3-.5-5-2-5-5V5l5-3z' fill='%236ea844' stroke='%23d4af37' stroke-width='1.2'/%3E%3Crect x='7' y='5' width='2' height='6' fill='%23fff6a1'/%3E%3C/svg%3E">
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js" crossorigin="anonymous"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
@@ -188,23 +189,37 @@
             left: 50%;
             transform: translateX(-50%);
             width: 90%;
-            max-width: 600px;
+            max-width: 560px;
             background-color: var(--bg-color);
             color: #fff;
-            padding: 20px;
+            padding: 20px 22px;
             z-index: 100;
             display: none; /* hidden by default */
-            font-family: sans-serif;
-            font-size: 15px;
+            flex-direction: column;
+            gap: 10px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 14px;
             box-sizing: border-box;
-            border: 2px solid #fff;
+            border: 2px solid var(--accent-primary);
             border-radius: 8px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.8);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.85);
             line-height: 1.5;
         }
 
+        #rgpd-dialog p {
+            margin: 0;
+        }
+
+        #rgpd-dialog code {
+            background: rgba(212, 175, 55, 0.16);
+            color: #ffe082;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+
         #rgpd-dialog[aria-hidden="false"] {
-            display: block;
+            display: flex;
             animation: slideUp 0.3s ease-out;
         }
 
@@ -248,8 +263,8 @@
 
     <div id="rgpd-dialog" role="dialog" aria-labelledby="rgpd-title" aria-describedby="rgpd-desc" aria-hidden="true" aria-modal="true" tabindex="-1">
         <span id="rgpd-title" class="rgpd-header">Paramètres de confidentialité</span>
-        <p id="rgpd-desc">Ce jeu utilise le stockage local de votre navigateur (`localStorage`) **exclusivement** pour sauvegarder votre progression en local (inventaire, niveau, quêtes). Aucune donnée personnelle (nom, email, IP) n'est collectée, analysée, ni partagée avec des tiers. Autorisez-vous la sauvegarde de votre progression ?</p>
-        <p style="font-size: 11px; margin-top: 5px; color: #aaa;">Vous pouvez révoquer ce consentement à tout moment via les boutons en bas de page.</p>
+        <p id="rgpd-desc">Ce jeu utilise le stockage local de votre navigateur (<code>localStorage</code>) <strong>exclusivement</strong> pour sauvegarder votre progression en local (inventaire, niveau, quêtes). Aucune donnée personnelle (nom, email, IP) n'est collectée, analysée, ni partagée avec des tiers. Autorisez-vous la sauvegarde de votre progression ?</p>
+        <p style="font-size: 12px; color: #b0bec5;">Vous pouvez révoquer ce consentement à tout moment via les boutons en bas de page.</p>
         <div class="rgpd-actions">
             <button id="btn-decline-save" class="danger" aria-label="Refuser la sauvegarde locale">Refuser</button>
             <button id="btn-accept-save" aria-label="Accepter la sauvegarde locale">Accepter</button>

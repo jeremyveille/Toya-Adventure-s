@@ -100,8 +100,8 @@ class HUDScene extends Phaser.Scene {
 
         // 3b. ObjectiveTracker discret en haut à droite (profondeur 10)
         this.objectiveBox = this.add.graphics().setDepth(10);
-        this.objectiveHeaderText = this.add.text(544, 16, "", { fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 236 } }).setDepth(10);
-        this.objectiveBodyText = this.add.text(544, 34, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', stroke: '#000', strokeThickness: 2, wordWrap: { width: 236 }, lineSpacing: 4 }).setDepth(10);
+        this.objectiveHeaderText = this.add.text(544, 16, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 238 }, lineSpacing: 3 }).setDepth(10);
+        this.objectiveBodyText = this.add.text(544, 38, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', stroke: '#000', strokeThickness: 2, wordWrap: { width: 238 }, lineSpacing: 4 }).setDepth(10);
         this.objectiveText = this.objectiveBodyText;
         this.objectiveGroup = this.add.group([this.objectiveBox, this.objectiveHeaderText, this.objectiveBodyText]);
         this.objectiveGroup.setVisible(false);
@@ -109,7 +109,7 @@ class HUDScene extends Phaser.Scene {
         // 3c. Prompt contextuel bas & Bannière découverte (profondeur 15)
         this.contextPromptText = this.add.text(400, 566, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#0c151cd8', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
         this.contextPromptText.setVisible(false);
-        this.discoveryBannerText = this.add.text(400, 44, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 8 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
+        this.discoveryBannerText = this.add.text(400, 114, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 7 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
         this.discoveryBannerText.setVisible(false);
 
         this._currentZoneLabel = "Zone Paisible";
@@ -418,7 +418,8 @@ class HUDScene extends Phaser.Scene {
 
         this.objectiveGroup.setVisible(true);
         const stepSuffix = obj.totalSteps > 1 ? ` (${(obj.stepIndex || 0) + 1}/${obj.totalSteps})` : '';
-        this.objectiveHeaderText.setText(`◈ ${obj.title || 'Objectif'}${stepSuffix}`);
+        const headerStr = `◈ ${obj.title || 'Objectif'}${stepSuffix}`;
+        this.objectiveHeaderText.setText(headerStr);
 
         const lines = [obj.objectiveText || ''];
         if (Array.isArray(obj.counters)) {
@@ -430,10 +431,24 @@ class HUDScene extends Phaser.Scene {
         const bodyText = lines.filter(Boolean).join('\n');
         this.objectiveBodyText.setText(bodyText);
 
-        const lineCount = Math.max(2, lines.length + 1);
-        const boxH = Math.min(116, Math.max(54, 24 + lineCount * 13));
+        // Calcul dynamique des hauteurs pour éviter tout chevauchement si le titre passe sur 2 lignes
+        const estHeaderLines = Math.max(1, Math.ceil(headerStr.length / 26));
+        const headerH = (typeof this.objectiveHeaderText.height === 'number' && this.objectiveHeaderText.height > 0)
+            ? this.objectiveHeaderText.height
+            : estHeaderLines * 11;
+        const bodyY = Math.round(16 + headerH + 6);
+        if (typeof this.objectiveBodyText.setY === 'function') {
+            this.objectiveBodyText.setY(bodyY);
+        } else {
+            this.objectiveBodyText.y = bodyY;
+        }
+        const estBodyLines = lines.reduce((sum, l) => sum + Math.max(1, Math.ceil(String(l).length / 28)), 0);
+        const bodyH = (typeof this.objectiveBodyText.height === 'number' && this.objectiveBodyText.height > 0)
+            ? this.objectiveBodyText.height
+            : estBodyLines * 12;
+        const boxH = Math.min(132, Math.max(58, (bodyY - 10) + bodyH + 10));
         this.objectiveBox.clear();
-        this.objectiveBox.fillStyle(0x0c151c, 0.84);
+        this.objectiveBox.fillStyle(0x0c151c, 0.86);
         this.objectiveBox.lineStyle(2, 0xc9a24b);
         this.objectiveBox.fillRoundedRect(532, 10, 258, boxH, 6);
         this.objectiveBox.strokeRoundedRect(532, 10, 258, boxH, 6);
@@ -1003,13 +1018,18 @@ class HUDScene extends Phaser.Scene {
         const layout = mapData.layoutText;
         const rows = layout.length;
         const cols = layout[0].length;
-        const cellSize = Math.min(12, Math.floor(420 / cols));
-        const ox = 80;
-        const oy = 125;
-        this._mapRenderRect = { ox, oy, cellSize, cols, rows, mapName };
+        const cellSize = Math.max(8, Math.min(13, Math.floor(390 / cols), Math.floor(235 / rows)));
+        const mapW = cols * cellSize;
+        const mapH = rows * cellSize;
+        const ox = 76;
+        const oy = 118;
+        this._mapRenderRect = { ox, oy, cellSize, cols, rows, mapName, mapW, mapH };
 
         this.mapOverlayGraphics.clear();
         this.mapOverlayGraphics.setVisible(true);
+        // Cadre doré propre autour de la minicarte (zéro débordement sur la légende)
+        this.mapOverlayGraphics.lineStyle(2, 0xc9a24b, 0.9);
+        this.mapOverlayGraphics.strokeRect(ox - 2, oy - 2, mapW + 4, mapH + 4);
 
         const isWildMapTile = (x, y) => {
             if (Array.isArray(mapData.zones) && mapData.zones.length > 0) {
@@ -1281,6 +1301,12 @@ class HUDScene extends Phaser.Scene {
         const im = this._getInputManager();
         const displayTitle = type === 'WORKBENCH' ? 'ATELIER DE CRAFT' : type;
         this.menuTitle.setText(displayTitle);
+        if (this.menuContent && typeof this.menuContent.setFontSize === 'function') {
+            this.menuContent.setFontSize((type === 'CRAFTING' || type === 'WORKBENCH') ? '10px' : '12px');
+        }
+        if (this.menuContent && typeof this.menuContent.setLineSpacing === 'function') {
+            this.menuContent.setLineSpacing((type === 'CRAFTING' || type === 'WORKBENCH') ? 6 : 5);
+        }
 
         let content = "";
         if (type === "INVENTAIRE") {
@@ -1302,15 +1328,30 @@ class HUDScene extends Phaser.Scene {
             content += `\n${sel1}[2] Utiliser Baie sauvage (+15 HP)`;
             content += "\n\nStatistiques :\nHP: " + gs.player.hp + "/" + gs.player.maxHp + "\nNiveau: " + gs.player.level;
         } else if (type === "QUETES") {
+            const worldScene = this.scene.get('WorldScene');
+            const activeMap = (worldScene && worldScene.targetMapName) || 'Village';
             if (gs.quests.length === 0) content += "(Aucune quête)";
-            gs.quests.forEach(q => {
-                let statusIcon = q.status === "completed" ? "[✓]" : "[ ]";
+            const sortedQuests = [...gs.quests].sort((a, b) => {
+                const score = (q) => {
+                    const isClearingQuest = q.id === 'first_steps' || q.id === 'leave_clearing';
+                    const matchesMap = (activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearingQuest : !isClearingQuest;
+                    const activeBoost = q.status === 'active' ? 10 : 0;
+                    return (matchesMap ? 100 : 0) + activeBoost;
+                };
+                return score(b) - score(a);
+            });
+            sortedQuests.forEach(q => {
+                const statusIcon = q.status === "completed" ? "[✓]" : "[ ]";
+                const isVillageOnly = q.id === 'q1' && (activeMap === 'Clairiere' || activeMap === 'ClearingCabin');
+                const regionTag = isVillageOnly ? " (Village)" : "";
+                let stepTag = "";
                 let desc = q.desc || '';
                 if (q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0) {
                     const st = q.steps[q.stepIndex || 0];
+                    stepTag = ` (${(q.stepIndex || 0) + 1}/${q.steps.length})`;
                     if (st && st.objectiveText) desc = st.objectiveText;
                 }
-                content += statusIcon + " " + q.title + "\n  " + desc + "\n\n";
+                content += `${statusIcon} ${q.title}${stepTag}${regionTag}\n    ${desc}\n\n`;
             });
         } else if (type === "CRAFTING" || type === "WORKBENCH") {
             const recipes = this._getAvailableRecipes();
@@ -1319,8 +1360,8 @@ class HUDScene extends Phaser.Scene {
 
             const isWorkbench = (type === "WORKBENCH");
             content += (isWorkbench
-                ? "Atelier : choisissez une recette (Souris/Clavier/Manette) :\n\n"
-                : "Appuyez sur le numéro ou cliquez pour fabriquer:\n\n");
+                ? "Atelier : choisissez une recette (Souris/Clavier/Manette)\n\n"
+                : "Choisissez une recette (touches 1-4 ou clic) :\n\n");
 
             const getOwned = (id) => {
                 const f = gs.inventory.find(i => i.id === id);
@@ -1329,7 +1370,8 @@ class HUDScene extends Phaser.Scene {
             const resNames = { wood: 'Bois', stone: 'Pierre', herb: 'Herbe', fiber: 'Fibre', berry: 'Baie' };
 
             recipes.forEach((recipe, idx) => {
-                const rowY = 160 + idx * 32;
+                // Chaque recette occupe 3 lignes en 10px (lineSpacing 6) => ~48px par ligne
+                const rowY = 148 + idx * 48;
                 const sel = this.menuSelectionIndex === idx ? "> " : "  ";
                 const canCraft = this._canCraftRecipe(recipe);
                 const statusTag = canCraft ? "[PRÊT ✓]" : "[MANQUE ✗]";
@@ -1339,17 +1381,17 @@ class HUDScene extends Phaser.Scene {
                     : (recipe.result && recipe.result.harvestBonus ? ' (+1 Récolte)' : '');
 
                 if (!isWorkbench && (recipe.id === 'bridge' || recipe.id === 'potion')) {
-                    this.createItemIcon(75, rowY, recipe.id);
+                    this.createItemIcon(74, rowY, recipe.id);
                 } else {
-                    this.createExtendedIcon(75, rowY, recipe.id);
+                    this.createExtendedIcon(74, rowY, recipe.id);
                 }
-                const line = `     ${sel}[${idx + 1}] ${recipe.name}${statHint} (${costStr}) ${statusTag}`;
-                content += `${line}\n\n`;
+                content += `    ${sel}[${idx + 1}] ${recipe.name}${statHint}\n`;
+                content += `        Coût : ${costStr}  ${statusTag}\n\n`;
 
-                this._addMenuButton(560, rowY + 6, canCraft ? '[Fabriquer]' : '[Manque]', () => {
+                this._addMenuButton(606, rowY + 8, canCraft ? '[Fabriquer]' : '[Manque]', () => {
                     this.menuSelectionIndex = idx;
                     this._tryCraft(recipe.id);
-                }, { color: canCraft ? '#8ae645' : '#888888', fontSize: '9px' });
+                }, { color: canCraft ? '#8ae645' : '#90a4ae', fontSize: '9px' });
             });
 
             const woodQty = getOwned('wood');
@@ -1357,26 +1399,38 @@ class HUDScene extends Phaser.Scene {
             const herbQty = getOwned('herb');
             const fiberQty = getOwned('fiber');
 
-            const resY = 165 + recipes.length * 32 + 6;
-            content += "Ressources disponibles:\n";
-            if (!isWorkbench) {
-                this.createItemIcon(75, resY, 'wood');
-                this.createItemIcon(215, resY, 'stone');
-            } else {
-                this.createExtendedIcon(75, resY, 'wood');
-                this.createExtendedIcon(215, resY, 'stone');
-            }
-            this.createExtendedIcon(360, resY, 'herb');
-            this.createExtendedIcon(505, resY, 'fiber');
-            content += `       ${woodQty} Bois      ${stoneQty} Pierre      ${herbQty} Herbe      ${fiberQty} Fibre\n`;
+            const resY = 148 + recipes.length * 48 + 30;
+            content += "Ressources disponibles :\n";
+            const resItems = [
+                { id: 'wood', label: `${woodQty} Bois`, x: 74 },
+                { id: 'stone', label: `${stoneQty} Pierre`, x: 230 },
+                { id: 'herb', label: `${herbQty} Herbe`, x: 396 },
+                { id: 'fiber', label: `${fiberQty} Fibre`, x: 556 }
+            ];
+            resItems.forEach((res) => {
+                if (!isWorkbench && (res.id === 'wood' || res.id === 'stone')) {
+                    this.createItemIcon(res.x, resY, res.id);
+                } else {
+                    this.createExtendedIcon(res.x, resY, res.id);
+                }
+                const lbl = this.add.text(res.x + 36, resY + 8, res.label, {
+                    fontSize: '10px',
+                    fontFamily: '"Press Start 2P", monospace',
+                    color: '#f0ead6'
+                }).setDepth(31);
+                if (this.menuGroup && typeof this.menuGroup.add === 'function') {
+                    this.menuGroup.add(lbl);
+                }
+                this.menuInteractiveWidgets.push(lbl);
+            });
 
             if (this._craftFeedback) {
-                content += `\n>> ${this._craftFeedback}`;
+                content += `\n\n\n>> ${this._craftFeedback}`;
             }
             if (this._lastCraftedEquipCandidate) {
                 const candidate = this._lastCraftedEquipCandidate;
                 const equipLabel = im ? im.getPrompt('INTERACT', `Équiper ${candidate.name}`) : `[E] Équiper ${candidate.name}`;
-                this._addMenuButton(440, 405, equipLabel, () => this._equipItem(candidate), {
+                this._addMenuButton(440, 412, equipLabel, () => this._equipItem(candidate), {
                     color: '#4fc3f7',
                     fontSize: '10px'
                 });
@@ -1428,12 +1482,50 @@ class HUDScene extends Phaser.Scene {
             const discovered = discovery ? discovery.getDiscoveredLandmarks(mapName) : [];
             const zoneLabel = (discovery && discovery.currentZone && discovery.currentZone.dangerLabel) || "Zone Paisible";
             this.renderDiscoveryMap();
-            content = `\n\n\n\n\n\n\n\n\n\n\n\n\nZone : ${zoneLabel}  |  Lieux découverts : ${discovered.length}\n`;
-            if (discovered.length > 0) {
-                content += discovered.map(l => `- ${l.name}`).join("  ");
-            } else {
-                content += "Explorez les environs pour révéler la carte. (Clic: repère)";
-            }
+
+            // Place les informations de carte proprement dans la colonne de droite + pied de page (hors brouillard de guerre)
+            const rect = this._mapRenderRect || { ox: 76, oy: 118, mapW: 340, mapH: 230 };
+            const infoX = Math.max(486, rect.ox + rect.mapW + 20);
+            const mapLabel = (typeof MapsData !== 'undefined' && MapsData[mapName] && MapsData[mapName].displayName) || mapName;
+            const sidebarLines = [
+                mapLabel,
+                '',
+                `Zone : ${zoneLabel}`,
+                `Découverts : ${discovered.length}`,
+                '',
+                'Légende :',
+                '● Blanc : Toya',
+                '● Or    : Lieu',
+                '■ Cyan  : Repère',
+                '',
+                '(Clic carte : repère)'
+            ];
+            const sidebarTxt = this.add.text(infoX, rect.oy, sidebarLines.join('\n'), {
+                fontSize: '9px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#f0ead6',
+                lineSpacing: 6,
+                wordWrap: { width: Math.max(150, 736 - infoX) }
+            }).setDepth(31);
+            if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(sidebarTxt);
+            this.menuInteractiveWidgets.push(sidebarTxt);
+
+            const footerY = Math.min(392, rect.oy + rect.mapH + 16);
+            const footerStr = discovered.length > 0
+                ? `Lieux : ${discovered.map(l => l.name).join(' · ')}`
+                : "Explorez les environs pour révéler la carte.";
+            const footerTxt = this.add.text(76, footerY, footerStr, {
+                fontSize: '9px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#ffd54f',
+                wordWrap: { width: 650 },
+                lineSpacing: 4
+            }).setDepth(31);
+            if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(footerTxt);
+            this.menuInteractiveWidgets.push(footerTxt);
+
+            // Conserve un texte de résumé propre pour la compatibilité tests sans chevaucher la minicarte
+            content = "";
         }
 
         this.menuContent.setText(content);
