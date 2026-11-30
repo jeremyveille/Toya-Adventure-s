@@ -8,9 +8,22 @@
 const RESOURCE_NODE_FALLBACKS = {
     wood: { id: 'wood', name: 'Bois', iconKey: 'item_wood', color: 0x6d4c41 },
     stone: { id: 'stone', name: 'Pierre', iconKey: 'item_stone', color: 0x8d99ae },
+    copper: { id: 'copper', name: 'Cuivre', iconKey: 'item_copper', color: 0xc96228 },
+    iron: { id: 'iron', name: 'Fer', iconKey: 'item_iron', color: 0x808c96 },
+    crystal: { id: 'crystal', name: 'Cristal', iconKey: 'item_crystal', color: 0x58c2e0 },
     fiber: { id: 'fiber', name: 'Fibre sauvage', iconKey: 'item_fiber', color: 0x7cb342 },
     berry: { id: 'berry', name: 'Baie sauvage', iconKey: 'item_berry', color: 0xd81b60 },
-    herb: { id: 'herb', name: 'Herbe Médicinale', iconKey: 'item_herb', color: 0x9ccc65 }
+    herb: { id: 'herb', name: 'Herbe Médicinale', iconKey: 'item_herb', color: 0x9ccc65 },
+    mushroom: { id: 'mushroom', name: 'Champignon', iconKey: 'item_mushroom', color: 0xde9733 },
+    rare_ore: { id: 'rare_ore', name: 'Minerai Rare', iconKey: 'item_rare_ore', color: 0xf2cc5c },
+    magic_essence: { id: 'magic_essence', name: 'Essence Magique', iconKey: 'item_magic_essence', color: 0xa972db }
+};
+
+const RESOURCE_VISUAL_STATE_FRAME = {
+    available: 0,
+    harvesting: 1,
+    depleted: 2,
+    respawning: 3
 };
 
 class ResourceNode extends Phaser.Physics.Arcade.Sprite {
@@ -147,15 +160,17 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         const raw = String(rawType || '').toLowerCase();
         let candidates;
         if (raw === 'stump') {
-            candidates = ['prop_stump', 'tex_stump', 'prop_bush', 'tex_bush'];
+            candidates = ['prop_stump', 'tex_stump', 'res_wood_states', 'prop_bush', 'tex_bush'];
         } else if (normalizedType === 'stone') {
-            candidates = ['prop_rock', 'tex_ruin_small', 'prop_rock_small'];
+            candidates = ['prop_rock', 'res_stone_states', 'tex_ruin_small', 'prop_rock_small'];
+        } else if (['copper', 'iron', 'crystal', 'mushroom', 'rare_ore', 'magic_essence'].includes(normalizedType)) {
+            candidates = [`res_${normalizedType}_states`, `res_${normalizedType}`, 'prop_rock', 'prop_herb_patch'];
         } else if (normalizedType === 'herb') {
-            candidates = ['prop_herb_patch', 'tex_herb', 'prop_bush', 'tex_bush'];
+            candidates = ['prop_herb_patch', 'res_herb_states', 'tex_herb', 'prop_bush', 'tex_bush'];
         } else if (normalizedType === 'fiber') {
-            candidates = ['prop_herb_patch', 'tex_herb', 'prop_bush', 'tex_bush', 'item_fiber'];
+            candidates = ['res_fiber_states', 'prop_herb_patch', 'tex_herb', 'prop_bush', 'tex_bush', 'item_fiber'];
         } else if (normalizedType === 'berry') {
-            candidates = ['prop_bush', 'tex_bush', 'item_berry'];
+            candidates = ['prop_bush_berry', 'prop_bush', 'tex_bush', 'item_berry'];
         } else {
             candidates = ['prop_bush', 'tex_bush', 'prop_stump', 'tex_stump'];
         }
@@ -208,11 +223,28 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
      * @param {Phaser.Scene} scene
      * @returns {boolean}
      */
+    setVisualState(stateName) {
+        this.visualState = stateName;
+        const frame = RESOURCE_VISUAL_STATE_FRAME[stateName];
+        if (frame === undefined) return;
+        const texKey = this.texture && this.texture.key;
+        if (texKey && texKey.endsWith('_states') && typeof this.setFrame === 'function') {
+            this.setFrame(frame);
+        }
+    }
+
     harvest(player, scene = this.scene) {
         const activeScene = scene || this.scene;
         if (!this.canHarvest(player)) return false;
 
         this._orientPlayerToward(player);
+        this.setVisualState('harvesting');
+        if (player && typeof player.playActionAnimation === 'function') {
+            const animName = ['stone', 'copper', 'iron', 'crystal', 'rare_ore'].includes(this.type)
+                ? 'harvest_mine'
+                : (this.type === 'wood' ? 'harvest_wood' : 'harvest_herb');
+            player.playActionAnimation(animName, 260);
+        }
 
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
@@ -277,6 +309,7 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         if (this.quantity <= 0) {
             this.isDepleted = true;
             this.isDestroyed = true;
+            this.setVisualState('depleted');
             if (typeof this.setVisible === 'function') this.setVisible(false);
             if (this.shadow && typeof this.shadow.setVisible === 'function') this.shadow.setVisible(false);
             if (this.body && typeof this.body.setEnable === 'function') this.body.setEnable(false);
@@ -286,6 +319,8 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
             } else {
                 if (typeof this.setActive === 'function') this.setActive(false);
             }
+        } else {
+            this.setVisualState('available');
         }
 
         return true;
@@ -358,6 +393,7 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         this.isDepleted = false;
         this.isDestroyed = false;
         this._respawnTimer = null;
+        this.setVisualState('available');
         if (typeof this.setActive === 'function') this.setActive(true);
         if (typeof this.setVisible === 'function') this.setVisible(true);
         if (typeof this.setAlpha === 'function') this.setAlpha(1);

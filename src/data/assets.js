@@ -18,6 +18,24 @@ const ASSET_KEYS = {
     ITEM_FIBER: 'item_fiber',
     ITEM_BERRY: 'item_berry',
     ITEM_REINFORCED_STAFF: 'item_reinforced_staff',
+    ITEM_COPPER: 'item_copper',
+    ITEM_IRON: 'item_iron',
+    ITEM_CRYSTAL: 'item_crystal',
+    ITEM_MUSHROOM: 'item_mushroom',
+    ITEM_RARE_ORE: 'item_rare_ore',
+    ITEM_MAGIC_ESSENCE: 'item_magic_essence',
+
+    // Harvestable World Resource Nodes (4 visual states: available, harvesting, depleted, respawning)
+    RES_WOOD_STATES: 'res_wood_states',
+    RES_STONE_STATES: 'res_stone_states',
+    RES_COPPER_STATES: 'res_copper_states',
+    RES_IRON_STATES: 'res_iron_states',
+    RES_CRYSTAL_STATES: 'res_crystal_states',
+    RES_FIBER_STATES: 'res_fiber_states',
+    RES_HERB_STATES: 'res_herb_states',
+    RES_MUSHROOM_STATES: 'res_mushroom_states',
+    RES_RARE_ORE_STATES: 'res_rare_ore_states',
+    RES_MAGIC_ESSENCE_STATES: 'res_magic_essence_states',
 
     // Modular Equipment Icons & Toya Overlay Layers (SpriteKiln SK_LayerExtract)
     EQUIP_ICON_SWORD_IRON: 'equip_icon_sword_iron',
@@ -171,6 +189,19 @@ const ASSET_KEYS = {
     UI_PANEL: 'ui_panel',
     UI_FRAME: 'ui_frame',
     UI_BADGE_BANNER: 'ui_badge_banner',
+    UI_SLOT: 'ui_slot',
+    UI_EQUIP_FRAME: 'ui_equip_frame',
+    UI_BAR_HP: 'ui_bar_hp',
+    UI_BAR_MP: 'ui_bar_mp',
+    UI_QUEST_JOURNAL: 'ui_quest_journal',
+    UI_WORLDMAP_FRAME: 'ui_worldmap_frame',
+    UI_MINIMAP_FRAME: 'ui_minimap_frame',
+    UI_SKILL_SLASH: 'skill_slash',
+    UI_SKILL_BOW: 'skill_bow',
+    UI_SKILL_DODGE: 'skill_dodge',
+    UI_SKILL_SHIELD: 'skill_shield',
+    UI_SKILL_GATHER: 'skill_gather',
+    UI_SKILL_HEAL: 'skill_heal',
     VFX_LEAF: 'vfx_leaf',
     VFX_BUTTERFLY: 'vfx_butterfly',
     VFX_BIRD: 'vfx_bird'
@@ -324,6 +355,58 @@ const ASSET_MANIFEST = {
         name: 'Bâton renforcé',
         desc: 'Bâton de chêne cerclé de pierre et de fer (+10 dégâts).'
     },
+    ...[
+        ['COPPER', 'copper', 'Minerai de Cuivre', 'Cuivre brut extrait des filons rocheux.'],
+        ['IRON', 'iron', 'Minerai de Fer', 'Fer solide utilisé pour la forge d\'armes et d\'armures.'],
+        ['CRYSTAL', 'crystal', 'Cristal Arcanique', 'Éclat cristallin vibrant d\'énergie pure.'],
+        ['MUSHROOM', 'mushroom', 'Champignon des Bois', 'Champignon forestier utilisé en cuisine et alchimie.'],
+        ['RARE_ORE', 'rare_ore', 'Minerai Rare', 'Veine précieuse de mythril pour équipements maîtres.'],
+        ['MAGIC_ESSENCE', 'magic_essence', 'Essence Magique', 'Essence lumineuse récoltée près des stèles anciennes.']
+    ].reduce((acc, [suffix, fileId, label, desc]) => {
+        const key = ASSET_KEYS[`ITEM_${suffix}`];
+        acc[key] = {
+            key,
+            path: `assets/items/${fileId}.png`,
+            category: 'item',
+            type: 'image',
+            width: 32,
+            height: 32,
+            anchor: { x: 0.5, y: 0.5 },
+            scale: 1.0,
+            name: label,
+            desc
+        };
+        return acc;
+    }, {}),
+    ...[
+        ['WOOD', 'wood', 'Gisement de Bois'],
+        ['STONE', 'stone', 'Gisement de Pierre'],
+        ['COPPER', 'copper', 'Filon de Cuivre'],
+        ['IRON', 'iron', 'Filon de Fer'],
+        ['CRYSTAL', 'crystal', 'Amas de Cristaux'],
+        ['FIBER', 'fiber', 'Touffe de Fibres'],
+        ['HERB', 'herb', 'Plant d\'Herbes Médicinales'],
+        ['MUSHROOM', 'mushroom', 'Cercle de Champignons'],
+        ['RARE_ORE', 'rare_ore', 'Filon de Minerai Rare'],
+        ['MAGIC_ESSENCE', 'magic_essence', 'Source d\'Essence Magique']
+    ].reduce((acc, [suffix, fileId, label]) => {
+        const key = ASSET_KEYS[`RES_${suffix}_STATES`];
+        acc[key] = {
+            key,
+            path: `assets/props/resources/res_${fileId}_states.png`,
+            category: 'resource',
+            type: 'spritesheet',
+            frameWidth: 64,
+            frameHeight: 64,
+            states: ['available', 'harvesting', 'depleted', 'respawning'],
+            anchor: { x: 0.5, y: 0.85 },
+            scale: 1.0,
+            harvestable: true,
+            yields: fileId,
+            name: label
+        };
+        return acc;
+    }, {}),
 
     // ==========================================
     // 1A. MODULAR EQUIPMENT ICONS & OVERLAY LAYERS (SpriteKiln SK_LayerExtract)
@@ -1507,6 +1590,97 @@ const ASSET_MANIFEST = {
         anchor: { x: 0, y: 0 },
         scale: 1.0
     },
+    [ASSET_KEYS.UI_SLOT]: {
+        key: ASSET_KEYS.UI_SLOT,
+        path: 'assets/ui/ui_slot.png',
+        category: 'ui',
+        type: 'image',
+        width: 48,
+        height: 48,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_EQUIP_FRAME]: {
+        key: ASSET_KEYS.UI_EQUIP_FRAME,
+        path: 'assets/ui/ui_equip_frame.png',
+        category: 'ui',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_BAR_HP]: {
+        key: ASSET_KEYS.UI_BAR_HP,
+        path: 'assets/ui/ui_bar_hp.png',
+        category: 'ui',
+        type: 'image',
+        width: 160,
+        height: 24,
+        anchor: { x: 0, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_BAR_MP]: {
+        key: ASSET_KEYS.UI_BAR_MP,
+        path: 'assets/ui/ui_bar_mp.png',
+        category: 'ui',
+        type: 'image',
+        width: 160,
+        height: 24,
+        anchor: { x: 0, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_QUEST_JOURNAL]: {
+        key: ASSET_KEYS.UI_QUEST_JOURNAL,
+        path: 'assets/ui/ui_quest_journal.png',
+        category: 'ui',
+        type: 'image',
+        width: 256,
+        height: 192,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_WORLDMAP_FRAME]: {
+        key: ASSET_KEYS.UI_WORLDMAP_FRAME,
+        path: 'assets/ui/ui_worldmap_frame.png',
+        category: 'ui',
+        type: 'image',
+        width: 256,
+        height: 192,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_MINIMAP_FRAME]: {
+        key: ASSET_KEYS.UI_MINIMAP_FRAME,
+        path: 'assets/ui/ui_minimap_frame.png',
+        category: 'ui',
+        type: 'image',
+        width: 128,
+        height: 128,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
+    ...[
+        ['SLASH', 'skill_slash'],
+        ['BOW', 'skill_bow'],
+        ['DODGE', 'skill_dodge'],
+        ['SHIELD', 'skill_shield'],
+        ['GATHER', 'skill_gather'],
+        ['HEAL', 'skill_heal']
+    ].reduce((acc, [suffix, fileId]) => {
+        const key = ASSET_KEYS[`UI_SKILL_${suffix}`];
+        acc[key] = {
+            key,
+            path: `assets/ui/${fileId}.png`,
+            category: 'ui',
+            type: 'image',
+            width: 32,
+            height: 32,
+            anchor: { x: 0.5, y: 0.5 },
+            scale: 1.0
+        };
+        return acc;
+    }, {}),
     [ASSET_KEYS.VFX_LEAF]: {
         key: ASSET_KEYS.VFX_LEAF,
         path: 'assets/props/leaf.png',
