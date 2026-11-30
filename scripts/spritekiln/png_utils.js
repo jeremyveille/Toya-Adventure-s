@@ -390,17 +390,39 @@ function buildDualGridOverlayStrip(tileImg, options = {}) {
     const ts = tileImg.width;
     const rimDarkHex = options.rimDarkHex !== undefined ? options.rimDarkHex : 0x3d3036;
     const rimLightHex = options.rimLightHex !== undefined ? options.rimLightHex : 0xdec28c;
-    const edgeNoise = options.edgeNoise !== undefined ? options.edgeNoise : 0.22;
+    const edgeNoise = options.edgeNoise !== undefined ? options.edgeNoise : 0.18;
+    const noiseCells = options.noiseCells || 4;
     const seed = options.seed || 7;
     const pixelStep = options.pixelStep || 2; // crisp 2px pixel-art clusters on 64x64
 
     const dr = (rimDarkHex >> 16) & 255, dg = (rimDarkHex >> 8) & 255, db = rimDarkHex & 255;
     const lr = (rimLightHex >> 16) & 255, lg = (rimLightHex >> 8) & 255, lb = rimLightHex & 255;
 
-    function hash(x, y) {
-        let n = (x * 374761393 + y * 668265263 + seed * 1442695041) ^ 0x5bf03635;
+    function hashCell(cx, cy) {
+        let n = (cx * 374761393 + cy * 668265263 + seed * 1442695041) ^ 0x5bf03635;
         n = Math.imul(n ^ (n >>> 13), 1274126177);
         return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+    }
+
+    // Smooth periodic bilinear value noise (identical to SpriteKiln SK_Tileset._periodic_noise)
+    function periodicNoise(u, v) {
+        const fx = u * noiseCells;
+        const fy = v * noiseCells;
+        const x0 = Math.floor(fx) % noiseCells;
+        const y0 = Math.floor(fy) % noiseCells;
+        const x1 = (x0 + 1) % noiseCells;
+        const y1 = (y0 + 1) % noiseCells;
+        const tx = fx - Math.floor(fx);
+        const ty = fy - Math.floor(fy);
+        const sx = tx * tx * (3 - 2 * tx);
+        const sy = ty * ty * (3 - 2 * ty);
+        const v00 = hashCell(x0, y0);
+        const v10 = hashCell(x1, y0);
+        const v01 = hashCell(x0, y1);
+        const v11 = hashCell(x1, y1);
+        const top = v00 * (1 - sx) + v10 * sx;
+        const bot = v01 * (1 - sx) + v11 * sx;
+        return top * (1 - sy) + bot * sy;
     }
 
     const frames = [];
@@ -426,8 +448,7 @@ function buildDualGridOverlayStrip(tileImg, options = {}) {
                 const top = tl * (1 - u) + tr * u;
                 const bot = bl * (1 - u) + br * u;
                 const val = top * (1 - v) + bot * v;
-                // Periodic coarse noise so shared borders align identically across neighboring tiles!
-                const n = (hash(gx % gridW, gy % gridH) - 0.5) * edgeNoise;
+                const n = (periodicNoise(u, v) - 0.5) * edgeNoise;
                 const threshold = (mask === 15) ? -1 : 0.48;
                 if (val + n >= threshold) {
                     inside[gy * gridW + gx] = 1;
@@ -452,9 +473,9 @@ function buildDualGridOverlayStrip(tileImg, options = {}) {
                         const i = (y * ts + x) * 4;
                         let r = tileImg.data[i], g = tileImg.data[i + 1], b = tileImg.data[i + 2];
                         if (isTopLeftRim) {
-                            r = Math.round(r * 0.65 + dr * 0.35);
-                            g = Math.round(g * 0.65 + dg * 0.35);
-                            b = Math.round(b * 0.65 + db * 0.35);
+                            r = Math.round(r * 0.55 + dr * 0.45);
+                            g = Math.round(g * 0.55 + dg * 0.45);
+                            b = Math.round(b * 0.55 + db * 0.45);
                         } else if (isBotRightRim) {
                             r = Math.round(r * 0.72 + lr * 0.28);
                             g = Math.round(g * 0.72 + lg * 0.28);
