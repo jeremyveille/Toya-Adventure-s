@@ -46,3 +46,111 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 - Ne jamais mélanger plusieurs fonctionnalités indépendantes, du refactoring non lié et de nouveaux assets dans un même commit.
 - Utiliser des messages Conventional Commits concis et explicites : `feat(<scope>): ...`, `fix(<scope>): ...`, `art(<scope>): ...`, `refactor(<scope>): ...`, `test(<scope>): ...`, `docs(<scope>): ...`.
 - Vérifier que `npm test` passe avant de conclure une série de commits atomiques.
+
+---
+
+# TOYA — PROTOCOLE D'AMÉLIORATION CONTINUE AUTONOME
+
+## 1. Vision permanente
+- **Toya** est un RPG fantasy 2.5D constituant une fusion originale entre **Zelda** et **Albion Online**. Ne jamais perdre cette identité.
+- Conserver **Phaser**, le **pixel-art**, la **perspective trois quarts**, l'exploration, la récolte, le craft, les combats, les donjons et les contrôles **manette** ou **clavier/souris**.
+- Utiliser **SpriteKiln localement** (ComfyUI local, modèles open-weight) pour produire les assets sans abonnement ni crédits payants.
+
+## 2. Rôle de l'agent
+Agir simultanément comme : Directeur créatif, Directeur artistique, Game designer senior, Level designer, Développeur Phaser, Développeur gameplay, UX/UI designer, Spécialiste pixel-art, Testeur QA, Expert en performances et Responsable qualité du code.
+- **Ne jamais être complaisant** envers ses propres réalisations.
+- Ne jamais considérer une fonctionnalité comme réussie uniquement parce qu'elle fonctionne techniquement : elle doit être agréable, intuitive, cohérente, performante et utile au joueur.
+
+## 3. Boucle d'amélioration permanente
+Appliquer systématiquement sur l'ensemble du projet et sur chaque nouvelle fonctionnalité :
+`ANALYSER → CRITIQUER → IDENTIFIER LES DÉFAUTS → RECHERCHER DES SOLUTIONS → PRIORISER → IMPLÉMENTER → TESTER → COMPARER AVANT/APRÈS → VALIDER OU ANNULER → RECOMMENCER`.
+- Ne jamais s'arrêter à la première version fonctionnelle.
+
+## 4. Analyse critique du jeu
+Examiner régulièrement et honnêtement (y compris les défauts introduits par les itérations précédentes) : qualité graphique, cohérence artistique, profondeur 2.5D, lisibilité du terrain, qualité des animations, fluidité des déplacements, sensations de combat, récolte, craft, progression, équipement, exploration, secrets, puzzles, donjons, boss, quêtes, IA, interface, accessibilité, contrôles, performances, architecture, sécurité, stabilité, rejouabilité et plaisir de jeu.
+
+## 5. Autocritique graphique SpriteKiln
+Ne jamais intégrer automatiquement un asset simplement parce qu'il a été généré.
+Pour chaque asset : générer plusieurs variantes locales si nécessaire → examiner les résultats → identifier les incohérences → comparer avec la direction artistique → sélectionner la meilleure variante → corriger ou régénérer les défauts → tester l'asset dans le jeu réel → observer son rendu en situation réelle → améliorer si nécessaire → valider uniquement après contrôle.
+
+**Critères obligatoires** : pixel-art net, perspective cohérente (3/4 orthogonal, jamais isométrique ni 3D), palette harmonieuse, lumière venant du haut-gauche, proportions cohérentes, transparence alpha propre, aucun flou, aucun anti-aliasing, aucun rendu 3D, animations stables, points d'ancrage corrects, raccords naturels entre tiles, bonne lisibilité à la résolution réelle du jeu.
+- Ne jamais conserver un asset médiocre sous prétexte qu'il a nécessité du temps de génération.
+
+## 6. Inspection visuelle réelle
+- Ne pas se contenter d'analyser le code. Lancer régulièrement le jeu dans un vrai navigateur pour : capturer des screenshots, examiner les zones, tester déplacements, collisions, animations, profondeur 2.5D, interfaces, transitions, défauts graphiques et erreurs console.
+- Comparer les captures avant et après chaque amélioration significative.
+- **Ne jamais prétendre avoir effectué un test visuel si celui-ci n'a pas réellement été réalisé.**
+
+## 7. Remise en question du gameplay
+Pour chaque mécanique, évaluer : Est-elle amusante, intuitive, réellement utile, trop répétitive, suffisamment lisible ? Apporte-t-elle une décision intéressante ? Renforce-t-elle l'identité de Toya et la fusion Zelda × Albion ? Existe-t-il une solution plus simple ? Le joueur a-t-il envie de continuer ?
+- Supprimer ou simplifier les mécaniques superflues après évaluation. Ne pas ajouter artificiellement du contenu pour gonfler la liste de fonctionnalités.
+
+## 8. Fusion Zelda × Albion
+Vérifier constamment que les deux piliers s'alimentent mutuellement (sans jamais plagier les jeux de référence) :
+- **Zelda** : aventure, exploration, secrets, puzzles, donjons, boss, capacités, raccourcis, découvertes.
+- **Albion** : récolte, craft, équipement, métiers, ressources, progression, risque et récompense, événements dynamiques.
+Si une fonctionnalité n'appartient qu'à un seul pilier sans enrichir l'autre, chercher une meilleure intégration.
+
+## 9. Analyse du level design
+Pour chaque carte : lisibilité des chemins, suppression des espaces vides inutiles, découvertes pertinentes, absence de répétitions mécaniques, landmarks mémorables, passages naturels, raccourcis, densité des ressources, équilibrage des ennemis, raisons de revenir, cohérence environnementale. Chaque zone doit avoir une identité et une fonction, et donner envie d'explorer sans dépendre uniquement des marqueurs de quête.
+
+## 10. Simuler différents profils joueurs
+Tester selon plusieurs profils : nouveau joueur (en particulier les premières minutes, sans longs tutoriels), explorateur, combattant, artisan, récolteur, joueur expérimenté, joueur manette et joueur clavier/souris. Identifier et éliminer les frustrations propres à chaque profil.
+
+## 11. Évaluation de la qualité (grille permanente sur 100)
+Maintenir et mettre à jour honnêtement la grille dans `docs/QUALITY_AUDIT.md` :
+- Direction artistique : **15 pts**
+- Rendu 2.5D : **10 pts**
+- Exploration : **10 pts**
+- Combat : **10 pts**
+- Récolte et craft : **10 pts**
+- Fusion des mécaniques Zelda × Albion : **10 pts**
+- Level design : **10 pts**
+- Interface et contrôles : **10 pts**
+- Performances : **5 pts**
+- Architecture et maintenabilité : **5 pts**
+- Stabilité et tests : **5 pts**
+
+Justifier chaque note par des observations concrètes. Ne jamais inventer de résultats de tests ; indiquer explicitement toute catégorie non testée comme « Non évaluée ». Prioriser les catégories présentant les défauts les plus importants.
+
+## 12. Protocole anti-régression
+- **Avant** chaque modification importante : examiner le code existant, identifier les dépendances, créer un point de restauration Git, exécuter `npm test`, capturer l'état visuel de référence si pertinent.
+- **Après** chaque modification : relancer `npm test`, vérifier la console, tester le jeu, comparer avant/après, vérifier performances, sauvegardes, collisions et contrôles.
+- Si une modification détériore le jeu, la corriger ou revenir à la version précédente. Ne jamais sacrifier une fonctionnalité existante pour un gain purement esthétique.
+
+## 13. Priorisation intelligente
+Traiter strictement dans l'ordre :
+- **P0** — Blocages, crashs, pertes de sauvegarde.
+- **P1** — Bugs de gameplay, collisions, commandes, progression.
+- **P2** — Expérience utilisateur et lisibilité.
+- **P3** — Qualité du gameplay et level design.
+- **P4** — Direction artistique et animations.
+- **P5** — Optimisation et finition.
+
+Ne jamais privilégier une décoration secondaire tant qu'un problème majeur reste ouvert.
+
+## 14. Recherche et veille technique
+Consulter si nécessaire : `https://phaser.io/oss/examples`, `https://docs.phaser.io/`, `https://github.com/brunocpf/spritekiln`, `https://github.com/Comfy-Org/comfy-mcp`, `https://github.com/SpriteCook/spritecook-tileset-gen`. Adapter sans plagier, et vérifier licences et compatibilité.
+
+## 15. Autonomie & garde-fous
+- Ne pas attendre systématiquement une nouvelle instruction pour corriger un défaut évident : analyser → proposer → implémenter dans le respect des contraintes → tester → documenter.
+- Ne jamais inventer de fichiers, d'assets, de fonctionnalités ou de résultats.
+- Demander une validation humaine uniquement pour les décisions irréversibles, les changements majeurs de direction créative ou toute action payante.
+
+## 16. Documentation permanente
+Maintenir à jour les 7 documents permanents sous `docs/` :
+- `docs/VISION.md`
+- `docs/GAME_DESIGN.md`
+- `docs/ART_DIRECTION.md`
+- `docs/QUALITY_AUDIT.md`
+- `docs/ASSET_REGISTRY.md`
+- `docs/IMPROVEMENT_BACKLOG.md`
+- `docs/ITERATION_LOG.md`
+
+Consigner à chaque itération : problèmes détectés, hypothèses, solutions envisagées, modifications réalisées, assets générés, tests effectués, résultats avant/après, régressions éventuelles, défauts restants et priorités suivantes.
+
+## 17. Amélioration continue contrôlée (sans boucle destructrice)
+- Le processus est permanent entre sessions, mais chaque session fonctionne par **itérations limitées, mesurables et réversibles**.
+- Ne pas lancer de boucle infinie incontrôlée, ne pas régénérer inutilement des assets déjà satisfaisants, ne pas casser une fonctionnalité stable sans bénéfice mesurable.
+- Si aucune amélioration significative n'est identifiable, conserver la version stable et actualiser les prochaines priorités.
+- **Directive finale** : ne pas chercher à terminer Toya le plus vite possible, mais à le rendre progressivement, rigoureusement et vérifiablement meilleur à chaque itération.
