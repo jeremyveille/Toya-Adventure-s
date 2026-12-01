@@ -54,11 +54,19 @@ class BattleScene extends Phaser.Scene {
             this.enemySprite.setTint(0xff00ff);
         }
 
+        // Endormir le HUD d'exploration afin qu'il ne masque jamais l'interface de combat
+        if (this.scene && typeof this.scene.sleep === 'function') {
+            if (typeof this.scene.isActive !== 'function' || this.scene.isActive('HUDScene')) {
+                this.scene.sleep('HUDScene');
+            }
+        }
+
         // Stats du combat
-        let p = (window.gameState && window.gameState.player) ? window.gameState.player : { hp: 100, maxHp: 100, mp: 30, damage: 15 };
+        let p = (window.gameState && window.gameState.player) ? window.gameState.player : { hp: 100, maxHp: 100, mp: 30, maxMp: 50, damage: 15 };
         this.playerHp = p.hp;
-        this.playerMaxHp = p.maxHp;
+        this.playerMaxHp = p.maxHp || 100;
         this.playerMp = p.mp; // Points de magie
+        this.playerMaxMp = p.maxMp || 50;
         this.enemyHp = 200;
         this.enemyMaxHp = 200;
         this.isDefending = false;
@@ -84,10 +92,13 @@ class BattleScene extends Phaser.Scene {
     }
 
     updateUIBars() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const potionQty = (gs && typeof gs.getItemCount === 'function') ? gs.getItemCount('potion') : 0;
         this.events.emit('UpdateStats', {
             php: this.playerHp, pmax: this.playerMaxHp,
-            pmp: this.playerMp,
-            ehp: this.enemyHp, emax: this.enemyMaxHp
+            pmp: this.playerMp, pmaxMp: this.playerMaxMp || 50,
+            ehp: this.enemyHp, emax: this.enemyMaxHp,
+            potionQty
         });
     }
 
@@ -282,11 +293,13 @@ class BattleScene extends Phaser.Scene {
                 this.updateUIBars();
 
                 if(this.playerHp <= 0) {
-                    this.events.emit('Message', `Vous etes mort...`);
-                    this.time.delayedCall(2000, () => {
-                        if (typeof window !== 'undefined' && window.location && typeof window.location.reload === 'function') {
-                            window.location.reload();
-                        }
+                    this.playerHp = 0;
+                    this.updateUIBars();
+                    this.events.emit('Message', `Vous êtes vaincu... Retour au village !`);
+                    this.time.delayedCall(1800, () => {
+                        this.playerHp = Math.max(1, Math.round(this.playerMaxHp * 0.5));
+                        this.playerMp = Math.max(0, this.playerMaxMp || 50);
+                        this.endBattle({ victory: false, defeated: true });
                     });
                 } else {
                     // Redonne la main au joueur
@@ -296,28 +309,47 @@ class BattleScene extends Phaser.Scene {
         });
     }
 
-    endBattle() {
-        if (this.enemyHp <= 0 && window.gameState && typeof window.gameState.addItem === 'function') {
-            window.gameState.addItem({
-                id: 'boss_trophy',
-                name: 'Trophée Ancien',
-                qty: 1,
-                iconKey: 'item_trophy'
-            });
-        }
-
-        // Sauvegarder les HPs restants
-        if (window.gameState && window.gameState.player) {
-            window.gameState.player.hp = this.playerHp;
-            window.gameState.player.mp = this.playerMp;
-            if (typeof window.gameState.save === 'function') {
-                window.gameState.save();
+    endBattle(outcome = {}) {
+        const victory = this.enemyHp <= 0;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (victory && gs) {
+            if (typeof gs.addItem === 'function') {
+                gs.addItem({
+                    id: 'boss_trophy',
+                    name: 'Trophée Ancien',
+                    qty: 1,
+                    iconKey: 'item_trophy'
+                });
+            }
+            if (!gs.storyFlags) gs.storyFlags = {};
+            gs.storyFlags.boss_guardian_defeated = true;
+            if (gs.player) {
+                gs.player.xp = (gs.player.xp || 0) + 150;
+                gs.player.gold = (gs.player.gold || 0) + 80;
+                if (typeof gs.checkLevelUp === 'function') {
+                    while (gs.checkLevelUp()) {}
+                }
             }
         }
 
-        // Redonner le contrôle de la scène principale
+        // Sauvegarder les HPs restants (toujours >= 1 en cas de défaite)
+        if (gs && gs.player) {
+            gs.player.hp = Math.max(1, Math.min(this.playerMaxHp || gs.player.maxHp || 100, this.playerHp));
+            gs.player.mp = Math.max(0, Math.min(this.playerMaxMp || gs.player.maxMp || 50, this.playerMp));
+            if (typeof gs.save === 'function') {
+                gs.save();
+            }
+        }
+
+        // Redonner le contrôle de la scène principale et réveiller le HUD d'exploration
         this.scene.stop('UIScene');
         this.scene.wake('WorldScene');
+        const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;
+        if (ws && typeof ws.onBossBattleEnd === 'function') {
+            ws.onBossBattleEnd({ victory, defeated: Boolean(outcome && outcome.defeated) });
+        } else if (this.scene && typeof this.scene.wake === 'function') {
+            this.scene.wake('HUDScene');
+        }
         this.scene.stop();
     }
 }

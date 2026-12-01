@@ -368,22 +368,24 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.scene.physics.add.existing(bullet);
         bullet.body.setVelocity(vec.x, vec.y);
         bullet.setDepth(Math.floor(this.y) + 10);
+        bullet._projectileDamage = this.projectileDamage;
 
         this.scene.time.delayedCall(2000, () => {
             if (bullet && bullet.active) bullet.destroy();
         });
 
-        this.scene.physics.add.overlap(this.scene.player, bullet, (p, b) => {
+        const onBulletHitPlayer = (p, b) => {
             if (!b || !b.active || !p || p.active === false) return;
+            const dmgVal = typeof b._projectileDamage === 'number' ? b._projectileDamage : this.projectileDamage;
             const sourceX = (typeof b.x === 'number') ? b.x : this.x;
             const sourceY = (typeof b.y === 'number') ? b.y : this.y;
             b.destroy();
             if (typeof p.takeDamage === 'function') {
-                p.takeDamage(this.projectileDamage, sourceX, sourceY);
+                p.takeDamage(dmgVal, sourceX, sourceY);
             } else {
                 const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
                 if (gs && gs.player) {
-                    gs.player.hp = Math.max(0, gs.player.hp - this.projectileDamage);
+                    gs.player.hp = Math.max(0, gs.player.hp - dmgVal);
                 }
                 const shakeEnabled = (gs && gs.accessibility) ? (gs.accessibility.cameraShakeEnabled !== false) : true;
                 const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion);
@@ -400,7 +402,23 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                     });
                 }
             }
-        }, null, this.scene);
+        };
+
+        // Ajoute au groupe de projectiles pour collision avec les murs (initialisé dans WorldScene.create)
+        if (this.scene.enemyBullets && typeof this.scene.enemyBullets.add === 'function') {
+            this.scene.enemyBullets.add(bullet);
+            if (bullet.body && typeof bullet.body.setVelocity === 'function') {
+                bullet.body.setVelocity(vec.x, vec.y);
+            }
+        }
+        const playerOverlap = this.scene.physics.add.overlap(this.scene.player, bullet, onBulletHitPlayer, null, this.scene);
+        if (bullet && typeof bullet.once === 'function') {
+            bullet.once('destroy', () => {
+                if (playerOverlap && typeof playerOverlap.destroy === 'function') {
+                    playerOverlap.destroy();
+                }
+            });
+        }
     }
 
     takeDamage(amount) {
@@ -488,7 +506,12 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this.scene && gs && gs.player) {
             gs.player.xp += 20;
             gs.player.gold += 5;
-            const leveledUp = (typeof gs.checkLevelUp === 'function') ? gs.checkLevelUp() : false;
+            let leveledUp = false;
+            if (typeof gs.checkLevelUp === 'function') {
+                while (gs.checkLevelUp()) {
+                    leveledUp = true;
+                }
+            }
             if (typeof gs.save === 'function') gs.save();
 
             // Textes flottants pour XP et Gold

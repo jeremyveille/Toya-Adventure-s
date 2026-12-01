@@ -28,15 +28,20 @@ class UIScene extends Phaser.Scene {
             strokeThickness: 2
         });
 
-        // Menu d'actions (2x2 aligné à droite du cadre bas)
+        // Menu d'actions (2 colonnes x 3 lignes alignées à droite du cadre bas)
         this.menus = [];
-        this.menuActions = ['attack', 'magic', 'heal', 'flee'];
+        this.menuActions = ['attack', 'magic', 'defend', 'heal', 'potion', 'flee'];
         this.selectedIndex = 0;
         this.menuEnabled = true;
-        this.createMenuItem(418, 474, "▸ Attaquer", 'attack', 0);
-        this.createMenuItem(418, 524, "▸ Magie (15)", 'magic', 1);
-        this.createMenuItem(596, 474, "▸ Soin (10)", 'heal', 2);
-        this.createMenuItem(596, 524, "▸ Fuir", 'flee', 3);
+        const initPotions = (typeof window !== 'undefined' && window.gameState && typeof window.gameState.getItemCount === 'function')
+            ? window.gameState.getItemCount('potion')
+            : 0;
+        this.createMenuItem(408, 470, "▸ Attaquer", 'attack', 0);
+        this.createMenuItem(408, 506, "▸ Magie (15)", 'magic', 1);
+        this.createMenuItem(408, 542, "▸ Défendre", 'defend', 2);
+        this.createMenuItem(592, 470, "▸ Soin (10)", 'heal', 3);
+        this.potionMenuItem = this.createMenuItem(592, 506, `▸ Potion (${initPotions})`, 'potion', 4);
+        this.createMenuItem(592, 542, "▸ Fuir", 'flee', 5);
         this.updateSelectionHighlight();
 
         // Navigation clavier / manette centralisée via InputManager (touches conservées pour compatibilité)
@@ -110,14 +115,20 @@ class UIScene extends Phaser.Scene {
         const navDown = nav.y > 0 || Boolean(im && typeof im.isKeyJustDown === 'function' && im.isKeyJustDown(this.downKey));
         const navHoriz = nav.x !== 0 || Boolean(im && typeof im.isKeyJustDown === 'function' && (im.isKeyJustDown(this.leftKey) || im.isKeyJustDown(this.rightKey)));
 
+        const total = this.menuActions.length;
+        const rowsPerCol = 3;
         if (navUp) {
-            this.selectedIndex = (this.selectedIndex + 3) % 4;
+            const col = Math.floor(this.selectedIndex / rowsPerCol);
+            const row = (this.selectedIndex % rowsPerCol + rowsPerCol - 1) % rowsPerCol;
+            this.selectedIndex = col * rowsPerCol + row;
             moved = true;
         } else if (navDown) {
-            this.selectedIndex = (this.selectedIndex + 1) % 4;
+            const col = Math.floor(this.selectedIndex / rowsPerCol);
+            const row = (this.selectedIndex % rowsPerCol + 1) % rowsPerCol;
+            this.selectedIndex = col * rowsPerCol + row;
             moved = true;
         } else if (navHoriz) {
-            this.selectedIndex = (this.selectedIndex + 2) % 4;
+            this.selectedIndex = (this.selectedIndex + rowsPerCol) % total;
             moved = true;
         }
         if (moved) this.updateSelectionHighlight();
@@ -168,7 +179,10 @@ class UIScene extends Phaser.Scene {
 
         // Joueur : PV & PM dans le cadre bas gauche
         drawBar(28, 520, 200, 15, stats.php, stats.pmax, 0x4caf50, 0x81c784, "PV", 238, 523);
-        drawBar(28, 550, 200, 15, stats.pmp, 50, 0x2196f3, 0x64b5f6, "PM", 238, 553);
+        drawBar(28, 550, 200, 15, stats.pmp, stats.pmaxMp || 50, 0x2196f3, 0x64b5f6, "PM", 238, 553);
+        if (this.potionMenuItem && typeof this.potionMenuItem.setText === 'function' && typeof stats.potionQty === 'number') {
+            this.potionMenuItem.setText(`▸ Potion (${stats.potionQty})`);
+        }
 
         // Boss PV centré en haut dans son cartouche doré
         const bossTitle = this.add.text(230, 18, "GARDIEN DES LIEUX", {

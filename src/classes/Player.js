@@ -44,11 +44,12 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
         this.setCollideWorldBounds(true);
 
-        // Statistiques
-        this.hp = 100;
-        this.maxHp = 100;
-        this.mp = 50;
-        this.maxMp = 50;
+        // Statistiques (synchronisées avec window.gameState.player si disponible)
+        const gsPlayer = (typeof window !== 'undefined' && window.gameState && window.gameState.player) ? window.gameState.player : null;
+        this.maxHp = (gsPlayer && typeof gsPlayer.maxHp === 'number' && gsPlayer.maxHp > 0) ? gsPlayer.maxHp : 100;
+        this.hp = (gsPlayer && typeof gsPlayer.hp === 'number') ? Math.max(0, Math.min(this.maxHp, gsPlayer.hp)) : this.maxHp;
+        this.maxMp = (gsPlayer && typeof gsPlayer.maxMp === 'number' && gsPlayer.maxMp > 0) ? gsPlayer.maxMp : 50;
+        this.mp = (gsPlayer && typeof gsPlayer.mp === 'number') ? Math.max(0, Math.min(this.maxMp, gsPlayer.mp)) : this.maxMp;
         this.speed = 250;
         this.isAttacking = false;
         this.isInvulnerable = false;
@@ -61,6 +62,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._invulnTimer = null;
         this._actionAnimTimer = null;
         this._isPlayingActionAnim = false;
+        this._knockbackUntil = 0;
         this.equipmentLayers = {};
 
         // Direction actuelle (4 cardinaux canoniques + 8 directions SpriteKiln)
@@ -355,6 +357,18 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             return;
         }
 
+        // Laisser le recul (knockback) s'exprimer sur une courte fenêtre (~140ms) sans l'écraser dès la frame suivante
+        const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+            ? this.scene.time.now
+            : Date.now();
+        if (this._knockbackUntil && nowMs < this._knockbackUntil) {
+            this._updateInteractionHitbox();
+            this.setDepth(Math.floor(this.y));
+            this.syncEquipmentLayers();
+            return;
+        }
+        this._knockbackUntil = 0;
+
         this.setVelocity(0);
         let isMoving = false;
         const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
@@ -366,38 +380,40 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         let up = this.cursors.up.isDown || this.keys.Z.isDown;
         let down = this.cursors.down.isDown || this.keys.S.isDown;
 
-        // Mouvement unifié : clavier direct (compat tests) ou InputManager (WASD / Stick gauche / D-Pad)
-        let vxMove = 0;
-        let vyMove = 0;
-        if (left || right || up || down) {
-            if (left) {
-                vxMove = -currentSpeed;
-                this.setVelocityX(-currentSpeed);
-                this.facing = 'left';
-                isMoving = true;
-            } else if (right) {
-                vxMove = currentSpeed;
-                this.setVelocityX(currentSpeed);
-                this.facing = 'right';
-                isMoving = true;
+        // Mouvement unifié : fusionne clavier direct (ZQSD/Flèches) ET InputManager (WASD/Manette)
+        // afin que les diagonales QWERTY (ex: W+D, A+S) fonctionnent sans jamais s'exclure mutuellement
+        let moveX = (right ? 1 : 0) - (left ? 1 : 0);
+        let moveY = (down ? 1 : 0) - (up ? 1 : 0);
+        if (im && typeof im.getMovementVector === 'function') {
+            const imMove = im.getMovementVector();
+            if (imMove && imMove.magnitude > 0) {
+                if (moveX === 0 && imMove.x !== 0) moveX = imMove.x;
+                if (moveY === 0 && imMove.y !== 0) moveY = imMove.y;
             }
+        }
 
-            if (up) {
-                vyMove = -currentSpeed;
-                this.setVelocityY(-currentSpeed);
-                this.facing = 'up';
-                isMoving = true;
-            } else if (down) {
-                vyMove = currentSpeed;
-                this.setVelocityY(currentSpeed);
-                this.facing = 'down';
-                isMoving = true;
+        if (moveX !== 0 || moveY !== 0) {
+            const mag = Math.hypot(moveX, moveY);
+            const normX = mag > 0 ? moveX / mag : 0;
+            const normY = mag > 0 ? moveY / mag : 0;
+            // Si source purement analogique (<1), respecter l'amplitude ; si clavier/combiné, vitesse pleine
+            const scale = (mag > 0 && mag < 0.99 && !(left || right || up || down)) ? currentSpeed * mag : currentSpeed;
+            const vx = normX * scale;
+            const vy = normY * scale;
+            this.setVelocity(vx, vy);
+            if (up || down || left || right) {
+                if (left) this.facing = 'left';
+                else if (right) this.facing = 'right';
+                if (up) this.facing = 'up';
+                else if (down) this.facing = 'down';
+                else if (moveY < -0.25 && Math.abs(moveY) > Math.abs(moveX)) this.facing = 'up';
+                else if (moveY > 0.25 && Math.abs(moveY) > Math.abs(moveX)) this.facing = 'down';
+            } else if (Math.abs(moveX) >= Math.abs(moveY)) {
+                this.facing = moveX < 0 ? 'left' : 'right';
+            } else {
+                this.facing = moveY < 0 ? 'up' : 'down';
             }
-
-            if (this.body.velocity.x !== 0 && this.body.velocity.y !== 0) {
-                this.body.velocity.normalize().scale(currentSpeed);
-            }
-            this.facing8 = Player.resolveFacing8(vxMove, vyMove, Player.facing4To8(this.facing));
+            this.facing8 = Player.resolveFacing8(vx, vy, Player.facing4To8(this.facing));
             if (this.useSpriteKilnToya) {
                 const locoKey = isSprinting && this.scene.anims.exists(`toya-run-${this.facing8}`)
                     ? `toya-run-${this.facing8}`
@@ -406,28 +422,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             } else {
                 this.anims.play(`walk-${this.facing}`, true);
             }
-        } else if (im) {
-            const move = im.getMovementVector();
-            if (move.magnitude > 0) {
-                const vx = move.x * currentSpeed;
-                const vy = move.y * currentSpeed;
-                this.setVelocity(vx, vy);
-                if (Math.abs(move.x) >= Math.abs(move.y)) {
-                    this.facing = move.x < 0 ? 'left' : 'right';
-                } else {
-                    this.facing = move.y < 0 ? 'up' : 'down';
-                }
-                this.facing8 = Player.resolveFacing8(move.x, move.y, Player.facing4To8(this.facing));
-                if (this.useSpriteKilnToya) {
-                    const locoKey = isSprinting && this.scene.anims.exists(`toya-run-${this.facing8}`)
-                        ? `toya-run-${this.facing8}`
-                        : `toya-walk-${this.facing8}`;
-                    this.anims.play(locoKey, true);
-                } else {
-                    this.anims.play(`walk-${this.facing}`, true);
-                }
-                isMoving = true;
-            }
+            isMoving = true;
         }
 
         if (!isMoving && !this._isPlayingActionAnim) {
@@ -442,14 +437,20 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._updateInteractionHitbox();
 
         // Gestion de l'attaque (Espace, Clic gauche ou Bouton manette X/Carré)
-        const attackTriggered = Phaser.Input.Keyboard.JustDown(this.spaceBar) || (im && im.justDown('ATTACK'));
-        if (attackTriggered) {
+        const spaceAttack = Phaser.Input.Keyboard.JustDown(this.spaceBar);
+        const mouseAttack = Boolean(im && im._mouseState && im._mouseState.leftJustDown);
+        const imAttack = Boolean(im && im.justDown('ATTACK'));
+        if (spaceAttack || imAttack) {
             let aimDir = null;
             if (im) {
                 const targets = (this.scene && this.scene.enemies && typeof this.scene.enemies.getChildren === 'function')
                     ? this.scene.enemies.getChildren()
                     : [];
-                aimDir = im.getAimDirection(this.x, this.y - 12, this.facing, targets);
+                const candidate = im.getAimDirection(this.x, this.y - 12, this.facing, targets);
+                // Ne jamais détourner une frappe clavier [Espace] vers une ancienne position souris immobile
+                if (candidate && (candidate.source !== 'mouse' || mouseAttack)) {
+                    aimDir = candidate;
+                }
             }
             this.performActionAttack(aimDir);
         }
@@ -463,10 +464,13 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         if (!this.active || this.isInvulnerable) return false;
         this.isInvulnerable = true;
 
-        const dmg = (typeof amount === 'number' && Number.isFinite(amount)) ? Math.max(0, amount) : 0;
-        if (typeof window !== 'undefined' && window.gameState && window.gameState.player) {
-            window.gameState.player.hp = Math.max(0, window.gameState.player.hp - dmg);
-            this.hp = window.gameState.player.hp;
+        const rawDmg = (typeof amount === 'number' && Number.isFinite(amount)) ? Math.max(0, amount) : 0;
+        const gsRef = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const effDef = (gsRef && typeof gsRef.getEffectiveDefense === 'function') ? gsRef.getEffectiveDefense() : 0;
+        const dmg = rawDmg > 0 ? Math.max(1, rawDmg - effDef) : 0;
+        if (gsRef && gsRef.player) {
+            gsRef.player.hp = Math.max(0, gsRef.player.hp - dmg);
+            this.hp = gsRef.player.hp;
         } else {
             this.hp = Math.max(0, this.hp - dmg);
         }
@@ -490,10 +494,14 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             window.inputManager.vibrate('medium');
         }
 
-        // Knockback modéré depuis la source
+        // Knockback modéré depuis la source (maintenu 140ms)
         if (sourceX !== null && sourceY !== null && typeof Phaser !== 'undefined' && Phaser.Math && Phaser.Math.Vector2) {
             const vec = new Phaser.Math.Vector2(this.x - sourceX, this.y - sourceY).normalize().scale(160);
             this.setVelocity(vec.x, vec.y);
+            const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+                ? this.scene.time.now
+                : Date.now();
+            this._knockbackUntil = nowMs + 140;
         }
 
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {

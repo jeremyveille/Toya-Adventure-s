@@ -163,6 +163,10 @@ class WorldScene extends Phaser.Scene {
         this.walls = this.physics.add.staticGroup();
         this.interactiveZones = this.physics.add.staticGroup();
         this.enemies = this.physics.add.group();
+        this.enemyBullets = this.physics.add.group();
+        this.physics.add.collider(this.enemyBullets, this.walls, (b) => {
+            if (b && b.active && typeof b.destroy === 'function') b.destroy();
+        }, null, this);
         this.bossGroup = this.physics.add.group();
         this.resourceGroup = this.physics.add.staticGroup();
         this.doorGroup = this.physics.add.staticGroup();
@@ -2157,14 +2161,26 @@ class WorldScene extends Phaser.Scene {
     }
 
     update(time, delta = 16) {
-        if (window.gameState.player.hp <= 0) {
+        if (window.gameState && window.gameState.player && window.gameState.player.hp <= 0) {
             if (!this.isDead) {
                 this.isDead = true;
-                this.player.setTint(0xff0000);
-                this.player.active = false;
-                this.player.setVelocity(0);
-                let txt = this.add.text(this.player.x, this.player.y - 20, "GAME OVER", { fontSize: '32px', fontFamily: '"Press Start 2P"', color: '#ff0000', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(10000);
-                this.time.delayedCall(3000, () => window.location.reload());
+                if (this.player) {
+                    this.player.setTint(0xff0000);
+                    this.player.active = false;
+                    this.player.setVelocity(0);
+                }
+                const cx = this.player ? this.player.x : 400;
+                const cy = this.player ? this.player.y : 300;
+                const txt = this.add.text(cx, cy - 26, "GAME OVER", { fontSize: '28px', fontFamily: '"Press Start 2P"', color: '#ff3b30', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(10000);
+                const sub = this.add.text(cx, cy + 6, "Retour en lieu sûr...", { fontSize: '10px', fontFamily: '"Press Start 2P"', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(10000);
+                if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                    window.announce("Game Over. Retour au point sûr avec vos PV restaurés.");
+                }
+                this.time.delayedCall(1800, () => {
+                    if (txt && typeof txt.destroy === 'function') txt.destroy();
+                    if (sub && typeof sub.destroy === 'function') sub.destroy();
+                    this._respawnPlayerSafely();
+                });
             }
             return;
         }
@@ -2517,10 +2533,45 @@ class WorldScene extends Phaser.Scene {
         }
     }
 
+    _respawnPlayerSafely() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (gs && gs.player) {
+            gs.player.hp = Math.max(1, gs.player.maxHp || 100);
+            gs.player.mp = Math.max(0, gs.player.maxMp || 50);
+            if (typeof gs.save === 'function') gs.save();
+        }
+        this.isDead = false;
+        if (this.player) {
+            const safeX = (this._spawnPos && typeof this._spawnPos.x === 'number') ? this._spawnPos.x : this.player.x;
+            const safeY = (this._spawnPos && typeof this._spawnPos.y === 'number') ? this._spawnPos.y : this.player.y;
+            this.player.setPosition(safeX, safeY);
+            this.player.setVelocity(0);
+            if (typeof this.player.clearTint === 'function') this.player.clearTint();
+            this.player.hp = (gs && gs.player) ? gs.player.hp : (this.player.maxHp || 100);
+            this.player.isInvulnerable = false;
+            this.player.isAttacking = false;
+            this.player.canAttack = true;
+            this.player.active = true;
+            if (typeof this.player._applyIdleFrame === 'function') this.player._applyIdleFrame();
+        }
+        if (this.events) {
+            this.events.emit('HudDirty');
+            this.events.emit('DiscoveryBanner', 'PV restaurés au point sûr !', '#8ae645');
+        }
+    }
+
     enterDoor(player, doorZone) {
         if (this._isTransitioning || !doorZone || !doorZone.doorData) return;
         this._isTransitioning = true;
+        if (this.player) {
+            this.player.active = false;
+            if (typeof this.player.setVelocity === 'function') this.player.setVelocity(0);
+        }
         let door = doorZone.doorData;
+        if (window.gameState) {
+            window.gameState.currentMap = door.targetMap;
+            if (typeof window.gameState.save === 'function') window.gameState.save();
+        }
         this.scene.stop('HUDScene');
         this.cameras.main.fadeOut(300, 0, 0, 0);
         this.time.delayedCall(300, () => {
@@ -2534,17 +2585,72 @@ class WorldScene extends Phaser.Scene {
             return;
         }
         this.isBossBattleTriggered = true;
-        if (boss && boss.shadow) {
-            boss.shadow.destroy();
-            boss.shadow = null;
-        }
-        if (boss && typeof boss.destroy === 'function') {
-            boss.destroy();
+        this._activeBossRef = boss || null;
+        if (boss) {
+            boss.active = false;
+            if (typeof boss.setVisible === 'function') boss.setVisible(false);
+            if (boss.body && typeof boss.body.setEnable === 'function') boss.body.setEnable(false);
+            if (boss.shadow && typeof boss.shadow.setVisible === 'function') boss.shadow.setVisible(false);
         }
         this.cameras.main.fadeOut(500, 255, 255, 255);
         this.time.delayedCall(500, () => {
-            this.scene.sleep();
+            if (this.scene && typeof this.scene.sleep === 'function') {
+                // Masquer/endormir le HUD d'exploration pendant tout le combat de boss
+                if (typeof this.scene.isActive !== 'function' || this.scene.isActive('HUDScene')) {
+                    this.scene.sleep('HUDScene');
+                }
+                this.scene.sleep();
+            }
             this.scene.run('BattleScene');
         });
+    }
+
+    onBossBattleEnd(outcome = {}) {
+        const victory = Boolean(outcome && outcome.victory);
+        if (this.cameras && this.cameras.main && typeof this.cameras.main.fadeIn === 'function') {
+            this.cameras.main.fadeIn(350, 255, 255, 255);
+        }
+        if (this.scene && typeof this.scene.wake === 'function') {
+            this.scene.wake('HUDScene');
+        }
+        const boss = this._activeBossRef;
+        if (victory) {
+            if (boss) {
+                if (boss.shadow && typeof boss.shadow.destroy === 'function') {
+                    boss.shadow.destroy();
+                    boss.shadow = null;
+                }
+                if (typeof boss.destroy === 'function') boss.destroy();
+                this._activeBossRef = null;
+            }
+            if (this.events) {
+                this.events.emit('DiscoveryBanner', 'Gardien vaincu ! Trophée Ancien obtenu (+150 XP, +80 Or)', '#ffd54f');
+            }
+        } else {
+            // Fuite ou défaite : restaurer le Boss dans le monde et éloigner Toya pour éviter un re-déclenchement immédiat
+            this.isBossBattleTriggered = false;
+            if (boss && !boss._destroyed) {
+                boss.active = true;
+                if (typeof boss.setVisible === 'function') boss.setVisible(true);
+                if (boss.body && typeof boss.body.setEnable === 'function') boss.body.setEnable(true);
+                if (boss.shadow && typeof boss.shadow.setVisible === 'function') boss.shadow.setVisible(true);
+            }
+            if (this.player) {
+                if (outcome && outcome.defeated && this._spawnPos) {
+                    this.player.setPosition(this._spawnPos.x, this._spawnPos.y);
+                } else {
+                    this.player.setPosition(Math.max(64, this.player.x - 96), Math.max(64, this.player.y - 64));
+                }
+                this.player.setVelocity(0);
+                if (window.gameState && window.gameState.player) {
+                    this.player.hp = window.gameState.player.hp;
+                }
+            }
+        }
+        if (this.events) {
+            this.events.emit('InventoryUpdated');
+            this.events.emit('QuestUpdated');
+            this.events.emit('HudDirty');
+        }
     }
 }
