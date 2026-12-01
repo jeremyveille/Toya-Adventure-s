@@ -46,11 +46,34 @@ test('SK-01 Art direction bible & local open-weight license audit exist (zero pa
     assert.ok(fs.existsSync(adPath), 'art_direction.json missing');
     assert.ok(fs.existsSync(licPath), 'LICENSES.md missing');
     const ad = JSON.parse(fs.readFileSync(adPath, 'utf8'));
-    assert.strictEqual(ad.pipeline.unet, 'flux-2-klein-4b.safetensors');
-    assert.strictEqual(ad.pipeline.clip, 'qwen_3_4b.safetensors');
+    assert.strictEqual(ad.pipeline.unet, 'qwen_image_2.1_turbo_int8_convrot.safetensors');
+    assert.strictEqual(ad.pipeline.clip, 'qwen3vl_8b_int8_convrot.safetensors');
+    assert.strictEqual(ad.pipeline.clipType, 'qwen_image');
+    assert.strictEqual(ad.pipeline.vae, 'qwen_image_2.1_vae_bf16.safetensors');
+    assert.strictEqual(ad.pipeline.steps, 8);
     assert.ok(Array.isArray(ad.masterPalette.hexList) && ad.masterPalette.hexList.length >= 48);
     const lic = fs.readFileSync(licPath, 'utf8');
     assert.ok(lic.includes('Apache 2.0') && lic.includes('GNU GPL'));
+    // Verify all 6 comfy_client workflow builders emit valid Qwen Image 2.1 graphs (no legacy Flux2 nodes)
+    const cc = require(path.join(rootDir, 'scripts/spritekiln/comfy_client.js'));
+    const graphs = [
+        cc.buildSeamlessTileWorkflow({ prompt: 'meadow grass' }),
+        cc.buildSpriteWorkflow({ prompt: 'wooden chest', subjectRefName: 'ref.png' }),
+        cc.buildSpriteWorkflow({ prompt: 'heroic sword', nativeAlpha: true }),
+        cc.buildRotate8DirWorkflow({ refImageName: 'toya.png' }),
+        cc.buildPoseEditWorkflow({ refImageName: 'toya.png', editPrompt: 'walking forward' }),
+        cc.buildEquipmentLayerWorkflow({ baseFrameName: 'toya.png', gearDescription: 'iron helmet' }),
+        cc.buildFullImageWorkflow({ prompt: 'sunny clearing arena' })
+    ];
+    for (const g of graphs) {
+        const types = Object.values(g).map(n => n.class_type);
+        assert.ok(types.includes('TextEncodeQwenImage21'), 'Missing TextEncodeQwenImage21');
+        assert.ok(types.includes('QwenImage21Cache'), 'Missing QwenImage21Cache');
+        assert.ok(types.includes('ManualSigmas'), 'Missing ManualSigmas');
+        assert.ok(!types.includes('Flux2Scheduler'), 'Legacy Flux2Scheduler must not be emitted');
+        assert.ok(!types.includes('EmptyFlux2LatentImage'), 'Legacy EmptyFlux2LatentImage must not be emitted');
+        assert.ok(!types.includes('LoraLoaderModelOnly'), 'FLUX.2 LoRA must not be loaded when pipeline.lora is null');
+    }
 });
 
 test('SK-02 validate_assets.js QA passes with 0 errors across full catalog (>=180 assets)', () => {
@@ -403,9 +426,11 @@ test('SK-21 Village hub spawns Blacksmith, Merchant, Forge & Sanctuary portal wi
     const mNpc = env.MapsData.Village.extraNPCs.find(n => n.role === 'merchant');
     assert.ok(bsNpc && mNpc, 'Village must define Blacksmith and Merchant NPCs');
 
-    // Blacksmith unlocks Tier-2 sword_iron recipe
+    // Blacksmith unlocks Tier-2 sword_iron recipe & starts sanctuary_forge quest
     ws._handleBlacksmithInteraction(bsNpc);
     assert.ok(gs.unlockedRecipes.includes('sword_iron'), 'Blacksmith must unlock sword_iron recipe');
+    assert.ok(gs.quests.some(q => q.id === 'sanctuary_forge' && q.status === 'active'), 'Blacksmith starts sanctuary_forge quest');
+    assert.ok(ws.doorGroup.getChildren().some(d => d && d.doorData && d.doorData.targetMap === 'AncientSanctuary'), 'Sanctuary entrance door must be registered in doorGroup');
 
     // Merchant buys 3 wood for +10 gold when gold < 15, then sells a potion for 15 gold
     gs.player.gold = 5;
@@ -429,12 +454,14 @@ test('SK-22 AncientSanctuary dungeon & Runic Altar Zelda x Albion puzzle grants 
     assert.ok(ws.altar, 'Sanctuary must spawn Runic Altar');
 
     const gs = window.gameState;
+    assert.ok(ws.doorGroup.getChildren().some(d => d && d.doorData && d.doorData.targetMap === 'Village'), 'Sanctuary exit door must be registered in doorGroup');
     // Without crystal -> altar stays dormant
     assert.strictEqual(ws._handleAltarInteraction(env.MapsData.AncientSanctuary.altar, ws.altar.sprite), false);
-    // With harvested crystal -> altar activates, consumes crystal, grants & equips sword_iron (+18 ATQ)
+    // With harvested crystal -> altar activates, consumes crystal, grants & equips sword_iron (+18 ATQ) & grants 80 XP
     gs.addItem({ id: 'crystal', name: 'Cristal Runique', qty: 1 });
     assert.strictEqual(ws._handleAltarInteraction(env.MapsData.AncientSanctuary.altar, ws.altar.sprite), true);
     assert.strictEqual(gs.storyFlags.sanctuary_altar_activated, true);
+    assert.strictEqual(gs.player.xp, 80);
     assert.strictEqual(gs.equipment.weapon && gs.equipment.weapon.id, 'sword_iron');
     assert.strictEqual(gs.getEffectiveDamage(), (gs.player.damage || 20) + 18);
 });
