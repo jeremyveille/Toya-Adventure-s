@@ -717,6 +717,14 @@ class GameManager {
      * @returns {boolean} True if used successfully
      */
     useItem(itemId) {
+        if (itemId === 'sword_upgrade') {
+            if (this.removeItem('sword_upgrade', 1)) {
+                this.player.damage = (this.player.damage || 20) + 4;
+                this.save();
+                return true;
+            }
+            return false;
+        }
         if (itemId !== 'potion' && itemId !== 'berry') return false;
         if (this.removeItem(itemId, 1)) {
             const heal = itemId === 'potion' ? 30 : 15;

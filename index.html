@@ -38,10 +38,10 @@
         }
 
         h1 {
-            font-size: 24px;
+            font-size: 20px;
             color: #d4af37;
             text-shadow: 2px 2px 0 #000;
-            margin-bottom: 20px;
+            margin: 8px 0 10px 0;
             text-align: center;
         }
 
@@ -84,29 +84,29 @@
         }
 
         .controls-panel {
-            margin-top: 25px;
-            padding: 15px 25px;
+            margin-top: 10px;
+            padding: 8px 18px;
             background: transparent;
-            max-width: 800px;
+            max-width: 820px;
             width: 100%;
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 15px;
+            gap: 8px;
         }
 
         .controls {
-            font-size: 11px;
+            font-size: 9px;
             color: #f0f0f0;
             text-align: center;
-            line-height: 2.5;
+            line-height: 2.0;
             text-shadow: 1px 1px 0 #000;
             margin: 0;
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 15px;
+            gap: 8px;
         }
 
         .controls span {
@@ -272,27 +272,29 @@
     </div>
 
     <main>
-        <h1>🌿 RPG - L'éveil 🌿</h1>
+        <h1>🌿 Toya Adventure's — L'Éveil 🌿</h1>
         
         <div id="game-container" aria-label="Zone de jeu interactive" role="application">
             <!-- Phaser injects canvas here -->
         </div>
         
         <section class="controls-panel" aria-labelledby="controls-title">
-            <h2 id="controls-title" class="sr-only">Commandes du jeu : Déplacement ZQSD, WASD, Flèches ou Manette, Attaque Clic gauche ou Espace, Interagir E ou A, Inventaire I, Quêtes J, Artisanat K, Personnage C, Carte M, Fermer Échap</h2>
+            <h2 id="controls-title" class="sr-only">Commandes du jeu : Déplacement ZQSD, WASD, Flèches ou Manette, Courir Maj, Attaque Clic gauche ou Espace, Interagir E ou A, Soin H, Inventaire I, Quêtes J, Artisanat K, Personnage C, Carte M, Fermer Échap</h2>
             <div class="controls" aria-hidden="true">
                 <div>
                     <span>Déplacement :</span><kbd>ZQSD</kbd>/<kbd>Flèches</kbd>/<kbd>Stick</kbd>
-                    <span style="margin-left: 15px;">Attaque :</span><kbd>Clic</kbd>/<kbd>Espace</kbd>
-                    <span style="margin-left: 15px;">Interagir :</span><kbd>E</kbd>/<kbd>A</kbd>
+                    <span style="margin-left: 10px;">Courir :</span><kbd>Maj</kbd>
+                    <span style="margin-left: 10px;">Attaque :</span><kbd>Clic</kbd>/<kbd>Espace</kbd>
+                    <span style="margin-left: 10px;">Interagir :</span><kbd>E</kbd>/<kbd>A</kbd>
                 </div>
-                <div style="margin-top: 10px;">
-                    <span>Inventaire :</span><kbd>I</kbd>
-                    <span style="margin-left: 12px;">Quêtes :</span><kbd>J</kbd>
-                    <span style="margin-left: 12px;">Artisanat :</span><kbd>K</kbd>
-                    <span style="margin-left: 12px;">Perso :</span><kbd>C</kbd>
-                    <span style="margin-left: 12px;">Carte :</span><kbd>M</kbd>
-                    <span style="margin-left: 12px;">Fermer :</span><kbd>Échap</kbd>
+                <div style="margin-top: 4px;">
+                    <span>Soin :</span><kbd>H</kbd>
+                    <span style="margin-left: 10px;">Inv :</span><kbd>I</kbd>
+                    <span style="margin-left: 10px;">Quêtes :</span><kbd>J</kbd>
+                    <span style="margin-left: 10px;">Craft :</span><kbd>K</kbd>
+                    <span style="margin-left: 10px;">Perso :</span><kbd>C</kbd>
+                    <span style="margin-left: 10px;">Carte :</span><kbd>M</kbd>
+                    <span style="margin-left: 10px;">Fermer :</span><kbd>Échap</kbd>
                 </div>
             </div>
             
@@ -389,6 +391,12 @@
                 alert("Sauvegarde effacée.");
                 window.announce("La sauvegarde a été effacée avec succès.");
                 if (window.gameState) window.gameState.reset();
+                const g = (typeof game !== 'undefined') ? game : (window.Phaser && Phaser.GAMES && Phaser.GAMES[0]);
+                const ws = g && g.scene && typeof g.scene.getScene === 'function' ? g.scene.getScene('WorldScene') : null;
+                if (ws && ws.scene && typeof ws.scene.restart === 'function') {
+                    ws.scene.stop('HUDScene');
+                    ws.scene.restart({ map: window.__BROWSER_BOOT_MAP__ || 'Clairiere' });
+                }
             }
         });
     </script>

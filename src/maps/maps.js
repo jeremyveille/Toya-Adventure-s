@@ -19,12 +19,12 @@ const MapsData = {
             { id: "ancient_ruins", name: "Ruines du Gardien", type: "ruins", tileX: 34, tileY: 24, radius: 220, zone: "wild" }
         ],
         extraBuildings: [
-            { id: "village_forge_bld", texture: "prop_forge", tileX: 25, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
+            { id: "village_forge_bld", texture: "prop_forge", tileX: 26, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
             { id: "village_market_stall", texture: "prop_merchant_stall", tileX: 14.5, tileY: 4.5, width: 128, height: 128, footprintW: 96, footprintH: 40, occlude: true },
-            { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 14, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 54, occlude: true }
+            { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 13, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 54, occlude: true }
         ],
         extraProps: [
-            { id: "village_well", texture: "prop_well", tileX: 8, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
+            { id: "village_well", texture: "prop_well", tileX: 9, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
             { id: "village_lantern_w", texture: "prop_lantern", tileX: 7, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
             { id: "village_lantern_e", texture: "prop_lantern", tileX: 14, tileY: 8, solid: true, footprintW: 14, footprintH: 10 }
         ],
@@ -34,7 +34,7 @@ const MapsData = {
                 name: "Borin le Forgeron",
                 role: "blacksmith",
                 texture: "npc_blacksmith",
-                tileX: 25,
+                tileX: 26,
                 tileY: 8,
                 dialogue: "Bienvenue à ma forge, Toya ! Apporte-moi du Cuivre du Sanctuaire Ancien (au sud du pont) : je t'apprends le plan de l'Épée de Fer (+18 ATQ) !"
             },
@@ -49,10 +49,10 @@ const MapsData = {
             }
         ],
         extraDoors: [
-            { id: "sanctuary_entrance_door", tileX: 14, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } }
+            { id: "sanctuary_entrance_door", tileX: 13, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } }
         ],
         extraResources: [
-            { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 10 },
+            { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 11 },
             { id: "herb_meadow_2", type: "herb", yields: "herb", tileX: 22, tileY: 13 },
             { id: "herb_wild_1", type: "herb", yields: "herb", tileX: 16, tileY: 20 }
         ],
@@ -111,6 +111,11 @@ const MapsData = {
         ],
         landmarks: [
             { id: "house_chest_room", name: "Atelier du Chalet", type: "building", tileX: 4, tileY: 3, radius: 200, zone: "peaceful" }
+        ],
+        extraProps: [
+            { id: "house1_workbench", texture: "prop_workbench", tileX: 2, tileY: 2, solid: true, footprintW: 36, footprintH: 16 },
+            { id: "house1_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "house1_barrel", texture: "prop_barrel", tileX: 6, tileY: 4, solid: true, footprintW: 24, footprintH: 16 }
         ],
         layoutText: [
             "wwwwwwwww",
@@ -231,6 +236,11 @@ const MapsData = {
         landmarks: [
             { id: "clearing_cabin_room", name: "Cabane de la Clairière", type: "building", tileX: 4, tileY: 3, radius: 200, zone: "peaceful" }
         ],
+        extraProps: [
+            { id: "cabin_barrel_1", texture: "prop_barrel", tileX: 2, tileY: 2, solid: true, footprintW: 24, footprintH: 16 },
+            { id: "cabin_barrel_2", texture: "prop_barrel", tileX: 2, tileY: 4, solid: true, footprintW: 24, footprintH: 16 },
+            { id: "cabin_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 }
+        ],
         layoutText: [
             "wwwwwwwww",
             "wfffffffw",
@@ -285,7 +295,7 @@ const MapsData = {
             { id: "sanctuary_lantern_2", texture: "prop_lantern", tileX: 9, tileY: 3, solid: true, footprintW: 14, footprintH: 10 }
         ],
         extraDoors: [
-            { id: "sanctuary_exit_door", tileX: 7, tileY: 9.8, width: 96, height: 36, targetMap: "Village", targetSpawn: { x: 14, y: 21.3 } }
+            { id: "sanctuary_exit_door", tileX: 7, tileY: 9.8, width: 96, height: 36, targetMap: "Village", targetSpawn: { x: 13, y: 21.3 } }
         ],
         layoutText: [
             "CCCCCCCCCCCCCCC",

@@ -1513,6 +1513,16 @@ class HUDScene extends Phaser.Scene {
                                 this._equipItem(Object.assign({ slot }, item));
                             }
                         }, { color: isEq ? '#8ae645' : '#4fc3f7', fontSize: '9px' });
+                    } else if (item.id === 'sword_upgrade') {
+                        this._addMenuButton(532, rowY + 8, '[Aiguiser +4 ATQ]', () => {
+                            if (gs.useItem('sword_upgrade')) {
+                                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                                    window.audioManager.play('quest');
+                                }
+                                this._hudDirty = true;
+                                this.refreshActiveMenu();
+                            }
+                        }, { color: '#ffd54f', fontSize: '9px' });
                     }
                 });
                 if (gs.inventory.length > 7) {
