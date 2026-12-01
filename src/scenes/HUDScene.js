@@ -1677,8 +1677,8 @@ class HUDScene extends Phaser.Scene {
             content += `${sel0}[1] Secousses caméra : ${shakeStr}\n`;
             content += `${sel1}[2] Animations réduites : ${motionStr}`;
 
-            this._addMenuButton(560, 355, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
-            this._addMenuButton(560, 378, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
+            this._addMenuButton(560, 326, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
+            this._addMenuButton(560, 344, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
         } else if (type === "PAUSE") {
             const acc = gs.accessibility || { cameraShakeEnabled: true, reducedMotion: false };
             const sel = (idx) => (this.menuSelectionIndex === idx ? "> " : "  ");
