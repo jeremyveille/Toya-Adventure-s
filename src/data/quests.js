@@ -112,6 +112,37 @@ const QuestsData = {
         status: 'active',
         goalType: 'talk',
         goalTarget: 'npc1'
+    },
+    sanctuary_forge: {
+        id: 'sanctuary_forge',
+        title: 'Les Runes du Sanctuaire',
+        desc: "Activer l'Autel Runique du Sanctuaire Ancien (au sud du pont)",
+        status: 'not_started',
+        stepIndex: 0,
+        stepProgress: 0,
+        steps: [
+            {
+                id: 'activate_altar',
+                title: "Activer l'Autel Runique",
+                objectiveText: "Extraire un Cristal et activer l'Autel du Sanctuaire Ancien",
+                type: 'explore',
+                target: 'sanctuary_altar'
+            },
+            {
+                id: 'return_borin',
+                title: 'Retourner voir Borin',
+                objectiveText: 'Montrer votre Épée de Fer à Borin le Forgeron',
+                type: 'talk',
+                target: 'npc_blacksmith'
+            }
+        ],
+        reward: {
+            xp: 100,
+            gold: 40,
+            items: [
+                { id: 'potion', name: 'Potion de Soin', qty: 2, iconKey: 'item_potion' }
+            ]
+        }
     }
 };
 

@@ -14,14 +14,14 @@ const MapsData = {
             { id: "village_forge", name: "Forge de Borin", type: "building", tileX: 25, tileY: 7, radius: 190, zone: "peaceful" },
             { id: "village_cottage", name: "Chalet du Village", type: "building", tileX: 36, tileY: 4, radius: 200, zone: "peaceful" },
             { id: "frontier_bridge_lm", name: "Pont des Frontières", type: "transition", tileX: 27.5, tileY: 15.5, radius: 180, zone: "wild" },
-            { id: "ancient_sanctuary_entry", name: "Sanctuaire Ancien", type: "dungeon", tileX: 11, tileY: 20, radius: 190, zone: "wild" },
+            { id: "ancient_sanctuary_entry", name: "Sanctuaire Ancien", type: "dungeon", tileX: 14, tileY: 20, radius: 190, zone: "wild" },
             { id: "wild_cache", name: "Cachette de la Prairie", type: "discovery", tileX: 4, tileY: 21, radius: 170, zone: "wild" },
             { id: "ancient_ruins", name: "Ruines du Gardien", type: "ruins", tileX: 34, tileY: 24, radius: 220, zone: "wild" }
         ],
         extraBuildings: [
             { id: "village_forge_bld", texture: "prop_forge", tileX: 25, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
             { id: "village_market_stall", texture: "prop_merchant_stall", tileX: 14.5, tileY: 4.5, width: 128, height: 128, footprintW: 96, footprintH: 40, occlude: true },
-            { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 11, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 48, occlude: true }
+            { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 14, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 54, occlude: true }
         ],
         extraProps: [
             { id: "village_well", texture: "prop_well", tileX: 8, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
@@ -49,7 +49,7 @@ const MapsData = {
             }
         ],
         extraDoors: [
-            { id: "sanctuary_entrance_door", tileX: 11, tileY: 20.5, width: 52, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8.5 } }
+            { id: "sanctuary_entrance_door", tileX: 14, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } }
         ],
         extraResources: [
             { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 10 },
@@ -282,12 +282,12 @@ const MapsData = {
             { id: "sanctuary_lantern_2", texture: "prop_lantern", tileX: 9, tileY: 3, solid: true, footprintW: 14, footprintH: 10 }
         ],
         extraDoors: [
-            { id: "sanctuary_exit_door", tileX: 7, tileY: 9.7, width: 64, height: 32, targetMap: "Village", targetSpawn: { x: 11, y: 21.5 } }
+            { id: "sanctuary_exit_door", tileX: 7, tileY: 9.8, width: 96, height: 36, targetMap: "Village", targetSpawn: { x: 14, y: 21.3 } }
         ],
         layoutText: [
             "CCCCCCCCCCCCCCC",
-            "C.............C",
             "C......o......C",
+            "C.............C",
             "C.............C",
             "C..R.......R..C",
             "C.............C",

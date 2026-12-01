@@ -220,8 +220,8 @@ class TerrainRenderer {
                 const cy = py + ts / 2;
                 const isWildTile = this._isWildOrCombatTile(mapData, targetMapName, x, y);
 
-                // --- 1. Base Grass / Wild Grass / Biome Ground (également sous W/B quand Dual-Grid eau actif pour zéro coin carré) ---
-                if (cell !== 'w' && cell !== 'f' && (useDualWater || (cell !== 'W' && cell !== 'B'))) {
+                // --- 1. Base Grass / Wild Grass / Biome Ground (uniquement en extérieur ; les intérieurs utilisent le plancher bois partout sauf 'w') ---
+                if (!isIndoorMap && cell !== 'w' && cell !== 'f' && (useDualWater || (cell !== 'W' && cell !== 'B'))) {
                     const biome = mapData && mapData.biome;
                     if (useBiomesAtlas && typeof this.scene.add.image === 'function' && (biome === 'forest' || biome === 'dungeon' || biome === 'mine' || biome === 'swamp' || biome === 'beach')) {
                         const biomeFrame = biome === 'forest' ? 12 : biome === 'dungeon' ? 14 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
@@ -278,11 +278,11 @@ class TerrainRenderer {
                     this._buildBridgeRailingsAndPillars(x, y, px, py, cx, cy, ts, layout, width, height, createWallFn);
                 }
 
-                // --- 4. Indoor House Floor / Walls (SpriteKiln honey-oak planks or procedural fallback) ---
-                if (cell === 'f' || cell === 'w') {
+                // --- 4. Indoor House Floor / Walls (couvre 'f' et les objets intérieurs comme 'o', 'S', etc.) ---
+                if (cell === 'f' || cell === 'w' || isIndoorMap) {
                     terrainGraphics.fillStyle(0x151515);
                     terrainGraphics.fillRect(px, py, ts, ts);
-                    if (cell === 'f') {
+                    if (cell !== 'w') {
                         if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
                             const floorTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 15);
                             if (floorTile && typeof floorTile.setDepth === 'function') floorTile.setDepth(1);

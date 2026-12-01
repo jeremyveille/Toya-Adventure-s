@@ -116,9 +116,13 @@ class HUDScene extends Phaser.Scene {
         this.discoveryBannerText = this.add.text(400, 114, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 7 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
         this.discoveryBannerText.setVisible(false);
 
-        this._currentZoneLabel = "Zone Paisible";
-        this._currentZoneColor = "#8ae645";
-        this._currentZoneDangerLevel = "peaceful";
+        // Synchronise immédiatement le badge de zone avec la carte active (ex: AncientSanctuary = Zone Sauvage dès la frame 0)
+        const initWorld = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+        const initZone = (initWorld && initWorld.mapDiscovery && initWorld.mapDiscovery.currentZone) ? initWorld.mapDiscovery.currentZone : null;
+        const initMapDanger = (initWorld && initWorld.currentMapData && initWorld.currentMapData.dangerLevel) || 'peaceful';
+        this._currentZoneLabel = (initZone && initZone.dangerLabel) || (initMapDanger === 'wild' ? 'Zone Sauvage' : 'Zone Paisible');
+        this._currentZoneColor = (initZone && initZone.color) || (initMapDanger === 'wild' ? '#ff9800' : '#8ae645');
+        this._currentZoneDangerLevel = (initZone && initZone.dangerLevel) || initMapDanger;
         this._contextPromptPayload = null;
         this._hudDirty = true;
         this._lastHudSignature = null;
@@ -1516,25 +1520,35 @@ class HUDScene extends Phaser.Scene {
             const stoneQty = getOwned('stone');
             const herbQty = getOwned('herb');
             const fiberQty = getOwned('fiber');
+            const copperQty = getOwned('copper');
+            const showCopper = copperQty > 0 || (Array.isArray(gs.unlockedRecipes) && gs.unlockedRecipes.includes('sword_iron'));
 
-            const resY = 148 + recipes.length * 48 + 30;
+            const resY = 148 + recipes.length * 48 + (recipes.length >= 5 ? 28 : 30);
             content += "Ressources disponibles :\n";
-            const resItems = [
-                { id: 'wood', label: `${woodQty} Bois`, x: 74 },
-                { id: 'stone', label: `${stoneQty} Pierre`, x: 230 },
-                { id: 'herb', label: `${herbQty} Herbe`, x: 396 },
-                { id: 'fiber', label: `${fiberQty} Fibre`, x: 556 }
-            ];
+            const resItems = showCopper
+                ? [
+                    { id: 'wood', label: `${woodQty} Bois`, x: 66 },
+                    { id: 'stone', label: `${stoneQty} Pierre`, x: 196 },
+                    { id: 'herb', label: `${herbQty} Herbe`, x: 336 },
+                    { id: 'copper', label: `${copperQty} Cuivre`, x: 468 },
+                    { id: 'fiber', label: `${fiberQty} Fibre`, x: 604 }
+                ]
+                : [
+                    { id: 'wood', label: `${woodQty} Bois`, x: 74 },
+                    { id: 'stone', label: `${stoneQty} Pierre`, x: 230 },
+                    { id: 'herb', label: `${herbQty} Herbe`, x: 396 },
+                    { id: 'fiber', label: `${fiberQty} Fibre`, x: 556 }
+                ];
             resItems.forEach((res) => {
                 if (!isWorkbench && (res.id === 'wood' || res.id === 'stone')) {
                     this.createItemIcon(res.x, resY, res.id);
                 } else {
                     this.createExtendedIcon(res.x, resY, res.id);
                 }
-                const lbl = this.add.text(res.x + 36, resY + 8, res.label, {
-                    fontSize: '10px',
+                const lbl = this.add.text(res.x + (showCopper ? 30 : 36), resY + 8, res.label, {
+                    fontSize: showCopper ? '8px' : '10px',
                     fontFamily: '"Press Start 2P", monospace',
-                    color: '#f0ead6'
+                    color: res.id === 'copper' ? '#ffb74d' : '#f0ead6'
                 }).setDepth(31);
                 if (this.menuGroup && typeof this.menuGroup.add === 'function') {
                     this.menuGroup.add(lbl);

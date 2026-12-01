@@ -657,6 +657,8 @@ class WorldScene extends Phaser.Scene {
                     window.announce(`Entrée dans ${result.zoneChanged.zoneName}, ${result.zoneChanged.dangerLabel}`);
                 }
             }
+        } else if (isInitial && this.mapDiscovery && this.mapDiscovery.currentZone) {
+            this.events.emit('ZoneChanged', this.mapDiscovery.currentZone);
         }
     }
 
@@ -785,19 +787,27 @@ class WorldScene extends Phaser.Scene {
         let cliff = this.add.sprite(cx, cy, 'tex_cliff');
         let baseDepth = this._applyDepth(cliff, 0, { baseY: cy + ts * 0.5 });
 
-        // Bordures 2.5D contextuelles uniquement sur les arêtes exposées (zéro couture interne sur les falaises multi-colonnes!)
+        // Bordures 2.5D contextuelles uniquement sur les arêtes exposées (herbe en extérieur, pierre taillée en donjon)
+        const isDungeonCliff = Boolean(this.currentMapData && this.currentMapData.biome === 'dungeon');
         if (this.add && typeof this.add.graphics === 'function' && (!hasAbove || !hasBelow || !hasLeft || !hasRight)) {
             const g = this.add.graphics();
             const px = cx - ts / 2;
             const py = cy - ts / 2;
             g.setDepth(baseDepth + 0.1);
             if (!hasAbove) {
-                g.fillStyle(0x5c9636, 1);
-                g.fillRect(px, py, ts, 6);
-                g.fillStyle(0x7cb84e, 1);
-                g.fillRect(px, py, ts, 2);
-                g.fillStyle(0x3a6124, 1);
-                g.fillRect(px, py + 6, ts, 2);
+                if (isDungeonCliff) {
+                    g.fillStyle(0x596473, 1);
+                    g.fillRect(px, py, ts, 5);
+                    g.fillStyle(0x262b33, 1);
+                    g.fillRect(px, py + 5, ts, 2);
+                } else {
+                    g.fillStyle(0x5c9636, 1);
+                    g.fillRect(px, py, ts, 6);
+                    g.fillStyle(0x7cb84e, 1);
+                    g.fillRect(px, py, ts, 2);
+                    g.fillStyle(0x3a6124, 1);
+                    g.fillRect(px, py + 6, ts, 2);
+                }
             }
             if (!hasLeft) {
                 g.fillStyle(0x332b24, 1);
@@ -1176,7 +1186,7 @@ class WorldScene extends Phaser.Scene {
     }
 
     createExtraDoor(dr, ts) {
-        if (!dr || !this.doors) return null;
+        if (!dr || !this.doorGroup) return null;
         const cx = dr.tileX * ts + ts / 2;
         const cy = dr.tileY * ts + ts / 2;
         const zone = this.add.zone(cx, cy, dr.width || ts, dr.height || ts * 0.5);
@@ -1185,7 +1195,7 @@ class WorldScene extends Phaser.Scene {
             targetMap: dr.targetMap,
             targetSpawn: dr.targetSpawn || { x: 7, y: 8 }
         };
-        this.doors.add(zone);
+        this.doorGroup.add(zone);
         return zone;
     }
 
@@ -1214,8 +1224,8 @@ class WorldScene extends Phaser.Scene {
             this.interactionManager.register(zone, {
                 id: altarCfg.id || 'sanctuary_altar',
                 type: 'use',
-                radius: 88,
-                priority: 4,
+                radius: 68,
+                priority: 3,
                 label: `Activer ${altarCfg.name || "l'Autel Runique"}`,
                 onInteract: () => this._handleAltarInteraction(altarCfg, sprite)
             });
@@ -1265,6 +1275,9 @@ class WorldScene extends Phaser.Scene {
             gs.player.xp = (gs.player.xp || 0) + altarCfg.rewardXp;
             if (typeof gs.checkLevelUp === 'function') gs.checkLevelUp();
         }
+        if (typeof gs.completeQuestGoal === 'function') {
+            gs.completeQuestGoal('explore', 'sanctuary_altar');
+        }
         if (typeof gs.save === 'function') gs.save();
 
         if (this.player && typeof this.player.syncEquipmentLayers === 'function') {
@@ -1288,13 +1301,30 @@ class WorldScene extends Phaser.Scene {
 
     _handleBlacksmithInteraction(npc) {
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
-        if (gs && typeof gs.unlockRecipe === 'function') {
-            gs.unlockRecipe('sword_iron');
+        let msg = npc.dialogue;
+        if (gs) {
+            if (typeof gs.unlockRecipe === 'function') {
+                gs.unlockRecipe('sword_iron');
+            }
+            const sq = (gs.quests || []).find(q => q && q.id === 'sanctuary_forge');
+            if (!sq && typeof gs.startQuest === 'function') {
+                gs.startQuest('sanctuary_forge');
+            } else if (sq && sq.status === 'active' && gs.storyFlags && gs.storyFlags.sanctuary_altar_activated) {
+                if (typeof gs.completeQuestGoal === 'function') {
+                    gs.completeQuestGoal('talk', 'npc_blacksmith');
+                }
+                msg = "Par les flammes de la forge ! Cette Épée de Fer brille d'une lueur ancienne.\nPrends ces potions et cet or (+100 XP, +40 Or) : tu es prêt pour le Gardien des Lieux !";
+                if (this.events) {
+                    this.events.emit('DiscoveryBanner', 'Quête terminée : Les Runes du Sanctuaire !', '#8ae645');
+                }
+            }
             if (typeof gs.save === 'function') gs.save();
         }
         if (this.events) {
+            this.events.emit('QuestUpdated');
+            this.events.emit('InventoryUpdated');
             this.events.emit('HudDirty');
-            this.events.emit('StartDialogue', npc.name || 'Forgeron', npc.dialogue, () => {
+            this.events.emit('StartDialogue', npc.name || 'Forgeron', msg, () => {
                 this.openWorkbench({ highlightRecipeId: 'sword_iron' });
             });
         }
