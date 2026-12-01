@@ -804,6 +804,9 @@ class WorldScene extends Phaser.Scene {
 
         // Bordures 2.5D contextuelles uniquement sur les arêtes exposées (herbe en extérieur, pierre taillée en donjon)
         const isDungeonCliff = Boolean(this.currentMapData && this.currentMapData.biome === 'dungeon');
+        if (isDungeonCliff && typeof cliff.setTint === 'function') {
+            cliff.setTint(0x7c8ca3);
+        }
         if (this.add && typeof this.add.graphics === 'function' && (!hasAbove || !hasBelow || !hasLeft || !hasRight)) {
             const g = this.add.graphics();
             const px = cx - ts / 2;

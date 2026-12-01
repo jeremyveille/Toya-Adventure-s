@@ -290,53 +290,60 @@ function makeInteriorWoodFloor() {
 
 function makeCliffTile() {
     const c = new PxCanvas(32, 32);
-    // Warm earthy-slate 2.5D Zelda cliff rock (100% seamless horizontally & vertically — zero internal green stripes!)
-    const rockSun = 0x9e8f7b;
+    // Warm earthy-slate 2.5D Zelda cliff rock — staggered organic rock faces, ZERO vertical ladders!
+    const rockHi = 0xb0a089;
+    const rockSun = 0x998975;
     const rockMid = 0x7a6c5b;
-    const rockDark = 0x574c40;
-    const rockCrevice = 0x332b24;
+    const rockDark = 0x594d41;
+    const rockCrevice = 0x342c24;
     const moss = 0x5f943c;
     const mossDark = 0x3e6626;
 
     c.fill(rockMid);
-    // Seamless periodic faceted stone texture (tiles smoothly across both 1-wide ridges and multi-column Village cliffs!)
+    // Base faceted rock grain (strictly periodic across 32x32)
     for (let y = 0; y < 32; y++) {
         for (let x = 0; x < 32; x++) {
-            const n = smoothPeriodicNoise(x, y, 32, 4, 412);
-            const n2 = smoothPeriodicNoise(x, y, 32, 8, 419);
-            if (n > 0.63) {
-                c.px(x, y, rockSun);
-            } else if (n < 0.35) {
-                c.px(x, y, rockDark);
-            } else if (n2 < 0.14) {
-                c.px(x, y, rockCrevice);
+            const n = smoothPeriodicNoise(x, y, 32, 5, 412);
+            const n2 = smoothPeriodicNoise(x, y, 32, 9, 439);
+            if (n > 0.64) c.px(x, y, rockSun);
+            else if (n < 0.34) c.px(x, y, rockDark);
+            else if (n2 < 0.16) c.px(x, y, rockDark);
+        }
+    }
+
+    // Staggered interlocking boulder/strata courses (seamless periodic wrap)
+    const rows = [
+        { y: 0, h: 10, splits: [3, 19] },
+        { y: 10, h: 11, splits: [11, 26] },
+        { y: 21, h: 11, splits: [5, 18] }
+    ];
+    for (const row of rows) {
+        // Organic wavy horizontal fracture between rock strata
+        for (let x = 0; x < 32; x++) {
+            const wave = Math.round(Math.sin((x / 32) * Math.PI * 4 + row.y) * 0.9);
+            const fy = (row.y + wave + 32) % 32;
+            c.px(x, fy, rockCrevice);
+            c.px(x, (fy + 1) % 32, rockHi);
+            c.px(x, (fy + 2) % 32, rockSun);
+            c.px(x, (fy + 31) % 32, rockDark);
+        }
+        // Short staggered vertical fissures inside each stratum (never continuous across rows!)
+        for (const sx of row.splits) {
+            for (let dy = 2; dy < row.h - 1; dy++) {
+                const jx = (sx + Math.round(Math.sin(dy * 0.9) * 0.8) + 32) % 32;
+                const py = (row.y + dy) % 32;
+                c.px(jx, py, dy === 2 ? rockDark : rockCrevice);
+                c.px((jx + 1) % 32, py, rockSun);
+                c.px((jx + 31) % 32, py, rockDark);
             }
         }
     }
-    // Natural staggered rocky strata & cracks (strictly periodic across 32x32)
-    for (let y = 0; y < 32; y++) {
-        const ledge1 = (8 + Math.round(Math.sin((y / 32) * Math.PI * 2) * 1.4) + 32) % 32;
-        const ledge2 = (23 + Math.round(Math.cos((y / 32) * Math.PI * 2 + 1.0) * 1.4) + 32) % 32;
-        c.px(ledge1, y, rockCrevice);
-        c.px((ledge1 + 1) % 32, y, rockSun);
-        c.px(ledge2, y, rockDark);
-        if (y % 8 === 3) {
-            const spanStart = (ledge1 + 2) % 32;
-            for (let k = 0; k < 12; k++) {
-                const x = (spanStart + k) % 32;
-                c.px(x, y, (x + y) % 3 === 0 ? rockCrevice : rockDark);
-                if (y + 1 < 32) c.px(x, y + 1, rockSun);
-            }
-        }
-        // Subtle tiny moss tufts tucked into crevices (never a full-height vertical strip!)
-        if (y === 6 || y === 21) {
-            c.px((ledge1 + 2) % 32, y, moss);
-            c.px((ledge1 + 3) % 32, y, mossDark);
-        }
-        if (y === 14) {
-            c.px((ledge2 + 2) % 32, y, moss);
-            c.px((ledge2 + 3) % 32, y, mossDark);
-        }
+    // Subtle organic moss pockets tucked into rock ledges
+    const mossSpots = [[5, 2], [22, 12], [10, 23], [27, 22]];
+    for (const [mx, my] of mossSpots) {
+        c.px(mx, my, moss);
+        c.px((mx + 1) % 32, my, moss);
+        c.px((mx + 1) % 32, (my + 1) % 32, mossDark);
     }
     return c.to64();
 }
@@ -677,58 +684,91 @@ function makeOrthogonalForge() {
     const ironHi = 0x606c7d;
 
     // Stone chimney (top-right)
+    // Stone chimney (right side) + gentle warm smoke puffs
     c.rect(62, 6, 16, 26, stoneMid);
     c.rect(62, 6, 16, 3, stoneHi);
+    c.rect(62, 6, 3, 26, stoneHi);
+    c.rect(75, 6, 3, 26, stoneDark);
     c.rect(64, 8, 12, 2, iron);
     c.rect(62, 14, 16, 1, stoneDark);
     c.rect(62, 21, 16, 1, stoneDark);
+    c.ellipse(70, 3, 4, 2, 0xcfd8dc);
+    c.ellipse(74, 1, 3, 1, 0xeceff1);
 
-    // Pitched slate forge roof (straight orthogonal front view matching house.png!)
+    // Pitched slate-terracotta forge roof with top-left light gradient matching house.png
     for (let y = 16; y < 52; y++) {
         const inset = Math.max(0, Math.floor((34 - y) * 0.45));
         const rx = 8 + inset;
         const rw = 80 - inset * 2;
-        const tileBand = ((y - 16) % 5 === 0) ? roofDark : ((y - 16) % 5 === 1 ? roofLight : roofMid);
-        c.rect(rx, y, rw, 1, tileBand);
-        for (let sx = rx + ((y % 2) * 4); sx < rx + rw; sx += 8) {
+        const rowMod = (y - 16) % 5;
+        for (let x = rx; x < rx + rw; x++) {
+            const leftLit = x < rx + rw * 0.45;
+            let col = rowMod === 0 ? roofDark : (rowMod === 1 ? (leftLit ? 0x8fa1b5 : roofLight) : (leftLit ? roofLight : roofMid));
+            if (y >= 46 && rowMod > 1) col = roofDark;
+            c.px(x, y, col);
+        }
+        for (let sx = rx + ((Math.floor((y - 16) / 5) % 2) * 4); sx < rx + rw; sx += 8) {
             c.px(sx, y, roofDark);
         }
     }
-    // Roof ridge beam & eaves
+    // Roof ridge beam, dormer trim & eaves
     c.rect(16, 16, 64, 3, timberHi);
+    c.rect(16, 19, 64, 1, timberDark);
     c.rect(8, 50, 80, 4, timber);
+    c.rect(8, 50, 80, 1, timberHi);
     c.rect(8, 53, 80, 2, timberDark);
 
     // Left enclosed stone workshop wall & right open-air smithy bay
     c.rect(12, 54, 72, 34, stoneMid);
+    // Warm furnace light cast onto surrounding stonework + staggered ashlar highlights
+    for (let y = 55; y < 86; y++) {
+        for (let x = 13; x < 48; x++) {
+            const blockRow = Math.floor((y - 54) / 6);
+            if ((y - 54) % 6 === 1) c.px(x, y, stoneHi);
+            else if ((x + blockRow * 7) % 13 === 0) c.px(x, y, stoneDark);
+        }
+    }
     // Stone courses
     for (let y = 60; y < 88; y += 6) {
         c.rect(12, y, 72, 1, stoneDark);
         for (let x = 16 + ((y % 12) ? 6 : 0); x < 82; x += 12) c.rect(x, y - 5, 1, 5, stoneDark);
     }
-    // Timber framing posts
-    c.rect(12, 54, 5, 34, timber);
-    c.rect(48, 54, 4, 34, timber);
-    c.rect(79, 54, 5, 34, timber);
+    // Timber framing posts with sunlit left bevel
+    for (const tx of [12, 48, 79]) {
+        const w = tx === 48 ? 4 : 5;
+        c.rect(tx, 54, w, 34, timber);
+        c.rect(tx, 54, 1, 34, timberHi);
+        c.rect(tx + w - 1, 54, 1, 34, timberDark);
+    }
     c.rect(12, 85, 72, 3, stoneDark);
 
-    // Glowing furnace arch (left bay)
+    // Glowing furnace arch (left bay) with warm ember spill
+    c.rect(19, 60, 24, 25, 0x3b2c26);
     c.rect(20, 62, 22, 23, iron);
-    c.rect(22, 60, 18, 4, stoneHi);
-    c.ellipse(31, 76, 8, 7, hearthOuter);
-    c.ellipse(31, 77, 6, 5, hearthMid);
-    c.ellipse(31, 78, 3, 3, hearthCore);
+    c.rect(21, 59, 20, 4, stoneHi);
+    c.ellipse(31, 76, 9, 8, 0xb83814);
+    c.ellipse(31, 76, 7, 6, hearthOuter);
+    c.ellipse(31, 77, 5, 4, hearthMid);
+    c.ellipse(31, 78, 3, 2, hearthCore);
+    c.px(27, 68, hearthMid); c.px(35, 67, hearthCore);
     c.rect(20, 82, 22, 4, stoneDark);
 
-    // Open-air smithy bay + Iron Anvil & Quench Barrel (right bay)
-    c.rect(53, 56, 25, 29, 0x2b2421);
-    // Wooden bench / tool rack on back wall
-    c.rect(56, 60, 19, 3, timberHi);
-    // Anvil on stump
-    c.rect(61, 78, 9, 7, timber);
-    c.rect(58, 73, 15, 5, iron);
-    c.rect(57, 72, 16, 2, ironHi);
-    c.rect(62, 77, 7, 2, iron);
+    // Open-air smithy bay + Iron Anvil, hanging forged blade & water quench barrel (right bay)
+    c.rect(53, 56, 25, 29, 0x241d1a);
+    // Wooden tool rack + gleaming forged sword hanging on wall
+    c.rect(55, 60, 21, 3, timberHi);
+    c.rect(58, 63, 2, 7, 0xb0bec5); c.px(58, 63, 0xeceff1); c.rect(57, 65, 4, 1, 0xd4af37);
+    // Water quench barrel (left of bay)
+    c.rect(54, 75, 7, 10, timber);
+    c.rect(54, 77, 7, 1, iron);
+    c.rect(54, 82, 7, 1, iron);
+    c.rect(55, 74, 5, 2, 0x4fc3f7);
+    // Anvil on oak stump
+    c.rect(65, 78, 8, 7, timber);
+    c.rect(65, 78, 2, 7, timberHi);
+    c.rect(62, 73, 14, 5, iron);
+    c.rect(61, 72, 15, 2, ironHi);
+    c.rect(66, 77, 6, 2, iron);
 
     c.outline(0x1b151a);
     return c.to64();
@@ -958,5 +998,23 @@ const slime2 = makeForestSlime(2);
 const slime3 = makeForestSlime(3);
 writePNG(path.join(monDir, 'slime_charger.png'), slime0);
 writePNG(path.join(monDir, 'slime_charger_sheet.png'), packHorizontalStrip([slime0, slime1, slime2, slime3]));
+
+// Strip trapped interior white background island inside well.png archway
+const wellPath = path.join(buildingsDir, 'well.png');
+if (fs.existsSync(wellPath)) {
+    const wellImg = decodePNG(wellPath);
+    const { width: w, height: h, data } = wellImg;
+    for (let y = Math.floor(h * 0.25); y < Math.floor(h * 0.68); y++) {
+        for (let x = Math.floor(w * 0.25); x < Math.floor(w * 0.75); x++) {
+            const idx = (y * w + x) * 4;
+            const r = data[idx], g = data[idx + 1], b = data[idx + 2], a = data[idx + 3];
+            // Pure trapped white/near-white background island inside the well roof arch
+            if (a > 0 && r >= 235 && g >= 235 && b >= 235) {
+                data[idx] = 0; data[idx + 1] = 0; data[idx + 2] = 0; data[idx + 3] = 0;
+            }
+        }
+    }
+    writePNG(wellPath, wellImg);
+}
 
 console.log('[Polish Pass] Done! All terrains, Dual-Grid banks, orthogonal props, buildings & forest slime polished.');
