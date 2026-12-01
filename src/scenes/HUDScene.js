@@ -63,16 +63,26 @@ class HUDScene extends Phaser.Scene {
         this.isDialogueActive = false;
 
         // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Carte / Pause (profondeur 30)
+        // Voile plein écran pour masquer proprement le HUD d'exploration derrière le menu
         this.menuBox = this.add.graphics().setDepth(30);
-        this.menuBox.fillStyle(0x0c151c, 0.95);
+        this.menuBox.fillStyle(0x05090e, 0.72);
+        this.menuBox.fillRect(0, 0, 800, 600);
+        this.menuBox.fillStyle(0x0c151c, 0.97);
         this.menuBox.lineStyle(4, 0xb89947);
-        this.menuBox.fillRoundedRect(50, 50, 700, 400, 8);
-        this.menuBox.strokeRoundedRect(50, 50, 700, 400, 8);
+        this.menuBox.fillRoundedRect(50, 44, 700, 486, 8);
+        this.menuBox.strokeRoundedRect(50, 44, 700, 486, 8);
         this.menuBox.lineStyle(2, 0x5c4620);
-        this.menuBox.strokeRoundedRect(56, 56, 688, 388, 5);
+        this.menuBox.strokeRoundedRect(56, 50, 688, 474, 5);
 
-        this.menuTitle = this.add.text(72, 68, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(30);
-        this.menuContent = this.add.text(72, 116, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(30);
+        this.menuTitle = this.add.text(72, 62, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(30);
+        this.menuContent = this.add.text(72, 108, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(30);
+        this.menuFooter = this.add.text(400, 508, "[I] Inv  [J] Quêtes  [K] Craft  [C] Perso  [M] Carte  |  [Échap] Fermer", {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#90a4ae',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(0.5, 0.5).setDepth(31);
 
         this.itemIcons = [];
         this.extendedIcons = [];
@@ -85,7 +95,7 @@ class HUDScene extends Phaser.Scene {
 
         this.mapOverlayGraphics = this.add.graphics().setDepth(30);
         this.mapOverlayGraphics.setVisible(false);
-        this.menuGroup = this.add.group([this.menuBox, this.menuTitle, this.menuContent, this.mapOverlayGraphics]);
+        this.menuGroup = this.add.group([this.menuBox, this.menuTitle, this.menuContent, this.menuFooter, this.mapOverlayGraphics]);
         this.menuGroup.setVisible(false);
         this.isMenuActive = false;
         this.menuSelectionIndex = 0;
@@ -93,6 +103,7 @@ class HUDScene extends Phaser.Scene {
         // 3. HUD minimal d'exploration (profondeur 10)
         this.hudBarGraphics = this.add.graphics().setDepth(10);
         this.hudHpText = this.add.text(22, 18, "PV 100/100", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', stroke: '#000', strokeThickness: 2 }).setDepth(10);
+        this.hudLevelGoldText = this.add.text(234, 18, "Nv.1  0G", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(10);
         this.hudMpText = this.add.text(22, 35, "PM 50/50", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#e1f5fe', stroke: '#000', strokeThickness: 2 }).setDepth(10);
         this.hudZoneText = this.add.text(18, 54, "● Zone Paisible", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#8ae645', stroke: '#000', strokeThickness: 2 }).setDepth(10);
         this.hudToolText = this.add.text(18, 69, "Outil: Mains nues", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 }).setDepth(10);
@@ -187,6 +198,7 @@ class HUDScene extends Phaser.Scene {
         this.num2Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO);
         this.num3Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE);
         this.num4Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.FOUR);
+        this.num5Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.FIVE);
 
         // Placement d'un repère personnel à la souris lorsque la carte est ouverte
         if (this.input && typeof this.input.on === 'function') {
@@ -396,6 +408,7 @@ class HUDScene extends Phaser.Scene {
 
         const lowHpPrefix = hpRatio <= 0.3 ? '[!] ' : '';
         if (this.hudHpText) this.hudHpText.setText(`${lowHpPrefix}PV ${Math.ceil(curHp)}/${maxHp}`);
+        if (this.hudLevelGoldText) this.hudLevelGoldText.setText(`Nv.${curLvl}  ${p.gold || 0}G`);
         if (this.hudMpText) {
             this.hudMpText.setText(hasStamina
                 ? `PM ${Math.ceil(curMp)}/${maxMp}  END ${Math.ceil(p.stamina)}`
@@ -648,7 +661,12 @@ class HUDScene extends Phaser.Scene {
 
         const im = this._getInputManager();
         const worldScene = this.scene ? this.scene.get('WorldScene') : null;
-        const worldActive = Boolean(worldScene && worldScene.player && worldScene.active !== false && !worldScene.isPaused && !worldScene.isSleeping);
+        const wsActive = worldScene
+            ? (worldScene.sys && typeof worldScene.sys.isActive === 'function'
+                ? (worldScene.sys.isActive() && !worldScene.sys.isPaused() && !worldScene.sys.isSleeping())
+                : (worldScene.active !== false && !worldScene.isPaused && !worldScene.isSleeping))
+            : false;
+        const worldActive = Boolean(worldScene && worldScene.player && wsActive);
         if (im && typeof im.update === 'function' && (this.isMenuActive || this.isDialogueActive || !worldActive)) {
             im.update(time);
         }
@@ -761,6 +779,7 @@ class HUDScene extends Phaser.Scene {
             if (this._isKeyJustDown(this.num2Key) && recipes[1]) this._tryCraft(recipes[1].id);
             if (this._isKeyJustDown(this.num3Key) && recipes[2]) this._tryCraft(recipes[2].id);
             if (this._isKeyJustDown(this.num4Key) && recipes[3]) this._tryCraft(recipes[3].id);
+            if (this._isKeyJustDown(this.num5Key) && recipes[4]) this._tryCraft(recipes[4].id);
         } else if (menuKind === "INVENTAIRE") {
             if (navY !== 0) {
                 this.menuSelectionIndex = (this.menuSelectionIndex + navY + 2) % 2;
@@ -1241,6 +1260,9 @@ class HUDScene extends Phaser.Scene {
             this.typewriterEvent.remove();
             this.typewriterEvent = null;
         }
+        if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.dialogueGroup) {
+            this.tweens.killTweensOf(this.dialogueGroup.getChildren());
+        }
         this.dialogueGroup.setAlpha(1);
         this.dialogueGroup.setVisible(true);
         this.dialogueName.setText(npcName || '');
@@ -1291,11 +1313,18 @@ class HUDScene extends Phaser.Scene {
         this.isDialogueActive = false;
 
         const duration = this._isReducedMotion() ? 0 : 200;
+        if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.dialogueGroup) {
+            this.tweens.killTweensOf(this.dialogueGroup.getChildren());
+        }
         this.tweens.add({
             targets: this.dialogueGroup.getChildren(),
             alpha: 0,
             duration,
-            onComplete: () => this.dialogueGroup.setVisible(false)
+            onComplete: () => {
+                if (!this.isDialogueActive) {
+                    this.dialogueGroup.setVisible(false);
+                }
+            }
         });
 
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
@@ -1365,16 +1394,28 @@ class HUDScene extends Phaser.Scene {
             this._craftFeedback = null;
             this._lastCraftedEquipCandidate = null;
             this.clearItemIcons();
+            const menuTargets = this.menuGroup ? this.menuGroup.getChildren() : [];
+            if (this.tweens && typeof this.tweens.killTweensOf === 'function') {
+                this.tweens.killTweensOf(menuTargets);
+            }
             const duration = this._isReducedMotion() ? 0 : 200;
             this.tweens.add({
-                targets: this.menuGroup.getChildren(),
+                targets: menuTargets,
                 alpha: 0,
                 duration,
                 onComplete: () => {
-                    this.menuGroup.setVisible(false);
-                    this.clearItemIcons();
+                    if (!this.isMenuActive) {
+                        this.menuGroup.setVisible(false);
+                        this.clearItemIcons();
+                    }
                 }
             });
+            // Empêcher le clic souris sur un bouton de menu de déclencher un coup d'épée à la reprise de WorldScene
+            const imClose = this._getInputManager();
+            if (imClose && imClose._mouseState) {
+                imClose._mouseState.leftJustDown = false;
+                imClose._mouseState.rightJustDown = false;
+            }
             if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
                 window.audioManager.play('ui_close');
             }
@@ -1386,8 +1427,11 @@ class HUDScene extends Phaser.Scene {
             return;
         }
 
-        // Clean up previous icons before building new tab
+        // Clean up previous icons & kill any in-flight close tween before opening new tab
         this._recordOpenConfirmGuard();
+        if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.menuGroup) {
+            this.tweens.killTweensOf(this.menuGroup.getChildren());
+        }
 
         this.clearItemIcons();
         if (this.contextPromptText) this.contextPromptText.setVisible(false);
@@ -1432,23 +1476,56 @@ class HUDScene extends Phaser.Scene {
 
         let content = "";
         if (type === "INVENTAIRE") {
-            content = "Or : " + gs.player.gold + " G\n\nObjets :\n";
+            const getOwnedQty = (id) => {
+                const found = (gs.inventory || []).find(i => i && i.id === id);
+                return found ? found.qty : 0;
+            };
+            const eq = gs.equipment || {};
+            const inferSlot = (item) => {
+                if (!item) return null;
+                if (item.slot) return item.slot;
+                if (item.id === 'hatchet') return 'tool';
+                if (item.id === 'reinforced_staff' || item.id === 'sword_iron') return 'weapon';
+                return null;
+            };
+            content = `Or : ${gs.player.gold} G   |   HP : ${gs.player.hp}/${gs.player.maxHp}   |   Nv. ${gs.player.level}\n\nObjets :\n`;
             if (gs.inventory.length === 0) {
-                content += "(Vide)\n";
+                content += "(Sac vide — récoltez des ressources dans le monde)\n";
             } else {
-                const startY = 190;
-                const rowHeight = 38;
-                gs.inventory.forEach((item, index) => {
+                const startY = 172;
+                const rowHeight = 34;
+                const visibleItems = gs.inventory.slice(0, 7);
+                visibleItems.forEach((item, index) => {
                     const rowY = startY + (index * rowHeight);
-                    this.createItemIcon(75, rowY, item);
+                    this.createItemIcon(74, rowY, item);
                     content += "       - " + item.name + " (x" + item.qty + ")\n\n";
+                    const slot = inferSlot(item);
+                    if (slot) {
+                        const isEq = Boolean(eq[slot] && eq[slot].id === item.id);
+                        this._addMenuButton(560, rowY + 8, isEq ? '[Équipé ✓]' : '[Équiper]', () => {
+                            if (isEq && typeof gs.unequipItem === 'function') {
+                                gs.unequipItem(slot);
+                                const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+                                if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
+                                this._hudDirty = true;
+                                this.refreshActiveMenu();
+                            } else {
+                                this._equipItem(Object.assign({ slot }, item));
+                            }
+                        }, { color: isEq ? '#8ae645' : '#4fc3f7', fontSize: '9px' });
+                    }
                 });
+                if (gs.inventory.length > 7) {
+                    content += `  (+${gs.inventory.length - 7} autre(s) objet(s))\n`;
+                }
             }
+            const potQty = getOwnedQty('potion');
+            const berryQty = getOwnedQty('berry');
             const sel0 = this.menuSelectionIndex === 0 ? '> ' : '  ';
             const sel1 = this.menuSelectionIndex === 1 ? '> ' : '  ';
-            content += `\n${sel0}[1] Utiliser Potion de Soin (+30 HP)`;
-            content += `\n${sel1}[2] Utiliser Baie sauvage (+15 HP)`;
-            content += "\n\nStatistiques :\nHP: " + gs.player.hp + "/" + gs.player.maxHp + "\nNiveau: " + gs.player.level;
+            content += `\n${sel0}[1] Utiliser Potion de Soin (+30 HP) [x${potQty}]`;
+            content += `\n${sel1}[2] Utiliser Baie sauvage (+15 HP) [x${berryQty}]`;
+            content += "\n\nStatistiques :\nHP: " + gs.player.hp + "/" + gs.player.maxHp + "   Niveau: " + gs.player.level;
         } else if (type === "QUETES") {
             const worldScene = this.scene.get('WorldScene');
             const activeMap = (worldScene && worldScene.targetMapName) || 'Village';
@@ -1483,7 +1560,7 @@ class HUDScene extends Phaser.Scene {
             const isWorkbench = (type === "WORKBENCH");
             content += (isWorkbench
                 ? "Atelier : choisissez une recette (Souris/Clavier/Manette)\n\n"
-                : "Choisissez une recette (touches 1-4 ou clic) :\n\n");
+                : "Choisissez une recette (touches 1-5 ou clic) :\n\n");
 
             const getOwned = (id) => {
                 const f = gs.inventory.find(i => i.id === id);

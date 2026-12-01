@@ -666,6 +666,17 @@ class GameManager {
     }
 
     /**
+     * Unequips an item from the given equipment slot ('weapon' | 'armor' | 'tool' | 'accessory')
+     */
+    unequipItem(slot) {
+        if (!slot || !this.equipment || !Object.prototype.hasOwnProperty.call(this.equipment, slot)) return false;
+        if (!this.equipment[slot]) return false;
+        this.equipment[slot] = null;
+        this.save();
+        return true;
+    }
+
+    /**
      * Returns total effective attack damage (base damage + equipped weapon/accessory bonuses).
      * @returns {number}
      */

@@ -256,8 +256,11 @@ class ResourceNode extends Phaser.Physics.Arcade.Sprite {
         const yieldCount = (typeof rawYield === 'number' && Number.isFinite(rawYield) && rawYield > 0)
             ? Math.floor(rawYield)
             : 1;
-        const qty = Math.min(this.quantity, yieldCount);
-        this.quantity = Math.max(0, this.quantity - qty);
+        // Le bonus d'outil (ex: Hachette +1) s'ajoute réellement au rendement au lieu d'être plafonné sur les nœuds quantity=1
+        const baseConsume = Math.min(this.quantity, 1);
+        const toolBonus = Math.max(0, yieldCount - 1);
+        const qty = baseConsume + toolBonus;
+        this.quantity = Math.max(0, this.quantity - baseConsume);
 
         if (!reducedMotion && activeScene && activeScene.tweens && typeof activeScene.tweens.add === 'function') {
             activeScene.tweens.add({

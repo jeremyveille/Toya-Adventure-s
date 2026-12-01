@@ -651,6 +651,10 @@ class InputManager {
 
     _isSceneActiveForInput(scene) {
         if (!scene) return false;
+        if (scene.sys && typeof scene.sys.isActive === 'function') {
+            const sleeping = (typeof scene.sys.isSleeping === 'function') ? scene.sys.isSleeping() : false;
+            return scene.sys.isActive() && !sleeping;
+        }
         return scene.active !== false && !scene.isSleeping;
     }
 
