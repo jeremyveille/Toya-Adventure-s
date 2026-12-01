@@ -73,3 +73,22 @@
   - Chrome live (`live_iter4`, 5 captures) : **0 erreur console, 0 warning, 0 exception, 0 404** ; Place du Village, Forge de Borin, Entrée du Sanctuaire, intérieur `AncientSanctuary`, récolte `Cristal Runique`, activation Autel Runique (`80 XP`, `50 Or`, Épée de Fer portée sur Toya et visible dans `ARM`) tous validés visuellement.
 - **Note qualité** : **88 / 100 → 92.5 / 100 (+4.5 pts ; +30.5 pts cumulés depuis baseline 62/100)**.
 - **Prochaines priorités (Itération 5)** : `IMP-14` (extraction modulaire `WorldFactory` hors de `WorldScene.js`) et `IMP-17` (quête dédiée du Sanctuaire Ancien reliant Borin, le Donjon et le Gardien).
+
+## Itération 5 — Audit Profond Live (Zones Non Testées), Correctifs P1 & Quête du Sanctuaire
+- **Déclencheur** : nouvel audit critique réel en Chrome (`live_iter5_before`) sur `ClearingCabin`, `Pont des Frontières`, Atelier 5 recettes, marche physique dans le portail du Sanctuaire et accessibilité du coffre.
+- **Vrais bugs P1/P2 découverts grâce au test physique live** :
+  1. **`IMP-18` (P1)** : `createExtraDoor` référençait `this.doors` au lieu de `this.doorGroup` → impossible d'entrer ou sortir de `AncientSanctuary` en marchant !
+  2. **`IMP-19` (P1)** : carré d'herbe verte extérieure sous le coffre `'o'` à l'intérieur de `ClearingCabin` et `House1`.
+  3. **`IMP-20` (P1/P2)** : bordure d'herbe verte dessinée sur le haut des murs du donjon souterrain + coffre `(7,2)` bloqué par le rayon/priorité de l'Autel `(7,3)` + portail Village trop proche du spawn slime `(11,18)`.
+  4. **`IMP-21` (P1/P2)** : badge HUD figé sur `● Zone Paisible` à l'arrivée dans `AncientSanctuary` + compteur `Cuivre` absent de la barre ressources de l'Atelier.
+- **Modifications réalisées** :
+  - `WorldScene.js` + `maps.js` : `this.doorGroup` corrigé, portail Village décalé en `(14, 19.5)`, coffre du Sanctuaire en `(7, 1)`, coping pierre sombre en biome `dungeon`, émission initiale `ZoneChanged`.
+  - `TerrainRenderer.js` : plancher bois sur toute tuile non-mur en carte intérieure (`isIndoorMap`).
+  - `HUDScene.js` : synchronisation initiale de la zone dès `create()`, compteur `Cuivre` dynamique dans la barre ressources de l'Atelier (espacement ajusté pour 5 recettes).
+  - `quests.js` + `WorldScene.js` : ajout de la quête 2 étapes `sanctuary_forge` (*Les Runes du Sanctuaire*) confiée par Borin le Forgeron.
+  - `tests/test_spritekiln_refonte_suite.js` : assertions anti-régression `doorGroup` (entrée/sortie), `sanctuary_forge` et `xp === 80`.
+- **Tests & Résultats avant/après** :
+  - `npm test` : **326 / 326 PASS** ; `validate_assets.js` : **184 / 184 PASS**.
+  - Chrome live (`live_iter5_after`) : **0 erreur console, 0 warning, 0 exception, 0 404** ; entrée physique `Village → AncientSanctuary` (`▲ Zone Sauvage` dès frame 0), sortie physique `AncientSanctuary → Village`, coffre `(7,1)` (`▸ [E] Ouvrir le coffre`), plancher bois continu dans `ClearingCabin`, Atelier 5 recettes avec `Cuivre` tous validés visuellement.
+- **Note qualité** : **92.5 / 100 → 94.5 / 100 (+2.0 pts ; +32.5 pts cumulés depuis baseline 62/100)**.
+- **Prochaine priorité** : `IMP-14` (modularisation progressive de `WorldScene.js` en gardant la compatibilité browser/Node).

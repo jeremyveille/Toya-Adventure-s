@@ -73,4 +73,21 @@
 | Stabilité et tests | 5 | 5 | **5 / 5** | 0 | **326 / 326** tests headless + **184 / 184** QA assets + **0 erreur console / 0 warning / 0 exception / 0 404** en Chrome live. |
 | **TOTAL** | **100** | **88 / 100** | **92.5 / 100** | **+4.5 pts** | **Progression cumulée : 62 → 92.5 / 100 (+30.5 pts) en 4 itérations mesurées et réversibles.** |
 
+## Réévaluation — Après Itération 5 (Audit Profond & Correctifs P1 Réels)
+
+| Catégorie | Max | Itér. 4 | Après Itér. 5 | Delta | Observations concrètes vérifiées en live Chrome |
+|---|---:|---:|---:|---:|---|
+| Direction artistique | 15 | 13.5 | **14 / 15** | +0.5 | Suppression de la tuile d'herbe verte sous les coffres intérieurs (`ClearingCabin`/`House1`) et de la bordure verte sur les murs du donjon souterrain `AncientSanctuary`. |
+| Rendu 2.5D | 10 | 9 | **9 / 10** | 0 | Intérieurs, ponts, rivières, falaises et donjon 100 % cohérents ; zéro couture. |
+| Exploration | 10 | 9.5 | **10 / 10** | +0.5 | **Bug P1 réel éliminé** : entrée et sortie physiques du portail `Village ↔ AncientSanctuary` désormais vérifiées à pied en Chrome live (`this.doorGroup`), coffre du Sanctuaire accessible avec prompt `▸ [E] Ouvrir le coffre`. |
+| Combat | 10 | 9 | **9 / 10** | 0 | Slime + Boss vérifiés ; portail déplacé en `(14, 19.5)` loin du spawn slime `(11, 18)`. |
+| Récolte et craft | 10 | 9.5 | **9.5 / 10** | 0 | Compteur `Cuivre` ajouté à la barre ressources de l'Atelier dès que `Épée de Fer` est débloquée (5 colonnes nettes). |
+| Fusion Zelda × Albion | 10 | 9.5 | **10 / 10** | +0.5 | Quête dédiée `Les Runes du Sanctuaire` (`sanctuary_forge`) confiée par Borin le Forgeron reliant Village → Sanctuaire → Récolte Cristal → Autel Runique → Épée de Fer → retour Forge. |
+| Level design | 10 | 9 | **9.5 / 10** | +0.5 | Espace d'une tuile entre Coffre `(7,1)` et Autel `(7,3)` dans `AncientSanctuary`, portail dégagé du spawn ennemi. |
+| Interface et contrôles | 10 | 9.5 | **9.5 / 10** | 0 | Badge `▲ Zone Sauvage` synchronisé dès la frame 0 dans `AncientSanctuary` (et toute carte). Manette physique réelle reste non évaluée en live (couverte par `T4-02`). |
+| Performances | 5 | 5 | **5 / 5** | 0 | ~60 FPS stables sur toutes les cartes et transitions. |
+| Architecture et maintenabilité | 5 | 4 | **4 / 5** | 0 | `WorldScene.js` (~2 500 lignes) reste le principal chantier de refactoring (`IMP-14`). |
+| Stabilité et tests | 5 | 5 | **5 / 5** | 0 | **326 / 326** tests headless (incluant assertions `doorGroup` + `sanctuary_forge` + `xp: 80`) + **184 / 184** QA assets + **0 erreur console / 0 exception / 0 404** en Chrome live. |
+| **TOTAL** | **100** | **92.5 / 100** | **94.5 / 100** | **+2.0 pts** | **Preuve concrète de l'intérêt de l'audit continu : même à 92.5/100, un test physique live a débusqué 4 vrais bugs P1/P2 critiques.** |
+
 > Note d'honnêteté : seule la manette physique réelle (matériel USB/BT) reste non évaluée en live (couverte par la suite automatisée `T4-02` et `test_iteration1_suite.js`). Le combat Boss, les calques d'équipement portés, le soin rapide `[H]` et les falaises de `Village` ont tous été réellement vérifiés en Chrome.
