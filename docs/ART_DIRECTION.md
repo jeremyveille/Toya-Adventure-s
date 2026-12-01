@@ -15,6 +15,6 @@
 - **Bois & Architecture** : chêne chaud `#a87544`, crépi crème `#f5ead0`, tuiles terre cuite `#c85a32`.
 
 ## Règles de contrôle qualité SpriteKiln
-- Pipeline local : `scripts/spritekiln/` (ComfyUI `127.0.0.1:8188`, `flux-2-klein-4b`, `spritekiln_klein_pixel_art` LoRA, `SK_PixelPerfect`, `SK_BackgroundRemove`, `SK_LayerExtract`, `polish_world_tiles_and_props.js`).
+- Pipeline local : `scripts/spritekiln/` (ComfyUI `127.0.0.1:8188`, `qwen_image_2.1_turbo_int8_convrot` 8 steps, `qwen3vl_8b_int8_convrot`, `qwen_image_2.1_vae_bf16`, `SK_PixelPerfect`, `SK_BackgroundRemove`, `SK_LayerExtract`, `polish_world_tiles_and_props.js`).
 - Validation automatisée : `node scripts/spritekiln/validate_assets.js` (dimensions exactes, alpha, zéro fond uni, verrou `assets/collection.webp` = 1 422 058 octets).
 - Inspection obligatoire dans le jeu réel (screenshots Chrome) avant validation définitive : tout asset généré présentant des coutures, du bruit basse fréquence, une perspective biaisée ou une silhouette illisible est corrigé ou remplacé.
