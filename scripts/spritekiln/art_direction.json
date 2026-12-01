@@ -4,15 +4,19 @@
   "engine": "Phaser 3.55.2 (2.5D orthogonal 64x64 grid, pixelArt: true)",
   "pipeline": {
     "tool": "ComfyUI + ComfyUI-SpriteKiln (local only)",
-    "unet": "flux-2-klein-4b.safetensors",
-    "clip": "qwen_3_4b.safetensors",
-    "clipType": "flux2",
-    "vae": "flux2-vae.safetensors",
-    "lora": "spritekiln_klein_pixel_art.safetensors",
+    "family": "qwen_image_2.1_turbo",
+    "unet": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+    "clip": "qwen3vl_8b_int8_convrot.safetensors",
+    "clipType": "qwen_image",
+    "vae": "qwen_image_2.1_vae_bf16.safetensors",
+    "lora": null,
     "bgRemoval": "birefnet.safetensors",
-    "steps": 4,
+    "steps": 8,
     "cfg": 1.0,
-    "sampler": "euler"
+    "sampler": "euler",
+    "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
+    "cacheDevice": "auto",
+    "cacheDtype": "default"
   },
   "artDirection": {
     "style": "modern 16/32-bit pixel art, warm medieval fantasy RPG",

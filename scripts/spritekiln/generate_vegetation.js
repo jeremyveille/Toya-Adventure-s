@@ -1,7 +1,7 @@
 /**
  * scripts/spritekiln/generate_vegetation.js
  * Phase 2: Generates all coherent vegetation sprites & variants via ComfyUI-SpriteKiln
- * (FLUX.2 klein 4B + SK_PixelPerfect + SK_BackgroundRemove + Toya Master Palette + SK_Cleanup).
+ * (Qwen Image 2.1 Turbo Int8 + SK_PixelPerfect + SK_BackgroundRemove + Toya Master Palette + SK_Cleanup).
  * Separates pixel-art shadows cleanly and preserves exact manifest dimensions & canopy occlusion.
  */
 

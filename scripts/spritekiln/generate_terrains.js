@@ -1,7 +1,7 @@
 /**
  * scripts/spritekiln/generate_terrains.js
  * Phase 1: Generates all 19 seamless 64x64 terrain tilesets & Dual-Grid wang16 transitions
- * via local ComfyUI + ComfyUI-SpriteKiln (FLUX.2 klein 4B + SK_SeamlessTiling + SK_SeamlessVAEDecode).
+ * via local ComfyUI + ComfyUI-SpriteKiln (Qwen Image 2.1 Turbo Int8 + SK_SeamlessTiling + SK_SeamlessVAEDecode).
  */
 
 const fs = require('fs');

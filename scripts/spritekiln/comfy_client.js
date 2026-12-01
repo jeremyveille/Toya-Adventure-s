@@ -1,6 +1,6 @@
 /**
  * scripts/spritekiln/comfy_client.js
- * Automated local ComfyUI + ComfyUI-SpriteKiln API client and official workflow builders.
+ * Automated local ComfyUI + ComfyUI-SpriteKiln API client and Qwen Image 2.1 Turbo workflow builders.
  * Zero paid APIs, zero cloud dependencies — strictly targets 127.0.0.1:8188 using local open-weight models.
  */
 
@@ -11,6 +11,10 @@ const ART = JSON.parse(fs.readFileSync(path.join(__dirname, 'art_direction.json'
 const COMFY_URL = process.env.COMFY_URL || 'http://127.0.0.1:8188';
 const MASTER_HEX = ART.masterPalette.hexList.join(' ');
 const OUTLINE_HEX = ART.masterPalette.outlineHex || '#1b151a';
+
+function roundTo32(n) {
+    return Math.max(32, Math.round(n / 32) * 32);
+}
 
 async function checkServer() {
     const res = await fetch(`${COMFY_URL}/system_stats`);
@@ -84,28 +88,20 @@ async function queueAndFetch(workflow, saveNodeId = 'save', timeoutMs = 180000) 
     throw new Error(`ComfyUI job ${promptId} timed out after ${timeoutMs}ms`);
 }
 
-function baseModelNodes(loraStrength = 0.85) {
-    return {
+function baseModelNodes(loraStrength = 0) {
+    const useLora = Boolean(ART.pipeline.lora) && loraStrength > 0;
+    const nodes = {
         unet: {
             class_type: 'UNETLoader',
-            _meta: { title: 'FLUX.2 klein 4B (Apache 2.0)' },
+            _meta: { title: 'Qwen Image 2.1 Turbo Int8 (Apache 2.0)' },
             inputs: {
                 unet_name: ART.pipeline.unet,
                 weight_dtype: 'default'
             }
         },
-        lora: {
-            class_type: 'LoraLoaderModelOnly',
-            _meta: { title: 'SpriteKiln Pixel Art LoRA' },
-            inputs: {
-                model: ['unet', 0],
-                lora_name: ART.pipeline.lora,
-                strength_model: loraStrength
-            }
-        },
         clip: {
             class_type: 'CLIPLoader',
-            _meta: { title: 'Qwen3-4B CLIP (Apache 2.0)' },
+            _meta: { title: 'Qwen3-VL-8B Int8 CLIP (Apache 2.0)' },
             inputs: {
                 clip_name: ART.pipeline.clip,
                 type: ART.pipeline.clipType,
@@ -114,16 +110,61 @@ function baseModelNodes(loraStrength = 0.85) {
         },
         vae: {
             class_type: 'VAELoader',
-            _meta: { title: 'FLUX.2 VAE (Apache 2.0)' },
+            _meta: { title: 'Qwen Image 2.1 VAE BF16 (Apache 2.0)' },
             inputs: {
                 vae_name: ART.pipeline.vae
             }
         }
     };
+
+    if (useLora) {
+        nodes.lora = {
+            class_type: 'LoraLoaderModelOnly',
+            _meta: { title: 'Qwen Image 2.1 LoRA' },
+            inputs: {
+                model: ['unet', 0],
+                lora_name: ART.pipeline.lora,
+                strength_model: loraStrength
+            }
+        };
+    }
+
+    nodes.model_cache = {
+        class_type: 'QwenImage21Cache',
+        _meta: { title: 'Qwen Image 2.1 KV Cache' },
+        inputs: {
+            model: [useLora ? 'lora' : 'unet', 0],
+            device: ART.pipeline.cacheDevice || 'auto',
+            dtype: ART.pipeline.cacheDtype || 'default'
+        }
+    };
+
+    return nodes;
+}
+
+function buildSchedulerNode(steps = ART.pipeline.steps) {
+    if (ART.pipeline.sigmas) {
+        return {
+            class_type: 'ManualSigmas',
+            _meta: { title: 'Qwen Image 2.1 Turbo 8-step Sigmas' },
+            inputs: { sigmas: ART.pipeline.sigmas }
+        };
+    }
+    return {
+        class_type: 'BasicScheduler',
+        _meta: { title: 'Qwen Image 2.1 Scheduler' },
+        inputs: {
+            model: ['model_cache', 0],
+            scheduler: 'simple',
+            steps,
+            denoise: 1.0
+        }
+    };
 }
 
 /**
- * Official SpriteKiln Seamless Tile workflow (FLUX.2 klein 4B + SK_SeamlessTiling + SK_SeamlessVAEDecode + SK_PixelPerfect + SK_Palette).
+ * Official SpriteKiln Seamless Tile workflow
+ * (Qwen Image 2.1 Turbo Int8 + SK_SeamlessTiling + SK_SeamlessVAEDecode + SK_PixelPerfect + SK_Palette).
  */
 function buildSeamlessTileWorkflow(opts) {
     const {
@@ -131,7 +172,7 @@ function buildSeamlessTileWorkflow(opts) {
         seed = 1001,
         genSize = 512,
         pixelSize = 32,
-        loraStrength = 0.85,
+        loraStrength = 0,
         paletteHex = MASTER_HEX,
         colors = 16,
         dither = 'bayer-2',
@@ -139,6 +180,7 @@ function buildSeamlessTileWorkflow(opts) {
         prefix = 'toya_tile'
     } = opts;
 
+    const size = roundTo32(genSize);
     const fullPrompt = `${prompt}, ${ART.artDirection.promptSuffixTile}`;
     const wf = {
         ...baseModelNodes(loraStrength),
@@ -146,20 +188,20 @@ function buildSeamlessTileWorkflow(opts) {
             class_type: 'SK_SeamlessTiling',
             _meta: { title: 'SK Seamless Tiling' },
             inputs: {
-                model: ['lora', 0],
+                model: ['model_cache', 0],
                 axes: 'both',
                 align: 2
             }
         },
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Positive Prompt' },
-            inputs: { text: fullPrompt, clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
+        encode: {
+            class_type: 'TextEncodeQwenImage21',
+            _meta: { title: 'Encode Tile Prompt' },
+            inputs: {
+                clip: ['clip', 0],
+                prompt: fullPrompt,
+                negative_prompt: '',
+                resolution: size
+            }
         },
         noise: {
             class_type: 'RandomNoise',
@@ -171,8 +213,8 @@ function buildSeamlessTileWorkflow(opts) {
             _meta: { title: 'CFG Guider' },
             inputs: {
                 model: ['seamless', 0],
-                positive: ['pos', 0],
-                negative: ['neg', 0],
+                positive: ['encode', 0],
+                negative: ['encode', 1],
                 cfg: ART.pipeline.cfg
             }
         },
@@ -181,15 +223,11 @@ function buildSeamlessTileWorkflow(opts) {
             _meta: { title: 'Euler Sampler' },
             inputs: { sampler_name: ART.pipeline.sampler }
         },
-        scheduler: {
-            class_type: 'Flux2Scheduler',
-            _meta: { title: 'Flux2 4-step Scheduler' },
-            inputs: { steps: ART.pipeline.steps, width: genSize, height: genSize }
-        },
+        scheduler: buildSchedulerNode(),
         latent: {
-            class_type: 'EmptyFlux2LatentImage',
+            class_type: 'EmptyLatentImage',
             _meta: { title: 'Empty Latent' },
-            inputs: { width: genSize, height: genSize, batch_size: 1 }
+            inputs: { width: size, height: size, batch_size: 1 }
         },
         sample: {
             class_type: 'SamplerCustomAdvanced',
@@ -209,7 +247,7 @@ function buildSeamlessTileWorkflow(opts) {
                 samples: ['sample', 0],
                 vae: ['vae', 0],
                 axes: 'both',
-                pad_latent: 8
+                pad_latent: 4
             }
         },
         pixel: {
@@ -253,7 +291,7 @@ function buildSeamlessTileWorkflow(opts) {
 
 /**
  * Official SpriteKiln Isolated Transparent Pixel-Art Sprite workflow
- * (FLUX.2 klein 4B + optional Style/Subject ReferenceLatent + BiRefNet + SK_BackgroundRemove + SK_PixelPerfect + SK_Palette + SK_Cleanup).
+ * (Qwen Image 2.1 Turbo Int8 + optional Subject/Style refs via TextEncodeQwenImage21 + optional native RGBA or BiRefNet/Border-Flood + SK_PixelPerfect + SK_Palette + SK_Cleanup).
  */
 function buildSpriteWorkflow(opts) {
     const {
@@ -263,7 +301,7 @@ function buildSpriteWorkflow(opts) {
         genHeight = 768,
         pixelWidth = 48,
         pixelHeight = 48,
-        loraStrength = 0.85,
+        loraStrength = 0,
         outline = 'outer_auto',
         outlineColor = OUTLINE_HEX,
         darken = 0.45,
@@ -271,12 +309,16 @@ function buildSpriteWorkflow(opts) {
         colors = 24,
         dither = 'none',
         useBiRefNet = false,
+        nativeAlpha = false,
         bgTolerance = 0.14,
         styleRefName = null,
         subjectRefName = null,
         suffixType = 'sprite',
         prefix = 'toya_sprite'
     } = opts;
+
+    const w = roundTo32(genWidth);
+    const h = roundTo32(genHeight);
 
     const suffix = suffixType === 'icon'
         ? ART.artDirection.promptSuffixIcon
@@ -285,53 +327,32 @@ function buildSpriteWorkflow(opts) {
             : suffixType === 'character'
                 ? 'modern 32-bit pixel art RPG character sprite, warm medieval fantasy style, front-facing orthogonal three-quarter top-down RPG view, sunlit from top-left, crisp clean pixel clusters, clear readable face and eyes, subtle dark warm outline, centered full body isolated character, no ground, no floor, no cast shadow, plain solid flat mid-gray background, no blur, no anti-aliasing, no 3D render'
                 : ART.artDirection.promptSuffixSprite;
-    const fullPrompt = `${prompt}, ${suffix}`;
+
+    const basePrompt = `${prompt}, ${suffix}`;
+    const fullPrompt = nativeAlpha
+        ? `This is an RGBA format image with transparency. ${basePrompt}. The image has an alpha channel and a transparent background.`
+        : basePrompt;
 
     const wf = {
-        ...baseModelNodes(loraStrength),
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Positive Prompt' },
-            inputs: { text: fullPrompt, clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
-        }
+        ...baseModelNodes(loraStrength)
     };
 
-    let posOut = ['pos', 0];
-    let negOut = ['neg', 0];
+    const encodeInputs = {
+        clip: ['clip', 0],
+        prompt: fullPrompt,
+        negative_prompt: '',
+        resolution: Math.max(w, h)
+    };
 
+    let refIdx = 1;
     if (subjectRefName) {
         wf.load_subj = {
             class_type: 'LoadImage',
             _meta: { title: 'Subject Reference' },
             inputs: { image: subjectRefName }
         };
-        wf.scale_subj = {
-            class_type: 'ImageScaleToTotalPixels',
-            _meta: { title: 'Scale Subject Ref' },
-            inputs: { image: ['load_subj', 0], upscale_method: 'nearest-exact', megapixels: 0.5, resolution_steps: 16 }
-        };
-        wf.enc_subj = {
-            class_type: 'VAEEncode',
-            _meta: { title: 'Encode Subject Ref' },
-            inputs: { pixels: ['scale_subj', 0], vae: ['vae', 0] }
-        };
-        wf.ref_subj_p = {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Subject Ref Positive' },
-            inputs: { conditioning: posOut, latent: ['enc_subj', 0] }
-        };
-        wf.ref_subj_n = {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Subject Ref Negative' },
-            inputs: { conditioning: negOut, latent: ['enc_subj', 0] }
-        };
-        posOut = ['ref_subj_p', 0];
-        negOut = ['ref_subj_n', 0];
+        encodeInputs.vae = ['vae', 0];
+        encodeInputs[`images.image_${refIdx++}`] = ['load_subj', 0];
     }
 
     if (styleRefName) {
@@ -340,29 +361,15 @@ function buildSpriteWorkflow(opts) {
             _meta: { title: 'Style Reference' },
             inputs: { image: styleRefName }
         };
-        wf.scale_style = {
-            class_type: 'ImageScaleToTotalPixels',
-            _meta: { title: 'Scale Style Ref' },
-            inputs: { image: ['load_style', 0], upscale_method: 'nearest-exact', megapixels: 0.5, resolution_steps: 16 }
-        };
-        wf.enc_style = {
-            class_type: 'VAEEncode',
-            _meta: { title: 'Encode Style Ref' },
-            inputs: { pixels: ['scale_style', 0], vae: ['vae', 0] }
-        };
-        wf.ref_style_p = {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Style Ref Positive' },
-            inputs: { conditioning: posOut, latent: ['enc_style', 0] }
-        };
-        wf.ref_style_n = {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Style Ref Negative' },
-            inputs: { conditioning: negOut, latent: ['enc_style', 0] }
-        };
-        posOut = ['ref_style_p', 0];
-        negOut = ['ref_style_n', 0];
+        encodeInputs.vae = ['vae', 0];
+        encodeInputs[`images.image_${refIdx++}`] = ['load_style', 0];
     }
+
+    wf.encode = {
+        class_type: 'TextEncodeQwenImage21',
+        _meta: { title: 'Encode Sprite Prompt' },
+        inputs: encodeInputs
+    };
 
     wf.noise = {
         class_type: 'RandomNoise',
@@ -373,9 +380,9 @@ function buildSpriteWorkflow(opts) {
         class_type: 'CFGGuider',
         _meta: { title: 'CFG Guider' },
         inputs: {
-            model: ['lora', 0],
-            positive: posOut,
-            negative: negOut,
+            model: ['model_cache', 0],
+            positive: ['encode', 0],
+            negative: ['encode', 1],
             cfg: ART.pipeline.cfg
         }
     };
@@ -384,15 +391,11 @@ function buildSpriteWorkflow(opts) {
         _meta: { title: 'Euler Sampler' },
         inputs: { sampler_name: ART.pipeline.sampler }
     };
-    wf.scheduler = {
-        class_type: 'Flux2Scheduler',
-        _meta: { title: 'Flux2 4-step Scheduler' },
-        inputs: { steps: ART.pipeline.steps, width: genWidth, height: genHeight }
-    };
+    wf.scheduler = buildSchedulerNode();
     wf.latent = {
-        class_type: 'EmptyFlux2LatentImage',
+        class_type: 'EmptyLatentImage',
         _meta: { title: 'Empty Latent' },
-        inputs: { width: genWidth, height: genHeight, batch_size: 1 }
+        inputs: { width: w, height: h, batch_size: 1 }
     };
     wf.sample = {
         class_type: 'SamplerCustomAdvanced',
@@ -411,7 +414,36 @@ function buildSpriteWorkflow(opts) {
         inputs: { samples: ['sample', 0], vae: ['vae', 0] }
     };
 
-    if (useBiRefNet) {
+    if (nativeAlpha) {
+        // Qwen Image 2.1 native RGBA transparency path: preserve VAE alpha directly into SK_PixelPerfect -> SK_Palette -> SK_Cleanup
+        wf.pixel = {
+            class_type: 'SK_PixelPerfect',
+            _meta: { title: 'SK Pixel Perfect' },
+            inputs: {
+                image: ['decode', 0],
+                mode: 'fixed_size',
+                width: pixelWidth,
+                height: pixelHeight,
+                scale: 16,
+                method: 'dominant',
+                pre_colors: 48
+            }
+        };
+        wf.palette = {
+            class_type: 'SK_Palette',
+            _meta: { title: 'SK Toya Master Palette' },
+            inputs: {
+                image: ['pixel', 0],
+                source: paletteHex ? 'hex' : 'auto',
+                colors,
+                preset: 'Endesga 32',
+                dither,
+                dither_strength: 0.25,
+                shared_palette: true,
+                hex_palette: paletteHex || ''
+            }
+        };
+    } else if (useBiRefNet) {
         wf.bg_model = {
             class_type: 'LoadBackgroundRemovalModel',
             _meta: { title: 'BiRefNet (MIT)' },
@@ -532,19 +564,21 @@ function buildSpriteWorkflow(opts) {
 }
 
 /**
- * Official SpriteKiln 8-Direction Rotation workflow (SpriteKiln_06_rotate_8_directions)
- * Uses ReferenceLatent + SK_ToCanvas + SK_DirectionPrompts + SK_PixelPerfect(match_reference)
+ * Official SpriteKiln 8-Direction Rotation workflow (Qwen Image 2.1 Turbo Image Edit)
+ * Uses TextEncodeQwenImage21 + SK_ToCanvas + SK_DirectionPrompts + SK_PixelPerfect(match_reference)
  * + SK_BackgroundRemove + SK_Palette(palette_image) + SK_DirectionAssemble.
  */
 function buildRotate8DirWorkflow(opts) {
     const {
         refImageName,
         seed = 3001,
-        loraStrength = 0.65,
+        loraStrength = 0,
         longSide = 768,
         mirrorWest = true,
         prefix = 'toya_rotate8'
     } = opts;
+
+    const canvasSide = roundTo32(longSide);
 
     return {
         ...baseModelNodes(loraStrength),
@@ -563,8 +597,8 @@ function buildRotate8DirWorkflow(opts) {
             _meta: { title: 'SK Sprite to Canvas' },
             inputs: {
                 image: ['join_alpha', 0],
-                long_side: longSide,
-                multiple: 16,
+                long_side: canvasSide,
+                multiple: 32,
                 background: 'gray',
                 custom_color: '#808080',
                 padding: 0
@@ -581,30 +615,17 @@ function buildRotate8DirWorkflow(opts) {
                 background: 'gray'
             }
         },
-        enc_ref: {
-            class_type: 'VAEEncode',
-            _meta: { title: 'Encode Canvas Ref' },
-            inputs: { pixels: ['to_canvas', 0], vae: ['vae', 0] }
-        },
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Direction Prompt Encode' },
-            inputs: { text: ['dir_prompts', 0], clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
-        },
-        ref_pos: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Pos' },
-            inputs: { conditioning: ['pos', 0], latent: ['enc_ref', 0] }
-        },
-        ref_neg: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Neg' },
-            inputs: { conditioning: ['neg', 0], latent: ['enc_ref', 0] }
+        encode: {
+            class_type: 'TextEncodeQwenImage21',
+            _meta: { title: 'Encode Direction Edit' },
+            inputs: {
+                clip: ['clip', 0],
+                vae: ['vae', 0],
+                prompt: ['dir_prompts', 0],
+                negative_prompt: '',
+                resolution: 0,
+                'images.image_1': ['to_canvas', 0]
+            }
         },
         noise: {
             class_type: 'RandomNoise',
@@ -615,9 +636,9 @@ function buildRotate8DirWorkflow(opts) {
             class_type: 'CFGGuider',
             _meta: { title: 'CFG Guider' },
             inputs: {
-                model: ['lora', 0],
-                positive: ['ref_pos', 0],
-                negative: ['ref_neg', 0],
+                model: ['model_cache', 0],
+                positive: ['encode', 0],
+                negative: ['encode', 1],
                 cfg: ART.pipeline.cfg
             }
         },
@@ -626,24 +647,7 @@ function buildRotate8DirWorkflow(opts) {
             _meta: { title: 'Euler Sampler' },
             inputs: { sampler_name: ART.pipeline.sampler }
         },
-        scheduler: {
-            class_type: 'Flux2Scheduler',
-            _meta: { title: 'Flux2 4-step Scheduler' },
-            inputs: {
-                steps: ART.pipeline.steps,
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3]
-            }
-        },
-        latent: {
-            class_type: 'EmptyFlux2LatentImage',
-            _meta: { title: 'Empty Latent' },
-            inputs: {
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3],
-                batch_size: 1
-            }
-        },
+        scheduler: buildSchedulerNode(),
         sample: {
             class_type: 'SamplerCustomAdvanced',
             _meta: { title: 'Sample 8 Directions' },
@@ -652,7 +656,7 @@ function buildRotate8DirWorkflow(opts) {
                 guider: ['guider', 0],
                 sampler: ['sampler_select', 0],
                 sigmas: ['scheduler', 0],
-                latent_image: ['latent', 0]
+                latent_image: ['encode', 2]
             }
         },
         decode: {
@@ -721,7 +725,7 @@ function buildRotate8DirWorkflow(opts) {
 }
 
 /**
- * Official SpriteKiln Reference Pose Edit workflow (SpriteKiln_04_edit_pixel_art)
+ * Official SpriteKiln Reference Pose Edit workflow (Qwen Image 2.1 Turbo Image Edit)
  * Edits a directional character sprite into a specific animation keyframe while locking identity, scale & palette.
  */
 function buildPoseEditWorkflow(opts) {
@@ -729,11 +733,12 @@ function buildPoseEditWorkflow(opts) {
         refImageName,
         editPrompt,
         seed = 4001,
-        loraStrength = 0.65,
+        loraStrength = 0,
         longSide = 768,
         prefix = 'toya_pose'
     } = opts;
 
+    const canvasSide = roundTo32(longSide);
     const fullPrompt = `${editPrompt}. Keep exactly the same character design, face, hair, outfit, colors, proportions, scale and pixel art style. Full body centered, plain solid flat mid-gray background, no ground, no drop shadow.`;
 
     return {
@@ -753,37 +758,24 @@ function buildPoseEditWorkflow(opts) {
             _meta: { title: 'SK Sprite to Canvas' },
             inputs: {
                 image: ['join_alpha', 0],
-                long_side: longSide,
-                multiple: 16,
+                long_side: canvasSide,
+                multiple: 32,
                 background: 'gray',
                 custom_color: '#808080',
                 padding: 0
             }
         },
-        enc_ref: {
-            class_type: 'VAEEncode',
-            _meta: { title: 'Encode Ref' },
-            inputs: { pixels: ['to_canvas', 0], vae: ['vae', 0] }
-        },
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Pose Edit Prompt' },
-            inputs: { text: fullPrompt, clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
-        },
-        ref_pos: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Pos' },
-            inputs: { conditioning: ['pos', 0], latent: ['enc_ref', 0] }
-        },
-        ref_neg: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Neg' },
-            inputs: { conditioning: ['neg', 0], latent: ['enc_ref', 0] }
+        encode: {
+            class_type: 'TextEncodeQwenImage21',
+            _meta: { title: 'Encode Pose Edit' },
+            inputs: {
+                clip: ['clip', 0],
+                vae: ['vae', 0],
+                prompt: fullPrompt,
+                negative_prompt: '',
+                resolution: 0,
+                'images.image_1': ['to_canvas', 0]
+            }
         },
         noise: {
             class_type: 'RandomNoise',
@@ -794,9 +786,9 @@ function buildPoseEditWorkflow(opts) {
             class_type: 'CFGGuider',
             _meta: { title: 'CFG Guider' },
             inputs: {
-                model: ['lora', 0],
-                positive: ['ref_pos', 0],
-                negative: ['ref_neg', 0],
+                model: ['model_cache', 0],
+                positive: ['encode', 0],
+                negative: ['encode', 1],
                 cfg: ART.pipeline.cfg
             }
         },
@@ -805,24 +797,7 @@ function buildPoseEditWorkflow(opts) {
             _meta: { title: 'Euler Sampler' },
             inputs: { sampler_name: ART.pipeline.sampler }
         },
-        scheduler: {
-            class_type: 'Flux2Scheduler',
-            _meta: { title: 'Flux2 4-step Scheduler' },
-            inputs: {
-                steps: ART.pipeline.steps,
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3]
-            }
-        },
-        latent: {
-            class_type: 'EmptyFlux2LatentImage',
-            _meta: { title: 'Empty Latent' },
-            inputs: {
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3],
-                batch_size: 1
-            }
-        },
+        scheduler: buildSchedulerNode(),
         sample: {
             class_type: 'SamplerCustomAdvanced',
             _meta: { title: 'Sample Pose Frame' },
@@ -831,7 +806,7 @@ function buildPoseEditWorkflow(opts) {
                 guider: ['guider', 0],
                 sampler: ['sampler_select', 0],
                 sigmas: ['scheduler', 0],
-                latent_image: ['latent', 0]
+                latent_image: ['encode', 2]
             }
         },
         decode: {
@@ -904,7 +879,7 @@ function buildPoseEditWorkflow(opts) {
 }
 
 /**
- * Official SpriteKiln Equipment Layer Extraction workflow (SpriteKiln_18_equipment_layer)
+ * Official SpriteKiln Equipment Layer Extraction workflow (Qwen Image 2.1 Turbo Image Edit)
  * Dresses a Toya base frame with gear and runs SK_LayerExtract to isolate the transparent equipment pixels.
  */
 function buildEquipmentLayerWorkflow(opts) {
@@ -912,12 +887,13 @@ function buildEquipmentLayerWorkflow(opts) {
         baseFrameName,
         gearDescription,
         seed = 5001,
-        loraStrength = 0.55,
+        loraStrength = 0,
         longSide = 768,
         tolerance = 0.08,
         prefix = 'toya_equip'
     } = opts;
 
+    const canvasSide = roundTo32(longSide);
     const fullPrompt = `Dress the pixel art character in the image with ${gearDescription}. Keep exactly the same pose, body, face, proportions, position, size and pixel art style; only add the equipment. Plain solid flat mid-gray background.`;
 
     return {
@@ -937,37 +913,24 @@ function buildEquipmentLayerWorkflow(opts) {
             _meta: { title: 'SK Sprite to Canvas' },
             inputs: {
                 image: ['join_alpha', 0],
-                long_side: longSide,
-                multiple: 16,
+                long_side: canvasSide,
+                multiple: 32,
                 background: 'gray',
                 custom_color: '#808080',
                 padding: 0
             }
         },
-        enc_base: {
-            class_type: 'VAEEncode',
-            _meta: { title: 'Encode Base Frame' },
-            inputs: { pixels: ['to_canvas', 0], vae: ['vae', 0] }
-        },
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Gear Prompt' },
-            inputs: { text: fullPrompt, clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
-        },
-        ref_pos: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Pos' },
-            inputs: { conditioning: ['pos', 0], latent: ['enc_base', 0] }
-        },
-        ref_neg: {
-            class_type: 'ReferenceLatent',
-            _meta: { title: 'Ref Latent Neg' },
-            inputs: { conditioning: ['neg', 0], latent: ['enc_base', 0] }
+        encode: {
+            class_type: 'TextEncodeQwenImage21',
+            _meta: { title: 'Encode Equipment Edit' },
+            inputs: {
+                clip: ['clip', 0],
+                vae: ['vae', 0],
+                prompt: fullPrompt,
+                negative_prompt: '',
+                resolution: 0,
+                'images.image_1': ['to_canvas', 0]
+            }
         },
         noise: {
             class_type: 'RandomNoise',
@@ -978,9 +941,9 @@ function buildEquipmentLayerWorkflow(opts) {
             class_type: 'CFGGuider',
             _meta: { title: 'CFG Guider' },
             inputs: {
-                model: ['lora', 0],
-                positive: ['ref_pos', 0],
-                negative: ['ref_neg', 0],
+                model: ['model_cache', 0],
+                positive: ['encode', 0],
+                negative: ['encode', 1],
                 cfg: ART.pipeline.cfg
             }
         },
@@ -989,24 +952,7 @@ function buildEquipmentLayerWorkflow(opts) {
             _meta: { title: 'Euler Sampler' },
             inputs: { sampler_name: ART.pipeline.sampler }
         },
-        scheduler: {
-            class_type: 'Flux2Scheduler',
-            _meta: { title: 'Flux2 4-step Scheduler' },
-            inputs: {
-                steps: ART.pipeline.steps,
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3]
-            }
-        },
-        latent: {
-            class_type: 'EmptyFlux2LatentImage',
-            _meta: { title: 'Empty Latent' },
-            inputs: {
-                width: ['to_canvas', 2],
-                height: ['to_canvas', 3],
-                batch_size: 1
-            }
-        },
+        scheduler: buildSchedulerNode(),
         sample: {
             class_type: 'SamplerCustomAdvanced',
             _meta: { title: 'Sample Equipped Character' },
@@ -1015,7 +961,7 @@ function buildEquipmentLayerWorkflow(opts) {
                 guider: ['guider', 0],
                 sampler: ['sampler_select', 0],
                 sigmas: ['scheduler', 0],
-                latent_image: ['latent', 0]
+                latent_image: ['encode', 2]
             }
         },
         decode: {
@@ -1093,27 +1039,30 @@ function buildFullImageWorkflow(opts) {
         prompt,
         seed = 6001,
         genWidth = 800,
-        genHeight = 600,
+        genHeight = 608,
         pixelWidth = 200,
         pixelHeight = 150,
-        loraStrength = 0.85,
+        loraStrength = 0,
         paletteHex = MASTER_HEX,
         colors = 32,
         dither = 'bayer-2',
         prefix = 'toya_bg'
     } = opts;
 
+    const w = roundTo32(genWidth);
+    const h = roundTo32(genHeight);
+
     return {
         ...baseModelNodes(loraStrength),
-        pos: {
-            class_type: 'CLIPTextEncode',
-            _meta: { title: 'Positive Prompt' },
-            inputs: { text: prompt, clip: ['clip', 0] }
-        },
-        neg: {
-            class_type: 'ConditioningZeroOut',
-            _meta: { title: 'Zero Negative' },
-            inputs: { conditioning: ['pos', 0] }
+        encode: {
+            class_type: 'TextEncodeQwenImage21',
+            _meta: { title: 'Encode Full Image Prompt' },
+            inputs: {
+                clip: ['clip', 0],
+                prompt,
+                negative_prompt: '',
+                resolution: Math.max(w, h)
+            }
         },
         noise: {
             class_type: 'RandomNoise',
@@ -1124,9 +1073,9 @@ function buildFullImageWorkflow(opts) {
             class_type: 'CFGGuider',
             _meta: { title: 'CFG Guider' },
             inputs: {
-                model: ['lora', 0],
-                positive: ['pos', 0],
-                negative: ['neg', 0],
+                model: ['model_cache', 0],
+                positive: ['encode', 0],
+                negative: ['encode', 1],
                 cfg: ART.pipeline.cfg
             }
         },
@@ -1135,15 +1084,11 @@ function buildFullImageWorkflow(opts) {
             _meta: { title: 'Euler Sampler' },
             inputs: { sampler_name: ART.pipeline.sampler }
         },
-        scheduler: {
-            class_type: 'Flux2Scheduler',
-            _meta: { title: 'Flux2 4-step Scheduler' },
-            inputs: { steps: ART.pipeline.steps, width: genWidth, height: genHeight }
-        },
+        scheduler: buildSchedulerNode(),
         latent: {
-            class_type: 'EmptyFlux2LatentImage',
+            class_type: 'EmptyLatentImage',
             _meta: { title: 'Empty Latent' },
-            inputs: { width: genWidth, height: genHeight, batch_size: 1 }
+            inputs: { width: w, height: h, batch_size: 1 }
         },
         sample: {
             class_type: 'SamplerCustomAdvanced',
@@ -1204,6 +1149,7 @@ module.exports = {
     COMFY_URL,
     MASTER_HEX,
     OUTLINE_HEX,
+    roundTo32,
     checkServer,
     uploadImage,
     queueAndFetch,
