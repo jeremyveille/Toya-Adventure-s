@@ -92,3 +92,27 @@
   - Chrome live (`live_iter5_after`) : **0 erreur console, 0 warning, 0 exception, 0 404** ; entrée physique `Village → AncientSanctuary` (`▲ Zone Sauvage` dès frame 0), sortie physique `AncientSanctuary → Village`, coffre `(7,1)` (`▸ [E] Ouvrir le coffre`), plancher bois continu dans `ClearingCabin`, Atelier 5 recettes avec `Cuivre` tous validés visuellement.
 - **Note qualité** : **92.5 / 100 → 94.5 / 100 (+2.0 pts ; +32.5 pts cumulés depuis baseline 62/100)**.
 - **Prochaine priorité** : `IMP-14` (modularisation progressive de `WorldScene.js` en gardant la compatibilité browser/Node).
+
+## Itération 6 — Audit Sans Complaisance (P0/P1 Réels), Correctifs Campagne/Boss/Contrôles & Polish Visuel
+- **Date** : 2026-12-01
+- **Déclencheur** : intégration du protocole d'amélioration continue autonome dans `AGENTS.md` + audit critique indépendant (code complet + 13 captures Chrome live + vérification ComfyUI/SpriteKiln via `comfy-mcp`).
+- **Problèmes critiques découverts (recalibrant la note réelle à 68/100 avant correctifs)** :
+  1. **`IMP-22` (P0)** : impasse totale en navigateur depuis `Clairiere` (`main.js` démarre sur `Clairiere`, qui n'avait aucun portail vers `Village`).
+  2. **`IMP-23` (P0)** : `storyFlags` absent de `GameManager.reset/save/load` + absence de clamp `hp >= 1` au chargement.
+  3. **`IMP-24` (P0/P1)** : mort = `window.location.reload()` brutal ; `HUDScene` jamais endormi pendant `BattleScene` (masquant `GARDIEN DES LIEUX` en Chrome live) ; fuite détruisant définitivement le Boss ; `Défendre`/`Potion` inaccessibles en `UIScene`.
+  4. **`IMP-25` (P1)** : soft-lock hors-ordre sur `sanctuary_forge` si Autel activé avant Borin.
+  5. **`IMP-26` (P1)** : diagonales QWERTY (`W+D`/`A+S`) cassées, visée souris figée détournant `[Espace]`, knockback joueur écrasé en 1 frame, DÉF ignorée en temps réel, projectiles ennemis traversant les murs et fuyant des colliders.
+  6. **`IMP-27` (P1/P2)** : race condition tween dans `HUDScene.toggleMenu()` (reproduite en live Chrome : onglets `QUETES`/`CRAFTING`/`PERSONNAGE`/`CARTE` effacés), HUD visible derrière les menus, impossible de changer/déséquiper ses armes, touche `[5]` non liée, bonus Hachette annulé sur `quantity: 1`.
+  7. **`IMP-28` (P2/P4)** : trou blanc opaque dans l'arche de `well.png`, falaises `cliff.png` en créneaux beiges, chevauchements d'arbres dans `Village`, intérieurs `ClearingCabin`/`House1` vides et identiques, `sword_upgrade` inutile, `Effacer ma sauvegarde` désynchronisé.
+- **Modifications réalisées (6 commits atomiques)** :
+  - `312059f` : portail `Clairiere → Village`, persistance `storyFlags` + clamp `hp >= 1`, correctif hors-ordre `sanctuary_forge`.
+  - `13d7368` : respawn sûr sans reload, sync HP/DÉF/knockback/QWERTY/aim dans `Player.js`, projectiles `enemyBullets` + `col.destroy()` dans `Enemy.js`, sommeil/réveil `HUDScene` + préservation Boss sur fuite + grille 2×3 `UIScene`.
+  - `f53197f` : correctif race condition tweens `HUDScene`, voile sombre + footer raccourcis, `unequipItem` + échange d'équipement dans `INVENTAIRE`, `num5Key`, bonus Hachette additif, `scene.sys.isActive()`.
+  - `ca0facc` : `cliff.png` roche stratifiée organique, transparence arche `well.png`, ombrage `forge.png`, teinte pierre sombre sur les murs de `AncientSanctuary`.
+  - `9870587` + polish UI : recalage `Village`, intérieurs meublés `ClearingCabin`/`House1`, `sword_upgrade` utilisable (`+4 ATQ`), `index.html` aligné + reset scène propre.
+  - `ea8f5d9` : 6 nouveaux tests anti-régression `SK-24..SK-29` (**332 / 332 tests**).
+- **Tests & Comparaison avant/après** :
+  - `npm test` : **332 / 332 PASS** ; `validate_assets.js` : **184 / 184 PASS**.
+  - Chrome live avant/après (13 captures comparées) : **0 erreur console, 0 warning, 0 exception, 0 404**, **60 FPS**, 223 textures ; les 5 onglets menus basculent sans disparition, `BattleScene` affiche `GARDIEN DES LIEUX` dégagé + 6 actions, `well.png` sans trou blanc, `cliff.png` rocheux, `AncientSanctuary` murs sombres, `ClearingCabin` & `House1` meublés et distincts.
+- **Note qualité** : **68 / 100 (recalibré honnêtement) → 86 / 100 (+18 pts vérifiés avant/après)**.
+- **Prochaines priorités (Itération 7)** : `IMP-29` (menu Boutique pour Lyra), `IMP-30` (armure/pioche craftables + diversité ennemis `shooter`/`skeleton` + `signsData`), `IMP-31` (extraction modulaire `WorldScene.js` / `HUDScene.js`).

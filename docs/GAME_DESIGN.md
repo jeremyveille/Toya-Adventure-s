@@ -20,3 +20,8 @@
 - **Artisan / Récolteur** : le menu `ATELIER DE CRAFT` coupe le texte des recettes `[3]` et `[4]` hors de l'écran et superpose les icônes sur les quantités → **lisibilité P1/P2**.
 - **Combattant** : sensations correctes (télégraphe slime + slash + knockback), mais angle de vue serré (`zoom 1.5`) et manque de visibilité immédiate des consommables de soin.
 - **Joueur manette** : support `InputManager` testé sur la suite headless (T4-02), prompts dynamiques présents ; la lisibilité des menus profite directement à la manette.
+
+## Mise à jour Itération 6 — État réel de la boucle Zelda × Albion
+- **Progression continue débloquée** : `Clairiere` → `ClearingCabin` → `Vieux Sentier` → `Village` (Borin, Lyra, `House1`) → `AncientSanctuary` (Cristal Runique → Autel → `Épée de Fer`) → Boss `Gardien des Lieux` (6 actions dont `Défendre` et `Potion`, récompenses XP/Or/Trophée, respawn sûr sans reload).
+- **Équipement & objets actifs** : la `Hachette` accorde réellement `+1` ressource sur tous les nœuds, l'inventaire permet d'équiper/déséquiper librement armes et outils, et la `Pierre à Aiguiser` (`House1`) octroie `+4 ATQ` permanents.
+- **Frictions restantes identifiées pour Itération 7** : boutique interactive explicite pour Lyra (`IMP-29`), armure/pioche craftables et ennemis variés `shooter`/`skeleton` (`IMP-30`), et utilité réelle du `Pont en Bois` (`bridge`).
