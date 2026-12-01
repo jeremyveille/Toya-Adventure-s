@@ -477,6 +477,143 @@ test('SK-23 BattleScene upgrades to SpriteKiln Toya when loaded and preserves fa
     assert.strictEqual(bs.playerSprite.texture.key, 'toya_idle_8dir');
 });
 
+test('SK-24 Clairiere east trail connects to Village via doorGroup & reactivates q1 on arrival', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Clairiere' });
+    ws.create();
+    const toVillage = ws.doorGroup.getChildren().find(d => d && d.doorData && d.doorData.targetMap === 'Village');
+    assert.ok(toVillage, 'Clairiere must have an exit door leading to Village');
+    const q1 = window.gameState.quests.find(q => q.id === 'q1');
+    assert.strictEqual(q1.status, 'not_started', 'q1 deferred while in Clairiere');
+    ws.init({ map: 'Village' });
+    ws.create();
+    assert.strictEqual(q1.status, 'active', 'q1 reactivated upon entering Village');
+});
+
+test('SK-25 GameManager persists storyFlags, clamps loaded hp >= 1, supports unequipItem & sword_upgrade', () => {
+    const env = setupHeadlessEnvironment();
+    global.localStorage.setItem('rpg_save_consent', 'true');
+    const gm = window.gameState;
+    gm.storyFlags.sanctuary_altar_activated = true;
+    gm.player.hp = 0;
+    gm.save();
+
+    const gm2 = new env.GameManager(env.GameConfig);
+    assert.strictEqual(gm2.load(), true);
+    assert.strictEqual(gm2.storyFlags.sanctuary_altar_activated, true, 'storyFlags must persist across save/load');
+    assert.ok(gm2.player.hp >= 1, 'Loaded HP must be clamped >= 1 to prevent death-reload loop');
+
+    gm2.addItem({ id: 'sword_iron', name: 'Épée de Fer', qty: 1, slot: 'weapon', damageBonus: 18 });
+    assert.strictEqual(gm2.equipItem('sword_iron', 'weapon'), true);
+    assert.strictEqual(gm2.unequipItem('weapon'), true);
+    assert.strictEqual(gm2.equipment.weapon, null);
+
+    const baseDmg = gm2.player.damage;
+    gm2.addItem({ id: 'sword_upgrade', name: 'Pierre à Aiguiser', qty: 1 });
+    assert.strictEqual(gm2.useItem('sword_upgrade'), true);
+    assert.strictEqual(gm2.player.damage, baseDmg + 4, 'Whetstone grants +4 permanent base ATK');
+});
+
+test('SK-26 Out-of-order sanctuary_forge completes cleanly when Altar activated before talking to Borin', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'AncientSanctuary' });
+    ws.create();
+    const gs = window.gameState;
+    gs.addItem({ id: 'crystal', name: 'Cristal Runique', qty: 1 });
+    assert.strictEqual(ws._handleAltarInteraction(env.MapsData.AncientSanctuary.altar, ws.altar.sprite), true);
+    assert.strictEqual(gs.storyFlags.sanctuary_altar_activated, true);
+
+    ws.init({ map: 'Village' });
+    ws.create();
+    const bsNpc = env.MapsData.Village.extraNPCs.find(n => n.role === 'blacksmith');
+    const goldBefore = gs.player.gold;
+    ws._handleBlacksmithInteraction(bsNpc);
+    const sq = gs.quests.find(q => q.id === 'sanctuary_forge');
+    assert.ok(sq && sq.status === 'completed', 'sanctuary_forge must advance step 0 and complete cleanly');
+    assert.strictEqual(gs.player.gold, goldBefore + 40, 'Quest gold reward must actually be granted');
+});
+
+test('SK-27 Boss battle sleeps HUDScene, preserves boss on flee, grants XP/Gold on win & exposes 6 UI actions', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Village' });
+    ws.create();
+    harness.hudScene.create();
+    const boss = new env.Enemy(ws, 500, 500, 'monster_boss', 'major');
+
+    ws.startBossBattle(ws.player, boss);
+    ws.time.flush();
+    assert.strictEqual(harness.hudScene.isSleeping, true, 'HUDScene must sleep during boss battle');
+
+    // Flee restores boss & wakes HUDScene
+    ws.onBossBattleEnd({ victory: false });
+    assert.strictEqual(harness.hudScene.isSleeping, false, 'HUDScene wakes after battle');
+    assert.strictEqual(boss.active, true, 'Boss restored if player fled');
+    assert.strictEqual(ws.isBossBattleTriggered, false);
+
+    // UIScene exposes defend & potion alongside attack/magic/heal/flee
+    harness.battleScene.create();
+    harness.uiScene.create();
+    assert.strictEqual(harness.uiScene.menuActions.length, 6);
+    assert.ok(harness.uiScene.menuActions.includes('defend') && harness.uiScene.menuActions.includes('potion'));
+
+    // Victory grants trophy + XP + Gold + storyFlag
+    const goldBefore = window.gameState.player.gold;
+    harness.battleScene.enemyHp = 0;
+    harness.battleScene.endBattle({ victory: true });
+    assert.strictEqual(window.gameState.storyFlags.boss_guardian_defeated, true);
+    assert.strictEqual(window.gameState.player.gold, goldBefore + 80);
+    assert.ok(window.gameState.inventory.some(i => i.id === 'boss_trophy'));
+});
+
+test('SK-28 Hatchet grants +1 harvest bonus on quantity=1 node & HUDScene.toggleMenu resists rapid tab switch', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Clairiere' });
+    ws.create();
+    const gs = window.gameState;
+    gs.addItem({ id: 'hatchet', name: 'Hachette', qty: 1, slot: 'tool', harvestBonus: 1 });
+    gs.equipItem('hatchet', 'tool');
+
+    const node = new env.ResourceNode(ws, 200, 200, { type: 'wood', quantity: 1 });
+    assert.strictEqual(node.harvest(ws.player, ws), true);
+    assert.strictEqual(gs.getItemCount('wood'), 2, 'Hatchet must yield 2 wood on quantity=1 node');
+    node.destroy();
+
+    const hs = harness.hudScene;
+    hs.create();
+    hs.toggleMenu('INVENTAIRE');
+    assert.strictEqual(hs.isMenuActive, true);
+    hs.toggleMenu('INVENTAIRE'); // close
+    hs.toggleMenu('QUETES'); // immediately open another tab
+    assert.strictEqual(hs.isMenuActive, true);
+    assert.strictEqual(hs.activeMenuType, 'QUETES');
+    assert.strictEqual(hs.menuTitle.visible, true, 'Rapid tab switch must keep menu elements visible');
+});
+
+test('SK-29 well.png has clean archway alpha & Cabin/House1 interiors define distinct props', () => {
+    const wellImg = decodePNG(path.join(rootDir, 'assets/props/buildings/well.png'));
+    let whiteOpaque = 0;
+    for (let y = 24; y < 58; y++) {
+        for (let x = 24; x < 72; x++) {
+            const i = (y * wellImg.width + x) * 4;
+            if (wellImg.data[i + 3] > 0 && wellImg.data[i] >= 235 && wellImg.data[i + 1] >= 235 && wellImg.data[i + 2] >= 235) {
+                whiteOpaque++;
+            }
+        }
+    }
+    assert.strictEqual(whiteOpaque, 0, 'well.png archway must have zero trapped opaque white pixels');
+    const env = setupHeadlessEnvironment();
+    assert.ok(Array.isArray(env.MapsData.ClearingCabin.extraProps) && env.MapsData.ClearingCabin.extraProps.length >= 2);
+    assert.ok(Array.isArray(env.MapsData.House1.extraProps) && env.MapsData.House1.extraProps.length >= 2);
+});
+
 console.log('================================================================================');
 console.log(`  SPRITEKILN REFONTE SUITE SUMMARY: ${passed} / ${passed + failed} PASS`);
 console.log('================================================================================');
