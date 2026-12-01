@@ -497,6 +497,17 @@ class WorldScene extends Phaser.Scene {
                 window.gameState.startQuest('first_steps');
             }
         }
+        // En arrivant au Village depuis la Clairière, réactiver la quête principale du Village si elle avait été mise en attente
+        if (this.targetMapName === "Village" && window.gameState && Array.isArray(window.gameState.quests)) {
+            const leaveQ = window.gameState.quests.find(q => q && q.id === 'leave_clearing');
+            if (leaveQ && leaveQ.status === 'active' && typeof window.gameState.completeQuestGoal === 'function') {
+                window.gameState.completeQuestGoal('explore', 'clearing_exit');
+            }
+            const legacyQ1 = window.gameState.quests.find(q => q && q.id === 'q1');
+            if (legacyQ1 && legacyQ1.status === 'not_started') {
+                legacyQ1.status = 'active';
+            }
+        }
 
         this._spawnPos = { x: this.player.x, y: this.player.y };
         this._hasExploredFromSpawn = false;
@@ -1273,7 +1284,9 @@ class WorldScene extends Phaser.Scene {
         if (altarCfg.rewardGold) gs.player.gold = (gs.player.gold || 0) + altarCfg.rewardGold;
         if (altarCfg.rewardXp) {
             gs.player.xp = (gs.player.xp || 0) + altarCfg.rewardXp;
-            if (typeof gs.checkLevelUp === 'function') gs.checkLevelUp();
+            if (typeof gs.checkLevelUp === 'function') {
+                while (gs.checkLevelUp()) {}
+            }
         }
         if (typeof gs.completeQuestGoal === 'function') {
             gs.completeQuestGoal('explore', 'sanctuary_altar');
@@ -1306,17 +1319,29 @@ class WorldScene extends Phaser.Scene {
             if (typeof gs.unlockRecipe === 'function') {
                 gs.unlockRecipe('sword_iron');
             }
-            const sq = (gs.quests || []).find(q => q && q.id === 'sanctuary_forge');
+            const altarActivated = Boolean(
+                (gs.storyFlags && gs.storyFlags.sanctuary_altar_activated) ||
+                (gs.worldFlags && gs.worldFlags.sanctuary_altar_activated)
+            );
+            let sq = (gs.quests || []).find(q => q && q.id === 'sanctuary_forge');
             if (!sq && typeof gs.startQuest === 'function') {
                 gs.startQuest('sanctuary_forge');
-            } else if (sq && sq.status === 'active' && gs.storyFlags && gs.storyFlags.sanctuary_altar_activated) {
+                sq = (gs.quests || []).find(q => q && q.id === 'sanctuary_forge');
+            }
+            // Gérer le cas hors-ordre : le joueur a déjà activé l'Autel Runique avant de parler à Borin
+            if (sq && sq.status === 'active' && altarActivated) {
                 if (typeof gs.completeQuestGoal === 'function') {
-                    gs.completeQuestGoal('talk', 'npc_blacksmith');
+                    gs.completeQuestGoal('explore', 'sanctuary_altar');
+                    const completed = gs.completeQuestGoal('talk', 'npc_blacksmith');
+                    if (completed) {
+                        msg = "Par les flammes de la forge ! Cette Épée de Fer brille d'une lueur ancienne.\nPrends ces potions et cet or (+100 XP, +40 Or) : tu es prêt pour le Gardien des Lieux !";
+                        if (this.events) {
+                            this.events.emit('DiscoveryBanner', 'Quête terminée : Les Runes du Sanctuaire !', '#8ae645');
+                        }
+                    }
                 }
-                msg = "Par les flammes de la forge ! Cette Épée de Fer brille d'une lueur ancienne.\nPrends ces potions et cet or (+100 XP, +40 Or) : tu es prêt pour le Gardien des Lieux !";
-                if (this.events) {
-                    this.events.emit('DiscoveryBanner', 'Quête terminée : Les Runes du Sanctuaire !', '#8ae645');
-                }
+            } else if (sq && sq.status === 'completed') {
+                msg = "Ta lame d'acier est prête, Toya ! Si tu veux forger autre chose, mon établi est toujours ouvert.";
             }
             if (typeof gs.save === 'function') gs.save();
         }

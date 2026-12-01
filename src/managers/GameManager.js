@@ -63,6 +63,7 @@ class GameManager {
             attackRevealed: false
         };
         this.worldFlags = {};
+        this.storyFlags = {};
         this.accessibility = JSON.parse(JSON.stringify(this.config.initialAccessibility || {
             cameraShakeEnabled: true,
             reducedMotion: false
@@ -106,8 +107,14 @@ class GameManager {
             return;
         }
         
+        const safePlayer = Object.assign({}, this.player);
+        if (typeof safePlayer.hp === 'number' && safePlayer.hp <= 0) {
+            // Ne jamais figer une sauvegarde à 0 PV (évite une boucle GAME OVER au rechargement)
+            safePlayer.hp = Math.max(1, Math.round((safePlayer.maxHp || 100) * 0.5));
+        }
+
         const data = {
-            player: this.player,
+            player: safePlayer,
             inventory: this.inventory,
             quests: this.quests,
             equipment: this.equipment,
@@ -115,6 +122,7 @@ class GameManager {
             unlockedRecipes: this.unlockedRecipes,
             tutorialState: this.tutorialState,
             worldFlags: this.worldFlags,
+            storyFlags: this.storyFlags,
             accessibility: this.accessibility,
             currentMap: this.currentMap
         };
@@ -147,6 +155,9 @@ class GameManager {
                             JSON.parse(JSON.stringify(this.config.initialPlayerState || {})),
                             data.player
                         );
+                        const maxHp = (typeof this.player.maxHp === 'number' && this.player.maxHp > 0) ? this.player.maxHp : 100;
+                        this.player.maxHp = maxHp;
+                        this.player.hp = Math.max(1, Math.min(maxHp, this.player.hp));
                     }
                     if (Array.isArray(data.inventory)) {
                         this.inventory = data.inventory
@@ -185,6 +196,9 @@ class GameManager {
                     }
                     if (data.worldFlags && typeof data.worldFlags === 'object' && !Array.isArray(data.worldFlags)) {
                         this.worldFlags = Object.assign({}, data.worldFlags);
+                    }
+                    if (data.storyFlags && typeof data.storyFlags === 'object' && !Array.isArray(data.storyFlags)) {
+                        this.storyFlags = Object.assign({}, data.storyFlags);
                     }
                     if (data.accessibility && typeof data.accessibility === 'object' && !Array.isArray(data.accessibility)) {
                         this.accessibility = Object.assign(

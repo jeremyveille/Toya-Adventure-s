@@ -171,6 +171,9 @@ const MapsData = {
             { id: "berry_secret_1", type: "berry", yields: "berry", quantity: 2, secret: true, tileX: 14, tileY: 2 },
             { id: "berry_secret_2", type: "berry", yields: "berry", quantity: 1, secret: true, tileX: 15, tileY: 1 }
         ],
+        extraDoors: [
+            { id: "clairiere_to_village_door", tileX: 26.8, tileY: 15, width: 48, height: 72, targetMap: "Village", targetSpawn: { x: 5, y: 3 } }
+        ],
         layoutText: [
             "TTTTTTTTTTTTTTTTTTCTTTTTTTTT",
             "TT.t.........t...TCt.....t.T",
@@ -186,8 +189,8 @@ const MapsData = {
             "T..ddd......d....xC..E..t..T",
             "T....d......dddddddddddddd.T",
             "T.r..dddddd......xC...d.E..T",
-            "T...WWW........r..C..td....T",
-            "T..WWWW.b.........C...dddd>T",
+            "T...WWW........r..C..td..>.T",
+            "T..WWWW.b.........C...dddddd",
             "T...WW............C.r..t...T",
             "T.t.....t....t....C..T..R..T",
             "T..t......t.....t.Ct....t..T",
