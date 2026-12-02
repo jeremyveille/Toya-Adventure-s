@@ -24,6 +24,9 @@ const ASSET_KEYS = {
     ITEM_MUSHROOM: 'item_mushroom',
     ITEM_RARE_ORE: 'item_rare_ore',
     ITEM_MAGIC_ESSENCE: 'item_magic_essence',
+    ITEM_DAGGER_IRON: 'item_dagger_iron',
+    ITEM_FISHING_ROD: 'item_fishing_rod',
+    ITEM_FOOD_STEW: 'item_food_stew',
 
     // Harvestable World Resource Nodes (4 visual states: available, harvesting, depleted, respawning)
     RES_WOOD_STATES: 'res_wood_states',
@@ -128,6 +131,11 @@ const ASSET_KEYS = {
     PROP_WORKBENCH: 'prop_workbench',
     PROP_GATE_CLOSED: 'prop_gate_closed',
     PROP_GATE_OPEN: 'prop_gate_open',
+    PROP_CAMPFIRE: 'prop_campfire',
+    PROP_TABLE: 'prop_table',
+    PROP_CHAIR: 'prop_chair',
+    PROP_BOOKSHELF: 'prop_bookshelf',
+    PROP_RUG: 'prop_rug',
 
     // Characters & NPCs
     HERO: 'hero',
@@ -149,6 +157,8 @@ const ASSET_KEYS = {
     TOYA_CRAFT: 'toya_craft',
     TOYA_POTION: 'toya_potion',
     TOYA_TOOL: 'toya_tool',
+    TOYA_FISH: 'toya_fish',
+    TOYA_VICTORY: 'toya_victory',
     NPC_GUIDE: 'npc_guide',
     NPC_ELDER: 'npc_elder',
     NPC_VILLAGER: 'npc_villager',
@@ -196,6 +206,8 @@ const ASSET_KEYS = {
     UI_QUEST_JOURNAL: 'ui_quest_journal',
     UI_WORLDMAP_FRAME: 'ui_worldmap_frame',
     UI_MINIMAP_FRAME: 'ui_minimap_frame',
+    UI_HUD_FRAME: 'ui_hud_frame',
+    UI_DIALOGUE_FRAME: 'ui_dialogue_frame',
     UI_SKILL_SLASH: 'skill_slash',
     UI_SKILL_BOW: 'skill_bow',
     UI_SKILL_DODGE: 'skill_dodge',
@@ -204,7 +216,15 @@ const ASSET_KEYS = {
     UI_SKILL_HEAL: 'skill_heal',
     VFX_LEAF: 'vfx_leaf',
     VFX_BUTTERFLY: 'vfx_butterfly',
-    VFX_BIRD: 'vfx_bird'
+    VFX_BIRD: 'vfx_bird',
+    VFX_SLASH: 'vfx_slash',
+    VFX_IMPACT: 'vfx_impact',
+    VFX_MAGIC: 'vfx_magic',
+    VFX_HEAL: 'vfx_heal',
+    VFX_DUST: 'vfx_dust',
+    VFX_HARVEST: 'vfx_harvest',
+    VFX_FIRE: 'vfx_fire',
+    VFX_LEVELUP: 'vfx_levelup'
 };
 
 const ASSET_MANIFEST = {
@@ -361,7 +381,10 @@ const ASSET_MANIFEST = {
         ['CRYSTAL', 'crystal', 'Cristal Arcanique', 'Éclat cristallin vibrant d\'énergie pure.'],
         ['MUSHROOM', 'mushroom', 'Champignon des Bois', 'Champignon forestier utilisé en cuisine et alchimie.'],
         ['RARE_ORE', 'rare_ore', 'Minerai Rare', 'Veine précieuse de mythril pour équipements maîtres.'],
-        ['MAGIC_ESSENCE', 'magic_essence', 'Essence Magique', 'Essence lumineuse récoltée près des stèles anciennes.']
+        ['MAGIC_ESSENCE', 'magic_essence', 'Essence Magique', 'Essence lumineuse récoltée près des stèles anciennes.'],
+        ['DAGGER_IRON', 'dagger_iron', 'Dague en Fer', 'Lame agile et légère pour frappes rapides.'],
+        ['FISHING_ROD', 'fishing_rod', 'Canne à Pêche', 'Outil artisanal pour pêcher dans les rivières et mares.'],
+        ['FOOD_STEW', 'food_stew', 'Ragoût du Voyageur', 'Plat chaud nourrissant restaurant santé et endurance.']
     ].reduce((acc, [suffix, fileId, label, desc]) => {
         const key = ASSET_KEYS[`ITEM_${suffix}`];
         acc[key] = {
@@ -1171,6 +1194,60 @@ const ASSET_MANIFEST = {
         scale: 1.0,
         footprint: { width: 16, height: 24, offsetY: 0 }
     },
+    [ASSET_KEYS.PROP_CAMPFIRE]: {
+        key: ASSET_KEYS.PROP_CAMPFIRE,
+        path: 'assets/props/decorations/campfire.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.85 },
+        scale: 1.0,
+        footprint: { width: 32, height: 20, offsetY: 0 }
+    },
+    [ASSET_KEYS.PROP_TABLE]: {
+        key: ASSET_KEYS.PROP_TABLE,
+        path: 'assets/props/decorations/table.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.85 },
+        scale: 1.0,
+        footprint: { width: 42, height: 22, offsetY: 0 }
+    },
+    [ASSET_KEYS.PROP_CHAIR]: {
+        key: ASSET_KEYS.PROP_CHAIR,
+        path: 'assets/props/decorations/chair.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.85 },
+        scale: 1.0,
+        footprint: { width: 22, height: 16, offsetY: 0 }
+    },
+    [ASSET_KEYS.PROP_BOOKSHELF]: {
+        key: ASSET_KEYS.PROP_BOOKSHELF,
+        path: 'assets/props/decorations/bookshelf.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.85 },
+        scale: 1.0,
+        footprint: { width: 42, height: 22, offsetY: 0 }
+    },
+    [ASSET_KEYS.PROP_RUG]: {
+        key: ASSET_KEYS.PROP_RUG,
+        path: 'assets/props/decorations/rug.png',
+        category: 'prop',
+        type: 'image',
+        width: 96,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0
+    },
 
     // ==========================================
     // 3. CHARACTERS & NPCS (assets/characters/)
@@ -1364,6 +1441,26 @@ const ASSET_MANIFEST = {
     [ASSET_KEYS.TOYA_TOOL]: {
         key: ASSET_KEYS.TOYA_TOOL,
         path: 'assets/characters/toya_actions/toya_tool.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_FISH]: {
+        key: ASSET_KEYS.TOYA_FISH,
+        path: 'assets/characters/toya_actions/toya_fish.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.TOYA_VICTORY]: {
+        key: ASSET_KEYS.TOYA_VICTORY,
+        path: 'assets/characters/toya_actions/toya_victory.png',
         category: 'character',
         type: 'spritesheet',
         frameWidth: 64,
@@ -1660,6 +1757,26 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0
     },
+    [ASSET_KEYS.UI_HUD_FRAME]: {
+        key: ASSET_KEYS.UI_HUD_FRAME,
+        path: 'assets/ui/ui_hud_frame.png',
+        category: 'ui',
+        type: 'image',
+        width: 248,
+        height: 104,
+        anchor: { x: 0, y: 0 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.UI_DIALOGUE_FRAME]: {
+        key: ASSET_KEYS.UI_DIALOGUE_FRAME,
+        path: 'assets/ui/ui_dialogue_frame.png',
+        category: 'ui',
+        type: 'image',
+        width: 608,
+        height: 136,
+        anchor: { x: 0, y: 0 },
+        scale: 1.0
+    },
     ...[
         ['SLASH', 'skill_slash'],
         ['BOW', 'skill_bow'],
@@ -1710,7 +1827,30 @@ const ASSET_MANIFEST = {
         height: 24,
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0
-    }
+    },
+    ...[
+        ['SLASH', 'vfx_slash'],
+        ['IMPACT', 'vfx_impact'],
+        ['MAGIC', 'vfx_magic'],
+        ['HEAL', 'vfx_heal'],
+        ['DUST', 'vfx_dust'],
+        ['HARVEST', 'vfx_harvest'],
+        ['FIRE', 'vfx_fire'],
+        ['LEVELUP', 'vfx_levelup']
+    ].reduce((acc, [suffix, fileId]) => {
+        const key = ASSET_KEYS[`VFX_${suffix}`];
+        acc[key] = {
+            key,
+            path: `assets/effects/${fileId}.png`,
+            category: 'vfx',
+            type: 'spritesheet',
+            frameWidth: 64,
+            frameHeight: 64,
+            anchor: { x: 0.5, y: 0.5 },
+            scale: 1.0
+        };
+        return acc;
+    }, {})
 };
 
 // ==========================================
