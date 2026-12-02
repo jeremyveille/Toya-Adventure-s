@@ -2387,8 +2387,8 @@ class WorldScene extends Phaser.Scene {
         this.tutorialTexts[2].triggerDist = 160;
         this.tutorialTexts[2].condition = () => this.hasHarvestedResource || this.player.isAttacking;
 
-        // 4. Transition Pont -> Zone Sauvage & Combat lisible
-        addTutorialText(10, 19.5, (m) => m
+        // 4. Transition Pont -> Zone Sauvage & Combat lisible (placé sur le sentier Sud hors du HUD haut-gauche)
+        addTutorialText(29.5, 17.6, (m) => m
             ? `Zone Sauvage !\n${m.getPrompt('ATTACK', 'Attaquer')}`
             : "Zone Sauvage !\n[Espace] Attaquer");
         this.tutorialTexts[3].triggerDist = 250;

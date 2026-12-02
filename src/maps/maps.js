@@ -26,7 +26,12 @@ const MapsData = {
         extraProps: [
             { id: "village_well", texture: "prop_well", tileX: 9, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
             { id: "village_lantern_w", texture: "prop_lantern", tileX: 7, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
-            { id: "village_lantern_e", texture: "prop_lantern", tileX: 14, tileY: 8, solid: true, footprintW: 14, footprintH: 10 }
+            { id: "village_lantern_e", texture: "prop_lantern", tileX: 14, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "village_campfire", texture: "prop_campfire", tileX: 11.5, tileY: 6.5, solid: true, footprintW: 28, footprintH: 18 },
+            { id: "village_market_crate", texture: "prop_crate", tileX: 16.0, tileY: 5.2, solid: true, footprintW: 26, footprintH: 18 },
+            { id: "village_forge_barrel", texture: "prop_barrel", tileX: 28.2, tileY: 7.4, solid: true, footprintW: 22, footprintH: 16 },
+            { id: "village_wild_fern", texture: "prop_fern", tileX: 15.5, tileY: 22.0, solid: false },
+            { id: "village_wild_flower", texture: "prop_flower_wild", tileX: 8.5, tileY: 11.5, solid: false }
         ],
         extraNPCs: [
             {
@@ -114,8 +119,10 @@ const MapsData = {
         ],
         extraProps: [
             { id: "house1_workbench", texture: "prop_workbench", tileX: 2, tileY: 2, solid: true, footprintW: 36, footprintH: 16 },
-            { id: "house1_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 },
-            { id: "house1_barrel", texture: "prop_barrel", tileX: 6, tileY: 4, solid: true, footprintW: 24, footprintH: 16 }
+            { id: "house1_bookshelf", texture: "prop_bookshelf", tileX: 4, tileY: 1.35, solid: true, footprintW: 40, footprintH: 16 },
+            { id: "house1_table", texture: "prop_table", tileX: 6, tileY: 4, solid: true, footprintW: 38, footprintH: 18 },
+            { id: "house1_chair", texture: "prop_chair", tileX: 5.2, tileY: 4.3, solid: true, footprintW: 18, footprintH: 12 },
+            { id: "house1_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 }
         ],
         layoutText: [
             "wwwwwwwww",
@@ -167,6 +174,12 @@ const MapsData = {
             height: 64,
             flag: "clearing_gate_open"
         },
+        extraProps: [
+            { id: "clairiere_campfire", texture: "prop_campfire", tileX: 10.2, tileY: 6.2, solid: true, footprintW: 26, footprintH: 16 },
+            { id: "clairiere_crate", texture: "prop_crate", tileX: 2.3, tileY: 7.4, solid: true, footprintW: 24, footprintH: 16 },
+            { id: "clairiere_flower_w", texture: "prop_flower_wild", tileX: 3.2, tileY: 9.2, solid: false },
+            { id: "clairiere_fern_e", texture: "prop_fern", tileX: 11.4, tileY: 10.6, solid: false }
+        ],
         extraResources: [
             { id: "stump_1", type: "stump", yields: "wood", quantity: 1, tileX: 7, tileY: 4 },
             { id: "stump_2", type: "stump", yields: "wood", quantity: 1, tileX: 11, tileY: 14 },
@@ -237,8 +250,10 @@ const MapsData = {
             { id: "clearing_cabin_room", name: "Cabane de la Clairière", type: "building", tileX: 4, tileY: 3, radius: 200, zone: "peaceful" }
         ],
         extraProps: [
-            { id: "cabin_barrel_1", texture: "prop_barrel", tileX: 2, tileY: 2, solid: true, footprintW: 24, footprintH: 16 },
-            { id: "cabin_barrel_2", texture: "prop_barrel", tileX: 2, tileY: 4, solid: true, footprintW: 24, footprintH: 16 },
+            { id: "cabin_bookshelf", texture: "prop_bookshelf", tileX: 4, tileY: 1.35, solid: true, footprintW: 40, footprintH: 16 },
+            { id: "cabin_table", texture: "prop_table", tileX: 2, tileY: 4, solid: true, footprintW: 38, footprintH: 18 },
+            { id: "cabin_chair", texture: "prop_chair", tileX: 2.9, tileY: 4.3, solid: true, footprintW: 18, footprintH: 12 },
+            { id: "cabin_barrel_1", texture: "prop_barrel", tileX: 6.5, tileY: 4.5, solid: true, footprintW: 24, footprintH: 16 },
             { id: "cabin_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 }
         ],
         layoutText: [
@@ -292,7 +307,9 @@ const MapsData = {
         ],
         extraProps: [
             { id: "sanctuary_lantern_1", texture: "prop_lantern", tileX: 5, tileY: 3, solid: true, footprintW: 14, footprintH: 10 },
-            { id: "sanctuary_lantern_2", texture: "prop_lantern", tileX: 9, tileY: 3, solid: true, footprintW: 14, footprintH: 10 }
+            { id: "sanctuary_lantern_2", texture: "prop_lantern", tileX: 9, tileY: 3, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "sanctuary_statue_w", texture: "prop_statue", tileX: 2.5, tileY: 2.0, solid: true, footprintW: 30, footprintH: 18 },
+            { id: "sanctuary_statue_e", texture: "prop_statue", tileX: 12.5, tileY: 2.0, solid: true, footprintW: 30, footprintH: 18 }
         ],
         extraDoors: [
             { id: "sanctuary_exit_door", tileX: 7, tileY: 9.8, width: 96, height: 36, targetMap: "Village", targetSpawn: { x: 13, y: 21.3 } }
