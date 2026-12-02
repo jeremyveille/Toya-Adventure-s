@@ -1,0 +1,3961 @@
+{
+  "project": "Toya Adventure's",
+  "version": "2.0.0",
+  "generatedAt": "2026-12-02T10:31:40.355Z",
+  "artDirection": "Hearth & Ruin 56 (16/32-bit orthogonal 3/4 top-down, 1 texel = 2x2 screen px on 64x64 grid)",
+  "totalAssets": 204,
+  "totalBytes": 1462540,
+  "countsByCategory": {
+    "item": 33,
+    "resource": 10,
+    "equipment": 12,
+    "terrain": 7,
+    "prop": 59,
+    "character": 30,
+    "monster": 23,
+    "ui": 19,
+    "vfx": 11
+  },
+  "legacyLocks": {
+    "assets/collection.webp": {
+      "bytes": 1422058,
+      "status": "intact"
+    }
+  },
+  "assets": {
+    "item_wood": {
+      "key": "item_wood",
+      "path": "assets/items/wood.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 202,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_stone": {
+      "key": "item_stone",
+      "path": "assets/items/stone.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 209,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_potion": {
+      "key": "item_potion",
+      "path": "assets/items/potion.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 193,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_bridge": {
+      "key": "item_bridge",
+      "path": "assets/items/bridge.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 149,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_coins": {
+      "key": "item_coins",
+      "path": "assets/items/coins.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 205,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_sword_upgrade": {
+      "key": "item_sword_upgrade",
+      "path": "assets/items/sword_upgrade.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 188,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_trophy": {
+      "key": "item_trophy",
+      "path": "assets/items/trophy.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 219,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_herb": {
+      "key": "item_herb",
+      "path": "assets/items/herb.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 233,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_hatchet": {
+      "key": "item_hatchet",
+      "path": "assets/items/hatchet.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 198,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_fiber": {
+      "key": "item_fiber",
+      "path": "assets/items/fiber.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 184,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_berry": {
+      "key": "item_berry",
+      "path": "assets/items/berry.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 191,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_reinforced_staff": {
+      "key": "item_reinforced_staff",
+      "path": "assets/items/reinforced_staff.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 194,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_copper": {
+      "key": "item_copper",
+      "path": "assets/items/copper.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 218,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_iron": {
+      "key": "item_iron",
+      "path": "assets/items/iron.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 171,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_crystal": {
+      "key": "item_crystal",
+      "path": "assets/items/crystal.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 200,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_mushroom": {
+      "key": "item_mushroom",
+      "path": "assets/items/mushroom.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 197,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_rare_ore": {
+      "key": "item_rare_ore",
+      "path": "assets/items/rare_ore.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 226,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_magic_essence": {
+      "key": "item_magic_essence",
+      "path": "assets/items/magic_essence.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 210,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_dagger_iron": {
+      "key": "item_dagger_iron",
+      "path": "assets/items/dagger_iron.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 204,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_fishing_rod": {
+      "key": "item_fishing_rod",
+      "path": "assets/items/fishing_rod.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 190,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "item_food_stew": {
+      "key": "item_food_stew",
+      "path": "assets/items/food_stew.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 212,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_wood_states": {
+      "key": "res_wood_states",
+      "path": "assets/props/resources/res_wood_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 634,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_stone_states": {
+      "key": "res_stone_states",
+      "path": "assets/props/resources/res_stone_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 867,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_copper_states": {
+      "key": "res_copper_states",
+      "path": "assets/props/resources/res_copper_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 917,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_iron_states": {
+      "key": "res_iron_states",
+      "path": "assets/props/resources/res_iron_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 889,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_crystal_states": {
+      "key": "res_crystal_states",
+      "path": "assets/props/resources/res_crystal_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 771,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_fiber_states": {
+      "key": "res_fiber_states",
+      "path": "assets/props/resources/res_fiber_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 686,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_herb_states": {
+      "key": "res_herb_states",
+      "path": "assets/props/resources/res_herb_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 775,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_mushroom_states": {
+      "key": "res_mushroom_states",
+      "path": "assets/props/resources/res_mushroom_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 634,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_rare_ore_states": {
+      "key": "res_rare_ore_states",
+      "path": "assets/props/resources/res_rare_ore_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 924,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "res_magic_essence_states": {
+      "key": "res_magic_essence_states",
+      "path": "assets/props/resources/res_magic_essence_states.png",
+      "category": "resource",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 583,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_sword_iron": {
+      "key": "equip_icon_sword_iron",
+      "path": "assets/items/equipment/sword_iron.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 216,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_sword_iron": {
+      "key": "equip_layer_sword_iron",
+      "path": "assets/characters/equipment/layer_sword_iron.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 351,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_axe_woodcutter": {
+      "key": "equip_icon_axe_woodcutter",
+      "path": "assets/items/equipment/axe_woodcutter.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 194,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_axe_woodcutter": {
+      "key": "equip_layer_axe_woodcutter",
+      "path": "assets/characters/equipment/layer_axe_woodcutter.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 303,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_pickaxe_miner": {
+      "key": "equip_icon_pickaxe_miner",
+      "path": "assets/items/equipment/pickaxe_miner.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 210,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_pickaxe_miner": {
+      "key": "equip_layer_pickaxe_miner",
+      "path": "assets/characters/equipment/layer_pickaxe_miner.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 329,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_bow_hunter": {
+      "key": "equip_icon_bow_hunter",
+      "path": "assets/items/equipment/bow_hunter.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 243,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_bow_hunter": {
+      "key": "equip_layer_bow_hunter",
+      "path": "assets/characters/equipment/layer_bow_hunter.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 358,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_staff_arcane": {
+      "key": "equip_icon_staff_arcane",
+      "path": "assets/items/equipment/staff_arcane.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 185,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_staff_arcane": {
+      "key": "equip_layer_staff_arcane",
+      "path": "assets/characters/equipment/layer_staff_arcane.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 377,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_shield_oak": {
+      "key": "equip_icon_shield_oak",
+      "path": "assets/items/equipment/shield_oak.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 187,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_shield_oak": {
+      "key": "equip_layer_shield_oak",
+      "path": "assets/characters/equipment/layer_shield_oak.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 297,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_helmet_iron": {
+      "key": "equip_icon_helmet_iron",
+      "path": "assets/items/equipment/helmet_iron.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 210,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_helmet_iron": {
+      "key": "equip_layer_helmet_iron",
+      "path": "assets/characters/equipment/layer_helmet_iron.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 315,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_armor_leather": {
+      "key": "equip_icon_armor_leather",
+      "path": "assets/items/equipment/armor_leather.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 180,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_armor_leather": {
+      "key": "equip_layer_armor_leather",
+      "path": "assets/characters/equipment/layer_armor_leather.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 277,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_boots_traveler": {
+      "key": "equip_icon_boots_traveler",
+      "path": "assets/items/equipment/boots_traveler.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 151,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_boots_traveler": {
+      "key": "equip_layer_boots_traveler",
+      "path": "assets/characters/equipment/layer_boots_traveler.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 234,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_cape_crimson": {
+      "key": "equip_icon_cape_crimson",
+      "path": "assets/items/equipment/cape_crimson.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 162,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_cape_crimson": {
+      "key": "equip_layer_cape_crimson",
+      "path": "assets/characters/equipment/layer_cape_crimson.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 366,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_bag_adventurer": {
+      "key": "equip_icon_bag_adventurer",
+      "path": "assets/items/equipment/bag_adventurer.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 166,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_bag_adventurer": {
+      "key": "equip_layer_bag_adventurer",
+      "path": "assets/characters/equipment/layer_bag_adventurer.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 286,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_icon_amulet_sun": {
+      "key": "equip_icon_amulet_sun",
+      "path": "assets/items/equipment/amulet_sun.png",
+      "category": "item",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 188,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "equip_layer_amulet_sun": {
+      "key": "equip_layer_amulet_sun",
+      "path": "assets/characters/equipment/layer_amulet_sun.png",
+      "category": "equipment",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 240,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_meadow_dirt": {
+      "key": "tileset_meadow_dirt",
+      "path": "assets/tilesets/meadow_dirt_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 512,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2208,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_biomes_atlas": {
+      "key": "tileset_biomes_atlas",
+      "path": "assets/tilesets/biomes_atlas_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1280,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 6137,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_grass_dirt_dualgrid": {
+      "key": "tileset_grass_dirt_dualgrid",
+      "path": "assets/tilesets/grass_dirt_dualgrid_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2408,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_water_bank_dualgrid": {
+      "key": "tileset_water_bank_dualgrid",
+      "path": "assets/tilesets/water_bank_dualgrid_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2747,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_grass_sand_dualgrid": {
+      "key": "tileset_grass_sand_dualgrid",
+      "path": "assets/tilesets/grass_sand_dualgrid_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2338,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_grass_cobble_dualgrid": {
+      "key": "tileset_grass_cobble_dualgrid",
+      "path": "assets/tilesets/grass_cobble_dualgrid_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2321,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "tileset_forest_dirt_dualgrid": {
+      "key": "tileset_forest_dirt_dualgrid",
+      "path": "assets/tilesets/forest_dirt_dualgrid_64.png",
+      "category": "terrain",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2408,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_large": {
+      "key": "prop_tree_large",
+      "path": "assets/props/tree_large.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 160,
+      "frameWidth": 128,
+      "frameHeight": 160,
+      "bytes": 1413,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 36,
+        "height": 18,
+        "offsetY": 5
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_oak_var1": {
+      "key": "prop_tree_oak_var1",
+      "path": "assets/props/vegetation/tree_oak_var1.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 160,
+      "frameWidth": 128,
+      "frameHeight": 160,
+      "bytes": 1364,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 36,
+        "height": 18,
+        "offsetY": 5
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_oak_var2": {
+      "key": "prop_tree_oak_var2",
+      "path": "assets/props/vegetation/tree_oak_var2.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 160,
+      "frameWidth": 128,
+      "frameHeight": 160,
+      "bytes": 1402,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 36,
+        "height": 18,
+        "offsetY": 5
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_small": {
+      "key": "prop_tree_small",
+      "path": "assets/props/tree_small.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 96,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "bytes": 648,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 24,
+        "height": 14,
+        "offsetY": 4
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_small_var1": {
+      "key": "prop_tree_small_var1",
+      "path": "assets/props/vegetation/tree_small_var1.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 96,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "bytes": 668,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 24,
+        "height": 14,
+        "offsetY": 4
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_pine": {
+      "key": "prop_tree_pine",
+      "path": "assets/props/vegetation/tree_pine.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 144,
+      "frameWidth": 96,
+      "frameHeight": 144,
+      "bytes": 814,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 30,
+        "height": 16,
+        "offsetY": 5
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_pine_var1": {
+      "key": "prop_tree_pine_var1",
+      "path": "assets/props/vegetation/tree_pine_var1.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 144,
+      "frameWidth": 96,
+      "frameHeight": 144,
+      "bytes": 815,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 30,
+        "height": 16,
+        "offsetY": 5
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_dead": {
+      "key": "prop_tree_dead",
+      "path": "assets/props/vegetation/tree_dead.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 128,
+      "frameWidth": 96,
+      "frameHeight": 128,
+      "bytes": 752,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 28,
+        "height": 16,
+        "offsetY": 4
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_tree_harvestable": {
+      "key": "prop_tree_harvestable",
+      "path": "assets/props/vegetation/tree_harvestable.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 128,
+      "frameWidth": 96,
+      "frameHeight": 128,
+      "bytes": 944,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 30,
+        "height": 16,
+        "offsetY": 4
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_bush": {
+      "key": "prop_bush",
+      "path": "assets/props/bush.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 426,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_bush_berry": {
+      "key": "prop_bush_berry",
+      "path": "assets/props/vegetation/bush_berry.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 467,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_fern": {
+      "key": "prop_fern",
+      "path": "assets/props/vegetation/fern.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 407,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_flower_wild": {
+      "key": "prop_flower_wild",
+      "path": "assets/props/vegetation/flower_wild.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 426,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_mushroom_patch": {
+      "key": "prop_mushroom_patch",
+      "path": "assets/props/vegetation/mushroom_patch.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 335,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_roots": {
+      "key": "prop_roots",
+      "path": "assets/props/vegetation/roots.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 363,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_vines": {
+      "key": "prop_vines",
+      "path": "assets/props/vegetation/vines.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 322,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_rare_plant": {
+      "key": "prop_rare_plant",
+      "path": "assets/props/vegetation/rare_plant.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 382,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_shadow_large": {
+      "key": "prop_shadow_large",
+      "path": "assets/props/vegetation/shadow_large.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 48,
+      "frameWidth": 128,
+      "frameHeight": 48,
+      "bytes": 228,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_stump_mossy": {
+      "key": "prop_stump_mossy",
+      "path": "assets/props/vegetation/stump_mossy.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 458,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_herb_patch": {
+      "key": "prop_herb_patch",
+      "path": "assets/props/herb_patch.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 384,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 24,
+        "height": 16,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_rock": {
+      "key": "prop_rock",
+      "path": "assets/props/rock.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 48,
+      "frameWidth": 64,
+      "frameHeight": 48,
+      "bytes": 392,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_rock_large": {
+      "key": "prop_rock_large",
+      "path": "assets/props/rock_large.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 80,
+      "frameWidth": 96,
+      "frameHeight": 80,
+      "bytes": 576,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 48,
+        "height": 24,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_rock_small": {
+      "key": "prop_rock_small",
+      "path": "assets/props/rock_small.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 457,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_canopy_wall": {
+      "key": "prop_canopy_wall",
+      "path": "assets/props/canopy_wall.png",
+      "category": "prop",
+      "type": "image",
+      "width": 564,
+      "height": 138,
+      "frameWidth": 564,
+      "frameHeight": 138,
+      "bytes": 4624,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 560,
+        "height": 32,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_flower_patch": {
+      "key": "prop_flower_patch",
+      "path": "assets/props/flower_patch.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 426,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_ruin": {
+      "key": "prop_ruin",
+      "path": "assets/props/ruin.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 80,
+      "frameWidth": 64,
+      "frameHeight": 80,
+      "bytes": 438,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 44,
+        "height": 24,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_chest_closed": {
+      "key": "prop_chest_closed",
+      "path": "assets/props/chest_closed.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 335,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 32,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_chest_opened": {
+      "key": "prop_chest_opened",
+      "path": "assets/props/chest_opened.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 324,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 32,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_house": {
+      "key": "prop_house",
+      "path": "assets/props/house.png",
+      "category": "prop",
+      "type": "image",
+      "width": 192,
+      "height": 240,
+      "frameWidth": 192,
+      "frameHeight": 240,
+      "bytes": 2265,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_house_alt": {
+      "key": "prop_house_alt",
+      "path": "assets/props/buildings/house_alt.png",
+      "category": "prop",
+      "type": "image",
+      "width": 192,
+      "height": 240,
+      "frameWidth": 192,
+      "frameHeight": 240,
+      "bytes": 2264,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_inn": {
+      "key": "prop_inn",
+      "path": "assets/props/buildings/inn.png",
+      "category": "prop",
+      "type": "image",
+      "width": 256,
+      "height": 256,
+      "frameWidth": 256,
+      "frameHeight": 256,
+      "bytes": 2738,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": {
+        "width": 192,
+        "height": 96,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_forge": {
+      "key": "prop_forge",
+      "path": "assets/props/buildings/forge.png",
+      "category": "prop",
+      "type": "image",
+      "width": 192,
+      "height": 192,
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "bytes": 2047,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": {
+        "width": 144,
+        "height": 72,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_craft_atelier": {
+      "key": "prop_craft_atelier",
+      "path": "assets/props/buildings/craft_atelier.png",
+      "category": "prop",
+      "type": "image",
+      "width": 192,
+      "height": 192,
+      "frameWidth": 192,
+      "frameHeight": 192,
+      "bytes": 1317,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": {
+        "width": 144,
+        "height": 72,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_merchant_stall": {
+      "key": "prop_merchant_stall",
+      "path": "assets/props/buildings/merchant_stall.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 128,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "bytes": 1016,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 96,
+        "height": 48,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_warehouse": {
+      "key": "prop_warehouse",
+      "path": "assets/props/buildings/warehouse.png",
+      "category": "prop",
+      "type": "image",
+      "width": 224,
+      "height": 224,
+      "frameWidth": 224,
+      "frameHeight": 224,
+      "bytes": 2578,
+      "anchor": {
+        "x": 0.5,
+        "y": 1
+      },
+      "footprint": {
+        "width": 176,
+        "height": 88,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_bridge_wood": {
+      "key": "prop_bridge_wood",
+      "path": "assets/props/buildings/bridge_wood.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 64,
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "bytes": 631,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_bridge_stone": {
+      "key": "prop_bridge_stone",
+      "path": "assets/props/buildings/bridge_stone.png",
+      "category": "prop",
+      "type": "image",
+      "width": 128,
+      "height": 64,
+      "frameWidth": 128,
+      "frameHeight": 64,
+      "bytes": 389,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_well": {
+      "key": "prop_well",
+      "path": "assets/props/buildings/well.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 739,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 52,
+        "height": 32,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_barrel": {
+      "key": "prop_barrel",
+      "path": "assets/props/buildings/barrel.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 359,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_crate": {
+      "key": "prop_crate",
+      "path": "assets/props/buildings/crate.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 349,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 32,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_lantern": {
+      "key": "prop_lantern",
+      "path": "assets/props/buildings/lantern.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 300,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "footprint": {
+        "width": 18,
+        "height": 14,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_statue": {
+      "key": "prop_statue",
+      "path": "assets/props/buildings/statue.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 96,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "bytes": 407,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.92
+      },
+      "footprint": {
+        "width": 36,
+        "height": 22,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_altar": {
+      "key": "prop_altar",
+      "path": "assets/props/buildings/altar.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 546,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 56,
+        "height": 32,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_cave_entrance": {
+      "key": "prop_cave_entrance",
+      "path": "assets/props/buildings/cave_entrance.png",
+      "category": "prop",
+      "type": "image",
+      "width": 160,
+      "height": 128,
+      "frameWidth": 160,
+      "frameHeight": 128,
+      "bytes": 1275,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 128,
+        "height": 48,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_dungeon_entrance": {
+      "key": "prop_dungeon_entrance",
+      "path": "assets/props/buildings/dungeon_entrance.png",
+      "category": "prop",
+      "type": "image",
+      "width": 192,
+      "height": 160,
+      "frameWidth": 192,
+      "frameHeight": 160,
+      "bytes": 2096,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 144,
+        "height": 56,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_cliff": {
+      "key": "prop_cliff",
+      "path": "assets/props/cliff.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 324,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_sign": {
+      "key": "prop_sign",
+      "path": "assets/props/sign.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 344,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_fence": {
+      "key": "prop_fence",
+      "path": "assets/props/fence.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 388,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_shadow": {
+      "key": "prop_shadow",
+      "path": "assets/props/shadow.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 32,
+      "frameWidth": 64,
+      "frameHeight": 32,
+      "bytes": 144,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_wall": {
+      "key": "prop_wall",
+      "path": "assets/props/wall.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 337,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_stump": {
+      "key": "prop_stump",
+      "path": "assets/props/stump.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 312,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 28,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_workbench": {
+      "key": "prop_workbench",
+      "path": "assets/props/workbench.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 365,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 44,
+        "height": 24,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_gate_closed": {
+      "key": "prop_gate_closed",
+      "path": "assets/props/gate_closed.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 397,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 56,
+        "height": 24,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_gate_open": {
+      "key": "prop_gate_open",
+      "path": "assets/props/gate_open.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 355,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 16,
+        "height": 24,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_campfire": {
+      "key": "prop_campfire",
+      "path": "assets/props/decorations/campfire.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 399,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 32,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_table": {
+      "key": "prop_table",
+      "path": "assets/props/decorations/table.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 352,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 42,
+        "height": 22,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_chair": {
+      "key": "prop_chair",
+      "path": "assets/props/decorations/chair.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 267,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 22,
+        "height": 16,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_bookshelf": {
+      "key": "prop_bookshelf",
+      "path": "assets/props/decorations/bookshelf.png",
+      "category": "prop",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 357,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.85
+      },
+      "footprint": {
+        "width": 42,
+        "height": 22,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "prop_rug": {
+      "key": "prop_rug",
+      "path": "assets/props/decorations/rug.png",
+      "category": "prop",
+      "type": "image",
+      "width": 96,
+      "height": 64,
+      "frameWidth": 96,
+      "frameHeight": 64,
+      "bytes": 458,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "hero": {
+      "key": "hero",
+      "path": "assets/hero_spritesheet.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 1024,
+      "height": 1024,
+      "frameWidth": 341,
+      "frameHeight": 256,
+      "bytes": 546322,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 120,
+        "height": 67,
+        "offsetX": 111,
+        "offsetY": 180
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "legacy-fallback-locked"
+    },
+    "toya_master_ref": {
+      "key": "toya_master_ref",
+      "path": "assets/characters/toya_master_ref.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 471,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 22,
+        "height": 12,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_spritesheet": {
+      "key": "toya_spritesheet",
+      "path": "assets/characters/toya_spritesheet.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2635,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 22,
+        "height": 12,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_idle_8dir": {
+      "key": "toya_idle_8dir",
+      "path": "assets/characters/toya_idle_8dir.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 512,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 3302,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_walk_8dir": {
+      "key": "toya_walk_8dir",
+      "path": "assets/characters/toya_walk_8dir.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 512,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 6221,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_run_8dir": {
+      "key": "toya_run_8dir",
+      "path": "assets/characters/toya_run_8dir.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 512,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 6514,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_attack_sword": {
+      "key": "toya_attack_sword",
+      "path": "assets/characters/toya_actions/toya_attack_sword.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 3265,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_attack_ranged": {
+      "key": "toya_attack_ranged",
+      "path": "assets/characters/toya_actions/toya_attack_ranged.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2825,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_dodge": {
+      "key": "toya_dodge",
+      "path": "assets/characters/toya_actions/toya_dodge.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2791,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_block": {
+      "key": "toya_block",
+      "path": "assets/characters/toya_actions/toya_block.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 1912,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_hurt": {
+      "key": "toya_hurt",
+      "path": "assets/characters/toya_actions/toya_hurt.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2013,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_death": {
+      "key": "toya_death",
+      "path": "assets/characters/toya_actions/toya_death.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 777,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_harvest_wood": {
+      "key": "toya_harvest_wood",
+      "path": "assets/characters/toya_actions/toya_harvest_wood.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2933,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_harvest_mine": {
+      "key": "toya_harvest_mine",
+      "path": "assets/characters/toya_actions/toya_harvest_mine.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2976,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_harvest_herb": {
+      "key": "toya_harvest_herb",
+      "path": "assets/characters/toya_actions/toya_harvest_herb.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 1829,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_interact": {
+      "key": "toya_interact",
+      "path": "assets/characters/toya_actions/toya_interact.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 1955,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_craft": {
+      "key": "toya_craft",
+      "path": "assets/characters/toya_actions/toya_craft.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 820,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_potion": {
+      "key": "toya_potion",
+      "path": "assets/characters/toya_actions/toya_potion.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 773,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_tool": {
+      "key": "toya_tool",
+      "path": "assets/characters/toya_actions/toya_tool.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 128,
+      "height": 256,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 2180,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_fish": {
+      "key": "toya_fish",
+      "path": "assets/characters/toya_actions/toya_fish.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 878,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "toya_victory": {
+      "key": "toya_victory",
+      "path": "assets/characters/toya_actions/toya_victory.png",
+      "category": "character",
+      "type": "spritesheet",
+      "width": 192,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 802,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_guide": {
+      "key": "npc_guide",
+      "path": "assets/characters/npc_guide.png",
+      "category": "character",
+      "type": "image",
+      "width": 48,
+      "height": 64,
+      "frameWidth": 48,
+      "frameHeight": 64,
+      "bytes": 377,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_elder": {
+      "key": "npc_elder",
+      "path": "assets/characters/npc_elder.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 438,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_villager": {
+      "key": "npc_villager",
+      "path": "assets/characters/npcs/npc_villager.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 400,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_blacksmith": {
+      "key": "npc_blacksmith",
+      "path": "assets/characters/npcs/npc_blacksmith.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 423,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_merchant": {
+      "key": "npc_merchant",
+      "path": "assets/characters/npcs/npc_merchant.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 438,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_artisan": {
+      "key": "npc_artisan",
+      "path": "assets/characters/npcs/npc_artisan.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 423,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_guard": {
+      "key": "npc_guard",
+      "path": "assets/characters/npcs/npc_guard.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 444,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_explorer": {
+      "key": "npc_explorer",
+      "path": "assets/characters/npcs/npc_explorer.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 412,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "npc_alchemist": {
+      "key": "npc_alchemist",
+      "path": "assets/characters/npcs/npc_alchemist.png",
+      "category": "character",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 400,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.9
+      },
+      "footprint": {
+        "width": 28,
+        "height": 20,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_slime": {
+      "key": "monster_slime",
+      "path": "assets/monsters/slime_charger.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 348,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 36,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_slime_sheet": {
+      "key": "monster_slime_sheet",
+      "path": "assets/monsters/slime_charger_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 945,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_shooter": {
+      "key": "monster_shooter",
+      "path": "assets/monsters/goblin_shooter.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 416,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 36,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_shooter_sheet": {
+      "key": "monster_shooter_sheet",
+      "path": "assets/monsters/goblin_shooter_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 831,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_boss": {
+      "key": "monster_boss",
+      "path": "assets/monsters/boss_guardian.png",
+      "category": "monster",
+      "type": "image",
+      "width": 128,
+      "height": 128,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "bytes": 1674,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 72,
+        "height": 36,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_boss_sheet": {
+      "key": "monster_boss_sheet",
+      "path": "assets/monsters/boss_guardian_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 512,
+      "height": 128,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "bytes": 4030,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_forest_creature": {
+      "key": "monster_forest_creature",
+      "path": "assets/monsters/forest_creature.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 504,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_forest_creature_sheet": {
+      "key": "monster_forest_creature_sheet",
+      "path": "assets/monsters/forest_creature_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 992,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_wolf": {
+      "key": "monster_wolf",
+      "path": "assets/monsters/wolf.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 389,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_wolf_sheet": {
+      "key": "monster_wolf_sheet",
+      "path": "assets/monsters/wolf_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 789,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_spider": {
+      "key": "monster_spider",
+      "path": "assets/monsters/spider.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 469,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_spider_sheet": {
+      "key": "monster_spider_sheet",
+      "path": "assets/monsters/spider_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 1068,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_bandit": {
+      "key": "monster_bandit",
+      "path": "assets/monsters/bandit.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 364,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_bandit_sheet": {
+      "key": "monster_bandit_sheet",
+      "path": "assets/monsters/bandit_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 789,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_skeleton": {
+      "key": "monster_skeleton",
+      "path": "assets/monsters/skeleton.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 387,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_skeleton_sheet": {
+      "key": "monster_skeleton_sheet",
+      "path": "assets/monsters/skeleton_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 817,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_golem": {
+      "key": "monster_golem",
+      "path": "assets/monsters/golem.png",
+      "category": "monster",
+      "type": "image",
+      "width": 96,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 858,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 53,
+        "height": 27,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_golem_sheet": {
+      "key": "monster_golem_sheet",
+      "path": "assets/monsters/golem_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 384,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 1984,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_ancient_spirit": {
+      "key": "monster_ancient_spirit",
+      "path": "assets/monsters/ancient_spirit.png",
+      "category": "monster",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 326,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 35,
+        "height": 18,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_ancient_spirit_sheet": {
+      "key": "monster_ancient_spirit_sheet",
+      "path": "assets/monsters/ancient_spirit_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 680,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_mini_boss": {
+      "key": "monster_mini_boss",
+      "path": "assets/monsters/mini_boss_warden.png",
+      "category": "monster",
+      "type": "image",
+      "width": 96,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 838,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 53,
+        "height": 27,
+        "offsetY": 0
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "monster_mini_boss_sheet": {
+      "key": "monster_mini_boss_sheet",
+      "path": "assets/monsters/mini_boss_warden_sheet.png",
+      "category": "monster",
+      "type": "spritesheet",
+      "width": 384,
+      "height": 96,
+      "frameWidth": 96,
+      "frameHeight": 96,
+      "bytes": 2019,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "enemy": {
+      "key": "enemy",
+      "path": "assets/enemy.png",
+      "category": "monster",
+      "type": "image",
+      "width": 1024,
+      "height": 1024,
+      "frameWidth": 1024,
+      "frameHeight": 1024,
+      "bytes": 725819,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.95
+      },
+      "footprint": {
+        "width": 300,
+        "height": 150,
+        "offsetX": 362,
+        "offsetY": 850
+      },
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "legacy-fallback-locked"
+    },
+    "battle_bg": {
+      "key": "battle_bg",
+      "path": "assets/ui/battle_bg.png",
+      "category": "ui",
+      "type": "image",
+      "width": 800,
+      "height": 600,
+      "frameWidth": 800,
+      "frameHeight": 600,
+      "bytes": 21007,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Local Open-Weight SpriteKiln Qwen Image 2.1 Turbo (Apache 2.0)",
+      "revision": "v1-retained-reference"
+    },
+    "ui_panel": {
+      "key": "ui_panel",
+      "path": "assets/ui/panel_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 128,
+      "height": 128,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "bytes": 559,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_frame": {
+      "key": "ui_frame",
+      "path": "assets/ui/ui_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 298,
+      "height": 153,
+      "frameWidth": 298,
+      "frameHeight": 153,
+      "bytes": 673,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_badge_banner": {
+      "key": "ui_badge_banner",
+      "path": "assets/ui/badge_banner.png",
+      "category": "ui",
+      "type": "image",
+      "width": 273,
+      "height": 83,
+      "frameWidth": 273,
+      "frameHeight": 83,
+      "bytes": 765,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_slot": {
+      "key": "ui_slot",
+      "path": "assets/ui/ui_slot.png",
+      "category": "ui",
+      "type": "image",
+      "width": 48,
+      "height": 48,
+      "frameWidth": 48,
+      "frameHeight": 48,
+      "bytes": 189,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_equip_frame": {
+      "key": "ui_equip_frame",
+      "path": "assets/ui/ui_equip_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 64,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 266,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_bar_hp": {
+      "key": "ui_bar_hp",
+      "path": "assets/ui/ui_bar_hp.png",
+      "category": "ui",
+      "type": "image",
+      "width": 160,
+      "height": 24,
+      "frameWidth": 160,
+      "frameHeight": 24,
+      "bytes": 203,
+      "anchor": {
+        "x": 0,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_bar_mp": {
+      "key": "ui_bar_mp",
+      "path": "assets/ui/ui_bar_mp.png",
+      "category": "ui",
+      "type": "image",
+      "width": 160,
+      "height": 24,
+      "frameWidth": 160,
+      "frameHeight": 24,
+      "bytes": 201,
+      "anchor": {
+        "x": 0,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_quest_journal": {
+      "key": "ui_quest_journal",
+      "path": "assets/ui/ui_quest_journal.png",
+      "category": "ui",
+      "type": "image",
+      "width": 256,
+      "height": 192,
+      "frameWidth": 256,
+      "frameHeight": 192,
+      "bytes": 835,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_worldmap_frame": {
+      "key": "ui_worldmap_frame",
+      "path": "assets/ui/ui_worldmap_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 256,
+      "height": 192,
+      "frameWidth": 256,
+      "frameHeight": 192,
+      "bytes": 835,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_minimap_frame": {
+      "key": "ui_minimap_frame",
+      "path": "assets/ui/ui_minimap_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 128,
+      "height": 128,
+      "frameWidth": 128,
+      "frameHeight": 128,
+      "bytes": 556,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_hud_frame": {
+      "key": "ui_hud_frame",
+      "path": "assets/ui/ui_hud_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 248,
+      "height": 104,
+      "frameWidth": 248,
+      "frameHeight": 104,
+      "bytes": 548,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "ui_dialogue_frame": {
+      "key": "ui_dialogue_frame",
+      "path": "assets/ui/ui_dialogue_frame.png",
+      "category": "ui",
+      "type": "image",
+      "width": 608,
+      "height": 136,
+      "frameWidth": 608,
+      "frameHeight": 136,
+      "bytes": 862,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_slash": {
+      "key": "skill_slash",
+      "path": "assets/ui/skill_slash.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 177,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_bow": {
+      "key": "skill_bow",
+      "path": "assets/ui/skill_bow.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 179,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_dodge": {
+      "key": "skill_dodge",
+      "path": "assets/ui/skill_dodge.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 155,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_shield": {
+      "key": "skill_shield",
+      "path": "assets/ui/skill_shield.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 174,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_gather": {
+      "key": "skill_gather",
+      "path": "assets/ui/skill_gather.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 168,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "skill_heal": {
+      "key": "skill_heal",
+      "path": "assets/ui/skill_heal.png",
+      "category": "ui",
+      "type": "image",
+      "width": 32,
+      "height": 32,
+      "frameWidth": 32,
+      "frameHeight": 32,
+      "bytes": 152,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_leaf": {
+      "key": "vfx_leaf",
+      "path": "assets/props/leaf.png",
+      "category": "vfx",
+      "type": "image",
+      "width": 6,
+      "height": 6,
+      "frameWidth": 6,
+      "frameHeight": 6,
+      "bytes": 91,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_butterfly": {
+      "key": "vfx_butterfly",
+      "path": "assets/props/butterfly.png",
+      "category": "vfx",
+      "type": "image",
+      "width": 16,
+      "height": 16,
+      "frameWidth": 16,
+      "frameHeight": 16,
+      "bytes": 130,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_bird": {
+      "key": "vfx_bird",
+      "path": "assets/props/bird.png",
+      "category": "vfx",
+      "type": "image",
+      "width": 24,
+      "height": 24,
+      "frameWidth": 24,
+      "frameHeight": 24,
+      "bytes": 145,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_slash": {
+      "key": "vfx_slash",
+      "path": "assets/effects/vfx_slash.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 418,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_impact": {
+      "key": "vfx_impact",
+      "path": "assets/effects/vfx_impact.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 479,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_magic": {
+      "key": "vfx_magic",
+      "path": "assets/effects/vfx_magic.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 431,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_heal": {
+      "key": "vfx_heal",
+      "path": "assets/effects/vfx_heal.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 292,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_dust": {
+      "key": "vfx_dust",
+      "path": "assets/effects/vfx_dust.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 328,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_harvest": {
+      "key": "vfx_harvest",
+      "path": "assets/effects/vfx_harvest.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 327,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_fire": {
+      "key": "vfx_fire",
+      "path": "assets/effects/vfx_fire.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 369,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    },
+    "vfx_levelup": {
+      "key": "vfx_levelup",
+      "path": "assets/effects/vfx_levelup.png",
+      "category": "vfx",
+      "type": "spritesheet",
+      "width": 256,
+      "height": 64,
+      "frameWidth": 64,
+      "frameHeight": 64,
+      "bytes": 571,
+      "anchor": {
+        "x": 0.5,
+        "y": 0.5
+      },
+      "footprint": null,
+      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
+      "revision": "v2-overhauled"
+    }
+  }
+}
