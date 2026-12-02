@@ -165,7 +165,9 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             [
                 { key: 'death', cols: 4, fps: 8 },
                 { key: 'craft', cols: 3, fps: 8 },
-                { key: 'potion', cols: 3, fps: 8 }
+                { key: 'potion', cols: 3, fps: 8 },
+                { key: 'fish', cols: 3, fps: 6 },
+                { key: 'victory', cols: 3, fps: 8 }
             ].forEach(({ key, cols, fps }) => {
                 const texKey = `toya_${key}`;
                 if (hasTex(texKey) && !anims.exists(`toya-${key}`)) {
@@ -585,41 +587,74 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             endCooldown();
         }
 
-        // Effet visuel d'épée (Arc graphique) — purement cosmétique, ne contrôle jamais isAttacking / weaponHitbox
+        // Effet visuel d'épée V2 (Spritesheet pixel-art vfx_slash si chargé, sinon arc graphique fallback)
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
+        let baseRotation = 0;
+        if (aimDir && (aimDir.source === 'mouse' || aimDir.source === 'rightStick')) {
+            baseRotation = (aimDir.angle * 180) / Math.PI;
+        } else {
+            if (this.facing === 'left') baseRotation = 180;
+            if (this.facing === 'up') baseRotation = -90;
+            if (this.facing === 'down') baseRotation = 90;
+        }
+        const fxX = this.weaponHitbox ? this.weaponHitbox.x : this.x;
+        const fxY = this.weaponHitbox ? this.weaponHitbox.y : (this.y - 12);
+        const hasPixelSlash = Boolean(
+            this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' &&
+            this.scene.textures.exists('vfx_slash') && this.scene.add && typeof this.scene.add.sprite === 'function'
+        );
+
+        if (hasPixelSlash) {
+            if (this.scene.anims && typeof this.scene.anims.exists === 'function' && !this.scene.anims.exists('fx-slash-play')) {
+                this.scene.anims.create({
+                    key: 'fx-slash-play',
+                    frames: this.scene.anims.generateFrameNumbers('vfx_slash', { start: 0, end: 3 }),
+                    frameRate: 24,
+                    repeat: 0
+                });
+            }
+            const slashSpr = this.scene.add.sprite(fxX, fxY, 'vfx_slash', 0);
+            if (typeof slashSpr.setDepth === 'function') slashSpr.setDepth(this.depth + 2);
+            else slashSpr.depth = this.depth + 2;
+            const slashRot = Phaser.Math.DegToRad(baseRotation);
+            if (typeof slashSpr.setRotation === 'function') slashSpr.setRotation(slashRot);
+            else slashSpr.rotation = slashRot;
+            if (slashSpr.anims && typeof slashSpr.play === 'function') {
+                slashSpr.play('fx-slash-play');
+            }
+            if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(this.attackWindowMs + 40, () => {
+                    if (slashSpr && typeof slashSpr.destroy === 'function') slashSpr.destroy();
+                });
+            } else if (typeof slashSpr.destroy === 'function') {
+                slashSpr.destroy();
+            }
+            return true;
+        }
+
         const slash = (this.scene && this.scene.add && typeof this.scene.add.graphics === 'function')
             ? this.scene.add.graphics()
             : null;
         if (slash) {
-            slash.lineStyle(4, 0xffffff); // Bordure blanche
-            slash.fillStyle(0x00ffff, 0.8); // Remplissage cyan
+            slash.lineStyle(4, 0xffffff);
+            slash.fillStyle(0xffe37d, 0.75);
             slash.beginPath();
             slash.arc(0, 0, 40, Phaser.Math.DegToRad(-45), Phaser.Math.DegToRad(45), false);
             slash.lineTo(0, 0);
             slash.fillPath();
             slash.strokePath();
 
-            slash.setPosition(this.weaponHitbox ? this.weaponHitbox.x : this.x, this.weaponHitbox ? this.weaponHitbox.y : (this.y - 12));
+            slash.setPosition(fxX, fxY);
             slash.setDepth(this.depth + 1);
-
-            // Orientation de base selon la direction ou l'angle de visée
-            let baseRotation = 0;
-            if (aimDir && (aimDir.source === 'mouse' || aimDir.source === 'rightStick')) {
-                baseRotation = (aimDir.angle * 180) / Math.PI;
-            } else {
-                if (this.facing === 'left') baseRotation = 180;
-                if (this.facing === 'up') baseRotation = -90;
-                if (this.facing === 'down') baseRotation = 90;
-            }
-            slash.rotation = Phaser.Math.DegToRad(baseRotation - 45); // Démarre un peu en arrière
+            slash.rotation = Phaser.Math.DegToRad(baseRotation - 45);
 
             if (!reducedMotion && this.scene && this.scene.tweens && typeof this.scene.tweens.add === 'function') {
                 this.scene.tweens.add({
                     targets: slash,
                     alpha: { from: 1, to: 0 },
                     scale: { from: 0.8, to: 1.5 },
-                    rotation: Phaser.Math.DegToRad(baseRotation + 45), // Balayage vers l'avant
+                    rotation: Phaser.Math.DegToRad(baseRotation + 45),
                     duration: this.attackWindowMs,
                     ease: 'Cubic.easeOut',
                     onComplete: () => {
