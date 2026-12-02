@@ -224,7 +224,16 @@ class TerrainRenderer {
                 if (!isIndoorMap && cell !== 'w' && cell !== 'f' && (useDualWater || (cell !== 'W' && cell !== 'B'))) {
                     const biome = mapData && mapData.biome;
                     if (useBiomesAtlas && typeof this.scene.add.image === 'function' && (biome === 'forest' || biome === 'dungeon' || biome === 'mine' || biome === 'swamp' || biome === 'beach')) {
-                        const biomeFrame = biome === 'forest' ? 12 : biome === 'dungeon' ? 14 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
+                        let biomeFrame = biome === 'forest' ? 12 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
+                        if (biome === 'dungeon') {
+                            // Varied carved flagstones (clean, cracked, mossy, runic) — eliminates grid repetition!
+                            const dh = ((x * 29 + y * 53 + x * y * 7) & 15);
+                            if (x === 7 && y === 5) biomeFrame = 18;
+                            else if (dh === 0 || dh === 9) biomeFrame = 16; // cracked
+                            else if (dh === 3 || dh === 12) biomeFrame = 17; // mossy
+                            else if (dh === 7 && x >= 3 && x <= 11 && y >= 2 && y <= 8) biomeFrame = 18; // ancient rune
+                            else biomeFrame = 14;
+                        }
                         const tileImg = this.scene.add.image(cx, cy, this.biomesAtlasKey, biomeFrame);
                         if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
                     } else if (useTileset && typeof this.scene.add.image === 'function') {
@@ -284,7 +293,8 @@ class TerrainRenderer {
                     terrainGraphics.fillRect(px, py, ts, ts);
                     if (cell !== 'w') {
                         if (useBiomesAtlas && typeof this.scene.add.image === 'function') {
-                            const floorTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 15);
+                            const isCenterRug = (x === Math.floor(width / 2) && y === Math.floor(height / 2) + 1);
+                            const floorTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, isCenterRug ? 19 : 15);
                             if (floorTile && typeof floorTile.setDepth === 'function') floorTile.setDepth(1);
                         } else {
                             dirtGraphics.fillStyle(0x8a6b4e);
