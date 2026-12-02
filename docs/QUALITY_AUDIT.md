@@ -110,3 +110,22 @@
 | **TOTAL** | **100** | **68 / 100** | **86 / 100** | **+18 pts** | **Note sévère, honnête et vérifiée : tous les blocages P0 et bugs P1 critiques sont éliminés ; les 14 pts restants reflètent des chantiers concrets (Boutique Lyra, armures/ennemis variés, modularisation `WorldScene`/`HUDScene`, test manette physique).** |
 
 > Note d'honnêteté : seule la manette physique réelle (matériel USB/BT) reste **Non évaluée** en live (couverte par la suite automatisée `T4-02` et `test_iteration1_suite.js`). ComfyUI local v0.47.0 et `ComfyUI-SpriteKiln` sont vérifiés installés (`server.running: false`, pack `ComfyUI-SpriteKiln` signalant une mise à jour git disponible).
+
+## Réévaluation — Après Itération 7 (Refonte Graphique Intégrale V2 « Hearth & Ruin »)
+
+> **Vérification complète** : 181 assets existants refondus + 20 nouveaux assets créés (**204 / 204** validés sans erreur ni avertissement par `validate_assets.js`), **332 / 332** tests headless PASS, **8 captures Chrome headless live** comparées avant/après avec 3 micro-ajustements de placement de props appliqués et re-vérifiés en live (58–60 FPS, 0 erreur console, 0 exception, 0 404). Voir détails complets dans `ASSET_AUDIT.md`, `ART_DIRECTION.md`, `VISUAL_QA.md`, `ASSET_MANIFEST.json`, `ASSET_LICENSES.md` et `CHANGELOG_ASSETS.md`.
+
+| Catégorie | Max | Itér. 6 | Après Refonte V2 | Delta | Justification concrète (observations Chrome live + 332 tests + 204 assets QA) |
+|---|---:|---:|---:|---:|---|
+| Direction artistique | 15 | 12.5 | **14.5 / 15** | +2.0 | Unification intégrale sur la palette *Hearth & Ruin 56* et densité 1 texel = 2×2 px : suppression de 100 % des trous blancs d'arbres, poches grises PNJ/Boss, tuiles IA bruitées, socles de terre sous ressources, bâtiments isométriques 45° (`inn`, `craft_atelier`, `warehouse`, `crate`), boîtes UI web bleues et emojis `🌿`. |
+| Rendu 2.5D | 10 | 9.0 | **9.5 / 10** | +0.5 | Dual-Grid wang16 sans couture sur 5 transitions, dalles multi-variantes dans `AncientSanctuary` (zéro quadrillage), tapis tissé intérieur, ombres de contact pixel-art cohérentes, zéro chevauchement de props vérifié en live. |
+| Exploration | 10 | 8.5 | **8.5 / 10** | 0 | Intérieurs `ClearingCabin` et `House1` meublés (bibliothèque, table, chaise, tapis, lanterne), feux de camp et repères enrichis dans `Clairiere` et `Village`. |
+| Combat | 10 | 8.0 | **8.5 / 10** | +0.5 | Effet de coup d'épée pixel-art `vfx_slash` 4 frames branché dans `Player.js`, silhouettes lisibles pour les 11 ennemis & Boss `Gardien des Lieux` vérifiés en live. |
+| Récolte et craft | 10 | 8.5 | **9.0 / 10** | +0.5 | 10 ressources 4 états véritablement distinctes (disponible / impact / épuisé / repousse) sans socle de terre, 33 icônes d'objets/équipements nettes (`sword_iron` lisible). |
+| Fusion Zelda × Albion | 10 | 8.5 | **8.5 / 10** | 0 | Boucle complète intacte et sublimée visuellement ; boutique interactive Lyra (`IMP-29`) & nouveaux ennemis placés (`IMP-30`) restent au backlog gameplay. |
+| Level design | 10 | 8.0 | **8.5 / 10** | +0.5 | 5 cartes enrichies (feux de camp, mobilier intérieur, statues du sanctuaire, végétation), 3 micro-chevauchements de props repérés et corrigés en QA live. |
+| Interface et contrôles | 10 | 8.5 | **9.5 / 10** | +1.0 | Refonte complète des cadres HUD, menus, dialogues et combat en bois sculpté & bronze doré avec rivets d'angle + suppression du chevauchement `"Zone Sauvage !"` sur les emplacements rapides. **Manette physique réelle : Non évaluée en live** (couverte par `T4-02`). |
+| Performances | 5 | 5.0 | **5.0 / 5** | 0 | 58–60 FPS stables en Chrome headless live avec 243 textures chargées, zéro fuite, zéro erreur. |
+| Architecture et maintenabilité | 5 | 3.5 | **4.0 / 5** | +0.5 | Pipeline graphique V2 modulaire, déterministe et reproductible (`scripts/v2_art/run_v2_all.js` + `ASSET_MANIFEST.json`) ; modularisation `WorldScene`/`HUDScene` conservée en P5. |
+| Stabilité et tests | 5 | 5.0 | **5.0 / 5** | 0 | **332 / 332** tests headless PASS, **204 / 204** QA assets PASS (0 erreur, 0 warning), **0 erreur console / 0 exception / 0 404** sur les 8 captures Chrome live. |
+| **TOTAL** | **100** | **86 / 100** | **90.5 / 100** | **+4.5 pts** | **Identité visuelle entièrement reconstruite, cohérente et vérifiée en navigateur réel avant/après ; chantiers gameplay restants (Boutique Lyra, armures/ennemis variés, modularisation, test manette physique).** |

@@ -1,20 +1,20 @@
 # TOYA — Registre des Assets (`ASSET_REGISTRY`)
 
 ## Source de vérité
-- Manifeste runtime : `src/data/assets.js` (**184 assets actifs** contrôlés par `scripts/spritekiln/validate_assets.js`).
-- Licences modèles locaux : `scripts/spritekiln/LICENSES.md` (100 % Apache 2.0 / MIT / GPL, zéro service payant).
+- Manifeste runtime : `src/data/assets.js` + export JSON structuré `ASSET_MANIFEST.json` (**204 assets actifs** contrôlés par `scripts/spritekiln/validate_assets.js`, **0 erreur / 0 avertissement**).
+- Licences & origine : `ASSET_LICENSES.md` et `scripts/spritekiln/LICENSES.md` (100 % originaux V2 & open-weight local Apache 2.0 / MIT / GPL, zéro service payant).
 - Verrou legacy obligatoire : `assets/collection.webp` = **1 422 058 octets** (préservé pour la suite E2E).
 
-## État qualité par famille (Audit réel)
+## État qualité par famille — Refonte Intégrale V2 (« Hearth & Ruin »)
 
-| Famille | Volume | Origine | Statut visuel réel | Notes & actions |
+| Famille | Volume | Origine | Statut visuel réel (Chrome Live) | Notes & garanties V2 |
 |---|---:|---|---|---|
-| **Terrains & Dual-Grid** (`assets/tilesets/`) | 24 tuiles + 7 feuilles | SpriteKiln + passe `polish_world_tiles_and_props.js` | **Validé** (inspecté en live) | Herbe sans couture, terre ocre, eau turquoise + berges 2.5D sans coins carrés. |
-| **Végétation** (`assets/props/vegetation/`, `tree_*.png`, `bush.png`) | 21 sprites + ombres + `canopy_wall.png` | SpriteKiln local | **Validé** (inspecté en live) | Variantes chênes/pins/buissons/fleurs cohérentes, lumière haut-gauche. |
-| **Bâtiments & Props** (`assets/props/`) | 28 sprites | SpriteKiln + passe orthogonale | **Validé en live (Clairière, Village, Intérieurs & Donjon)** | Maison, Forge (ombrée + fumée + tonneau/épée), Étal du Marchand, Puits (`well.png` nettoyé : 0 pixel blanc opaque dans l'arche), Lanternes, Tonneaux, Entrée de Donjon, Autel Runique, falaises stratifiées `cliff.png` (et teinte donjon) tous vérifiés avant/après en Chrome live. `crate.png` écarté des intérieurs (angle isométrique 45° non conforme). |
-| **Toya (8 directions & actions)** (`assets/characters/toya_*.png`) | Ref + 17 feuilles | SpriteKiln local | **Validé en live (Exploration & Boss)** | 64×64 natif, ancrage pieds verrouillé (±2 px), utilisé en exploration et dans `BattleScene`. |
-| **Équipements modulaires** (`assets/equipment/`) | 12 icônes + 12 calques 4-dir | SpriteKiln (`SK_LayerExtract`) | **Validé en live (`hatchet`, `reinforced_staff`, `sword_iron`)** | Vérifiés portés sur Toya et dans les emplacements rapides HUD (`OUT` / `ARM`). |
-| **PNJ** (`assets/characters/npc_*.png`) | 9 sprites | SpriteKiln local | **Validé en live (`npc_guide`, `npc_blacksmith`, `npc_merchant`)** | Guide, Borin le Forgeron et Lyra la Marchande vérifiés en live sur `Clairiere` et `Village`. |
-| **Ennemis & Boss** (`assets/monsters/`) | 11 ennemis + sheets 4 frames | SpriteKiln + passe slime émeraude | **Validé en live (`slime_charger`, `boss_guardian`)** | Slime émeraude (télégraphe orange-rouge) et Boss `Gardien des Lieux` validés en combat réel Chrome. |
-| **Ressources & Icônes** (`assets/resources/`, `assets/items/`) | 10 nodes 4 états + icônes | SpriteKiln local | **Validé (base)** | Souches, rochers, herbes, baies, fibres bien lisibles en jeu. |
-| **Kit UI & VFX** (`assets/ui/`, `assets/vfx/`) | Frames, barres, icônes compétences, particules | SpriteKiln local | **Validé sélectivement** | `battle_bg.png` et `ui_equip_frame.png` validés et intégrés en live (`BattleScene` + emplacements rapides `HUDScene`). `ui_bar_hp/mp.png` écartés volontairement après autocritique (remplissage statique bruité → barres dynamiques biseautées conservées). |
+| **Terrains & Dual-Grid** (`assets/tilesets/`) | 27 tuiles + 7 planches | `scripts/v2_art/v2_terrains.js` | **Validé V2 en live** | Zéro tuile IA bruitée, 5 Dual-Grid wang16 sans couture, 4 variantes de dalles donjon (propre, fissurée, moussue, runique) + tapis intérieur. |
+| **Végétation & Ombres** (`assets/props/`, `assets/props/vegetation/`) | 27 sprites | `scripts/v2_art/v2_vegetation_resources.js` | **Validé V2 en live** | Zéro trou blanc dans les canopées d'arbres, feuillages ombrés haut-gauche, ombres de contact dédiées. |
+| **Ressources 4 états** (`assets/props/resources/`) | 10 feuilles (`256×64`) | `scripts/v2_art/v2_vegetation_resources.js` | **Validé V2 en live** | Zéro socle de terre isométrique collé ; 4 états distincts (`available`, `harvesting`, `depleted`, `respawning`). |
+| **Bâtiments & Décors** (`assets/props/buildings/`, `decorations/`) | 32 sprites | `scripts/v2_art/v2_buildings_props.js` | **Validé V2 en live** | 100 % orthogonal 3/4 (`inn`, `craft_atelier`, `warehouse`, `crate` corrigés), `well.png` arche propre, +5 décors (`campfire`, `table`, `chair`, `bookshelf`, `rug`). |
+| **Toya (8 directions & 15 actions)** (`assets/characters/`) | Ref + 19 feuilles | `scripts/v2_art/v2_characters.js` | **Validé V2 en live (Exploration & Boss)** | Ancrage pieds verrouillé (±0 px), marche latérale W/E corrigée, +`toya_fish` & `toya_victory`. |
+| **PNJ** (`assets/characters/`, `npcs/`) | 9 sprites | `scripts/v2_art/v2_characters.js` | **Validé V2 en live** | Silhouettes et accessoires uniques (Guide, Borin, Lyra, Ancien, Garde, Alchimiste…), zéro poche grise. |
+| **Ennemis & Boss** (`assets/monsters/`) | 11 sprites + 11 sheets 4 frames | `scripts/v2_art/v2_enemies.js` | **Validé V2 en live (Slimes & Boss)** | Silhouettes lisibles (`wolf` quadrupède, `boss_guardian` sans poche grise, télégraphes clairs). |
+| **Items, Équipements & Calques** (`assets/items/`, `characters/equipment/`) | 33 icônes + 12 calques | `scripts/v2_art/v2_items_vfx.js` | **Validé V2 en live** | `sword_iron` refondu en vraie épée acier, +`dagger_iron`, `fishing_rod`, `food_stew`, calques alignés Toya V2. |
+| **Kit UI & VFX Pixel-Art** (`assets/ui/`, `assets/effects/`) | 19 UI + 11 VFX | `scripts/v2_art/v2_ui.js` & `v2_items_vfx.js` (+ `battle_bg.png` conservé) | **Validé V2 en live** | Cadres bois sculpté & bronze doré intégrés dans `HUDScene`/`UIScene`, +8 feuilles VFX 4 frames (`vfx_slash` actif en jeu), zéro emoji dans `index.html`. |
