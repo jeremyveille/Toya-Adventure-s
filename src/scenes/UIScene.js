@@ -8,14 +8,31 @@ class UIScene extends Phaser.Scene {
             this.cameras.main.roundPixels = true;
         }
 
-        // Dessin du cadre bas (style fantasy cohérent avec le HUD)
+        // Dessin du cadre bas (bois sculpté & bronze doré V2 cohérent avec HUDScene)
         this.graphics = this.add.graphics();
-        this.graphics.fillStyle(0x0c151c, 0.94);
-        this.graphics.lineStyle(4, 0xb89947);
-        this.graphics.fillRoundedRect(10, 450, 780, 140, 8);
-        this.graphics.strokeRoundedRect(10, 450, 780, 140, 8);
-        this.graphics.lineStyle(2, 0x5c4620);
-        this.graphics.strokeRoundedRect(16, 456, 768, 128, 5);
+        this._drawFantasyBox = (g, x, y, w, h, alpha = 0.96) => {
+            g.fillStyle(0x161018, alpha);
+            g.fillRect(x - 2, y - 2, w + 4, h + 4);
+            g.fillStyle(0x7a4826, alpha);
+            g.fillRect(x, y, w, h);
+            g.fillStyle(0xa36838, alpha);
+            g.fillRect(x + 2, y + 2, w - 4, 2);
+            g.fillRect(x + 2, y + 2, 2, h - 4);
+            g.fillStyle(0x522d1b, alpha);
+            g.fillRect(x + 2, y + h - 4, w - 4, 2);
+            g.fillRect(x + w - 4, y + 2, 2, h - 4);
+            g.fillStyle(0x1e1513, alpha);
+            g.fillRect(x + 4, y + 4, w - 8, h - 8);
+            g.lineStyle(2, 0xd4a438);
+            g.strokeRect(x + 4, y + 4, w - 8, h - 8);
+            [[x + 1, y + 1], [x + w - 6, y + 1], [x + 1, y + h - 6], [x + w - 6, y + h - 6]].forEach(([rx, ry]) => {
+                g.fillStyle(0xd48424, 1);
+                g.fillRect(rx, ry, 5, 5);
+                g.fillStyle(0xffe37d, 1);
+                g.fillRect(rx + 1, ry + 1, 2, 2);
+            });
+        };
+        this._drawFantasyBox(this.graphics, 10, 450, 780, 140, 0.96);
 
         // Zone de message (police pixel-art harmonisée avec HUDScene)
         this.messageText = this.add.text(28, 468, "", {
@@ -147,11 +164,15 @@ class UIScene extends Phaser.Scene {
         this.barTexts.forEach(t => t.destroy());
         this.barTexts = [];
 
-        // Cadre sombre médiéval en haut pour la barre de vie du Boss (lisible sur le ciel clair)
-        this.hpGraphics.fillStyle(0x0c151c, 0.88);
-        this.hpGraphics.lineStyle(2, 0xc9a24b);
-        this.hpGraphics.fillRoundedRect(216, 12, 368, 44, 6);
-        this.hpGraphics.strokeRoundedRect(216, 12, 368, 44, 6);
+        // Cadre bois sculpté & bronze doré en haut pour la barre de vie du Boss
+        if (typeof this._drawFantasyBox === 'function') {
+            this._drawFantasyBox(this.hpGraphics, 216, 10, 368, 48, 0.94);
+        } else {
+            this.hpGraphics.fillStyle(0x1e1513, 0.92);
+            this.hpGraphics.lineStyle(2, 0xd4a438);
+            this.hpGraphics.fillRoundedRect(216, 12, 368, 44, 6);
+            this.hpGraphics.strokeRoundedRect(216, 12, 368, 44, 6);
+        }
 
         const drawBar = (x, y, width, height, val, max, fillCol, hiCol, labelText, labelX, labelY) => {
             this.hpGraphics.fillStyle(0x1b2229);

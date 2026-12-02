@@ -37,25 +37,45 @@ class HUDScene extends Phaser.Scene {
         // UI Container principal
         this.uiGroup = this.add.group();
 
+        // Helper de tracé de cadre Fantasy Bois Sculpté & Bronze Doré (cohérent V2)
+        this._drawFantasyBox = (g, x, y, w, h, alpha = 0.94) => {
+            g.fillStyle(0x161018, alpha);
+            g.fillRect(x - 2, y - 2, w + 4, h + 4);
+            g.fillStyle(0x7a4826, alpha);
+            g.fillRect(x, y, w, h);
+            g.fillStyle(0xa36838, alpha);
+            g.fillRect(x + 2, y + 2, w - 4, 2);
+            g.fillRect(x + 2, y + 2, 2, h - 4);
+            g.fillStyle(0x522d1b, alpha);
+            g.fillRect(x + 2, y + h - 4, w - 4, 2);
+            g.fillRect(x + w - 4, y + 2, 2, h - 4);
+            g.fillStyle(0x1e1513, alpha);
+            g.fillRect(x + 4, y + 4, w - 8, h - 8);
+            g.lineStyle(2, 0xd4a438);
+            g.strokeRect(x + 4, y + 4, w - 8, h - 8);
+            // Rivets bronze doré aux 4 coins
+            const rivets = [[x + 1, y + 1], [x + w - 6, y + 1], [x + 1, y + h - 6], [x + w - 6, y + h - 6]];
+            rivets.forEach(([rx, ry]) => {
+                g.fillStyle(0xd48424, 1);
+                g.fillRect(rx, ry, 5, 5);
+                g.fillStyle(0xffe37d, 1);
+                g.fillRect(rx + 1, ry + 1, 2, 2);
+            });
+        };
+
         // 1. Barre de dialogue (profondeur 20)
         this.dialogueBox = this.add.graphics().setDepth(20);
-        this.dialogueBox.fillStyle(0x0c151c, 0.95);
-        this.dialogueBox.lineStyle(3, 0xb89947); // Gold border
-        this.dialogueBox.fillRoundedRect(100, 430, 600, 130, 8);
-        this.dialogueBox.strokeRoundedRect(100, 430, 600, 130, 8);
+        this._drawFantasyBox(this.dialogueBox, 100, 430, 600, 130, 0.96);
 
         // Boîte du nom
         this.dialogueNameBox = this.add.graphics().setDepth(20);
-        this.dialogueNameBox.fillStyle(0x0c151c, 1);
-        this.dialogueNameBox.lineStyle(3, 0xb89947);
-        this.dialogueNameBox.fillRoundedRect(120, 410, 140, 40, 4);
-        this.dialogueNameBox.strokeRoundedRect(120, 410, 140, 40, 4);
+        this._drawFantasyBox(this.dialogueNameBox, 120, 408, 180, 34, 1);
 
-        this.dialogueName = this.add.text(130, 422, "", { fontSize: '16px', fontFamily: '"Press Start 2P", monospace', color: '#ffd700' }).setDepth(20);
-        this.dialogueText = this.add.text(125, 460, "", { fontSize: '14px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', wordWrap: { width: 550 }, lineSpacing: 8 }).setDepth(20);
+        this.dialogueName = this.add.text(132, 417, "", { fontSize: '13px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d', stroke: '#161018', strokeThickness: 2 }).setDepth(20);
+        this.dialogueText = this.add.text(125, 456, "", { fontSize: '13px', fontFamily: '"Press Start 2P", monospace', color: '#fff8e6', wordWrap: { width: 550 }, lineSpacing: 8, stroke: '#161018', strokeThickness: 2 }).setDepth(20);
 
         // Triangle clignotant
-        this.dialogueIndicator = this.add.triangle(670, 540, 0, 0, 14, 0, 7, 10, 0xffffff).setDepth(20);
+        this.dialogueIndicator = this.add.triangle(670, 540, 0, 0, 14, 0, 7, 10, 0xffe37d).setDepth(20);
         this.tweens.add({ targets: this.dialogueIndicator, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
 
         this.dialogueGroup = this.add.group([this.dialogueBox, this.dialogueNameBox, this.dialogueName, this.dialogueText, this.dialogueIndicator]);
@@ -65,14 +85,9 @@ class HUDScene extends Phaser.Scene {
         // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Carte / Pause (profondeur 30)
         // Voile plein écran pour masquer proprement le HUD d'exploration derrière le menu
         this.menuBox = this.add.graphics().setDepth(30);
-        this.menuBox.fillStyle(0x05090e, 0.72);
+        this.menuBox.fillStyle(0x120c0a, 0.76);
         this.menuBox.fillRect(0, 0, 800, 600);
-        this.menuBox.fillStyle(0x0c151c, 0.97);
-        this.menuBox.lineStyle(4, 0xb89947);
-        this.menuBox.fillRoundedRect(50, 44, 700, 486, 8);
-        this.menuBox.strokeRoundedRect(50, 44, 700, 486, 8);
-        this.menuBox.lineStyle(2, 0x5c4620);
-        this.menuBox.strokeRoundedRect(56, 50, 688, 474, 5);
+        this._drawFantasyBox(this.menuBox, 50, 44, 700, 486, 0.98);
 
         this.menuTitle = this.add.text(72, 62, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(30);
         this.menuContent = this.add.text(72, 108, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(30);
@@ -357,53 +372,57 @@ class HUDScene extends Phaser.Scene {
         const stamRatio = hasStamina ? Phaser.Math.Clamp(p.stamina / maxStam, 0, 1) : 0;
 
         this.hudBarGraphics.clear();
-        // Cadre compact fantasy pixel-art (double bordure or/bronze + barre XP dorée en pied)
-        this.hudBarGraphics.fillStyle(0x0c151c, 0.86);
-        this.hudBarGraphics.lineStyle(2, 0xc9a24b);
-        this.hudBarGraphics.fillRoundedRect(10, 10, 236, 98, 6);
-        this.hudBarGraphics.strokeRoundedRect(10, 10, 236, 98, 6);
+        // Cadre fantasy bois sculpté & bronze doré V2 + barre XP dorée en pied
+        if (typeof this._drawFantasyBox === 'function') {
+            this._drawFantasyBox(this.hudBarGraphics, 10, 10, 236, 98, 0.92);
+        } else {
+            this.hudBarGraphics.fillStyle(0x1e1513, 0.92);
+            this.hudBarGraphics.lineStyle(2, 0xd4a438);
+            this.hudBarGraphics.fillRoundedRect(10, 10, 236, 98, 6);
+            this.hudBarGraphics.strokeRoundedRect(10, 10, 236, 98, 6);
+        }
 
         // Barre HP avec reflet lumineux haut
-        this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 16, 220, 13);
+        this.hudBarGraphics.fillStyle(0x140d0c);
+        this.hudBarGraphics.fillRect(18, 17, 220, 13);
         const hpW = Math.floor(220 * hpRatio);
         if (hpW > 0) {
-            this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x4caf50 : 0xe53935);
-            this.hudBarGraphics.fillRect(18, 16, hpW, 13);
-            this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x81c784 : 0xff7961);
-            this.hudBarGraphics.fillRect(18, 16, hpW, 4);
+            this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x56963a : 0xc93842);
+            this.hudBarGraphics.fillRect(18, 17, hpW, 13);
+            this.hudBarGraphics.fillStyle(hpRatio > 0.3 ? 0x95cc52 : 0xf79999);
+            this.hudBarGraphics.fillRect(18, 17, hpW, 4);
         }
 
         // Barre MP (et endurance si présente)
         const mpBarW = hasStamina ? 116 : 220;
-        this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 33, mpBarW, 12);
+        this.hudBarGraphics.fillStyle(0x140d0c);
+        this.hudBarGraphics.fillRect(18, 34, mpBarW, 12);
         const mpW = Math.floor(mpBarW * mpRatio);
         if (mpW > 0) {
-            this.hudBarGraphics.fillStyle(0x2196f3);
-            this.hudBarGraphics.fillRect(18, 33, mpW, 12);
-            this.hudBarGraphics.fillStyle(0x64b5f6);
-            this.hudBarGraphics.fillRect(18, 33, mpW, 4);
+            this.hudBarGraphics.fillStyle(0x2e8fc2);
+            this.hudBarGraphics.fillRect(18, 34, mpW, 12);
+            this.hudBarGraphics.fillStyle(0x8be3f7);
+            this.hudBarGraphics.fillRect(18, 34, mpW, 4);
         }
         if (hasStamina) {
-            this.hudBarGraphics.fillStyle(0x1b2229);
-            this.hudBarGraphics.fillRect(138, 33, 100, 12);
+            this.hudBarGraphics.fillStyle(0x140d0c);
+            this.hudBarGraphics.fillRect(138, 34, 100, 12);
             const stamW = Math.floor(100 * stamRatio);
             if (stamW > 0) {
-                this.hudBarGraphics.fillStyle(0xffb300);
-                this.hudBarGraphics.fillRect(138, 33, stamW, 12);
+                this.hudBarGraphics.fillStyle(0xf2bd3f);
+                this.hudBarGraphics.fillRect(138, 34, stamW, 12);
             }
         }
 
-        // Barre fine XP dorée (3 px) en bas du cadre HUD
+        // Barre fine XP dorée (4 px) en bas du cadre HUD
         const curLvl = Math.max(1, p.level || 1);
         const xpRatio = Phaser.Math.Clamp((p.xp || 0) / (curLvl * 100), 0, 1);
-        this.hudBarGraphics.fillStyle(0x1b2229);
-        this.hudBarGraphics.fillRect(18, 100, 220, 4);
+        this.hudBarGraphics.fillStyle(0x140d0c);
+        this.hudBarGraphics.fillRect(18, 99, 220, 4);
         const xpW = Math.floor(220 * xpRatio);
         if (xpW > 0) {
-            this.hudBarGraphics.fillStyle(0xffd54f);
-            this.hudBarGraphics.fillRect(18, 100, xpW, 4);
+            this.hudBarGraphics.fillStyle(0xffe37d);
+            this.hudBarGraphics.fillRect(18, 99, xpW, 4);
         }
 
         const lowHpPrefix = hpRatio <= 0.3 ? '[!] ' : '';
@@ -562,10 +581,14 @@ class HUDScene extends Phaser.Scene {
             : estBodyLines * 12;
         const boxH = Math.min(132, Math.max(58, (bodyY - 10) + bodyH + 10));
         this.objectiveBox.clear();
-        this.objectiveBox.fillStyle(0x0c151c, 0.86);
-        this.objectiveBox.lineStyle(2, 0xc9a24b);
-        this.objectiveBox.fillRoundedRect(532, 10, 258, boxH, 6);
-        this.objectiveBox.strokeRoundedRect(532, 10, 258, boxH, 6);
+        if (typeof this._drawFantasyBox === 'function') {
+            this._drawFantasyBox(this.objectiveBox, 532, 10, 258, boxH, 0.92);
+        } else {
+            this.objectiveBox.fillStyle(0x1e1513, 0.92);
+            this.objectiveBox.lineStyle(2, 0xd4a438);
+            this.objectiveBox.fillRoundedRect(532, 10, 258, boxH, 6);
+            this.objectiveBox.strokeRoundedRect(532, 10, 258, boxH, 6);
+        }
 
         const stepKey = `${obj.questId || ''}:${obj.stepIndex || 0}`;
         if (!this._isFirstObjectiveRender && stepKey !== this._lastAnnouncedObjectiveKey) {
