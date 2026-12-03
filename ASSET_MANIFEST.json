@@ -1,10 +1,10 @@
 {
   "project": "Toya Adventure's",
-  "version": "2.0.0",
-  "generatedAt": "2026-12-02T10:31:40.355Z",
-  "artDirection": "Hearth & Ruin 56 (16/32-bit orthogonal 3/4 top-down, 1 texel = 2x2 screen px on 64x64 grid)",
+  "version": "2.1.0",
+  "generatedAt": "2026-12-03T17:56:48.600Z",
+  "artDirection": "Toya Reference Hearth & Emerald 56 (16/32-bit orthogonal 3/4 top-down, 1 texel = 2x2 screen px on 64x64 grid, ComfyUI-SpriteKiln local open-weight)",
   "totalAssets": 204,
-  "totalBytes": 1462540,
+  "totalBytes": 1553231,
   "countsByCategory": {
     "item": 33,
     "resource": 10,
@@ -22,6 +22,67 @@
       "status": "intact"
     }
   },
+  "audioSoundtrack": {
+    "engine": "ACE-Step 1.5 Turbo AIO (Apache 2.0, ComfyUI MCP local)",
+    "totalTracks": 6,
+    "totalAudioBytes": 2438286,
+    "tracks": {
+      "ost_clearing": {
+        "path": "assets/audio/ost_clearing.mp3",
+        "bytes": 466605,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      },
+      "ost_village": {
+        "path": "assets/audio/ost_village.mp3",
+        "bytes": 356013,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      },
+      "ost_wild": {
+        "path": "assets/audio/ost_wild.mp3",
+        "bytes": 539565,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      },
+      "ost_dungeon": {
+        "path": "assets/audio/ost_dungeon.mp3",
+        "bytes": 296877,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      },
+      "ost_boss": {
+        "path": "assets/audio/ost_boss.mp3",
+        "bytes": 615213,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      },
+      "ost_victory": {
+        "path": "assets/audio/ost_victory.mp3",
+        "bytes": 164013,
+        "format": "mp3",
+        "bitrate": "128k",
+        "sampleRate": 48000,
+        "channels": 2,
+        "license": "Apache 2.0 (ACE-Step 1.5 Turbo AIO local open-weight)"
+      }
+    }
+  },
   "assets": {
     "item_wood": {
       "key": "item_wood",
@@ -32,14 +93,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 202,
+      "bytes": 359,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_stone": {
       "key": "item_stone",
@@ -50,14 +111,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 209,
+      "bytes": 361,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_potion": {
       "key": "item_potion",
@@ -68,14 +129,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 193,
+      "bytes": 329,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_bridge": {
       "key": "item_bridge",
@@ -92,8 +153,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_coins": {
       "key": "item_coins",
@@ -104,14 +165,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 205,
+      "bytes": 412,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_sword_upgrade": {
       "key": "item_sword_upgrade",
@@ -128,8 +189,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_trophy": {
       "key": "item_trophy",
@@ -140,14 +201,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 219,
+      "bytes": 416,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_herb": {
       "key": "item_herb",
@@ -158,14 +219,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 233,
+      "bytes": 391,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_hatchet": {
       "key": "item_hatchet",
@@ -176,14 +237,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 198,
+      "bytes": 296,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_fiber": {
       "key": "item_fiber",
@@ -200,8 +261,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_berry": {
       "key": "item_berry",
@@ -212,14 +273,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 191,
+      "bytes": 377,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_reinforced_staff": {
       "key": "item_reinforced_staff",
@@ -230,14 +291,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 194,
+      "bytes": 376,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_copper": {
       "key": "item_copper",
@@ -248,14 +309,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 218,
+      "bytes": 356,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_iron": {
       "key": "item_iron",
@@ -266,14 +327,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 171,
+      "bytes": 350,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_crystal": {
       "key": "item_crystal",
@@ -284,14 +345,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 200,
+      "bytes": 267,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_mushroom": {
       "key": "item_mushroom",
@@ -302,14 +363,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 197,
+      "bytes": 337,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_rare_ore": {
       "key": "item_rare_ore",
@@ -320,14 +381,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 226,
+      "bytes": 342,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_magic_essence": {
       "key": "item_magic_essence",
@@ -338,14 +399,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 210,
+      "bytes": 267,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_dagger_iron": {
       "key": "item_dagger_iron",
@@ -362,8 +423,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_fishing_rod": {
       "key": "item_fishing_rod",
@@ -380,8 +441,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "item_food_stew": {
       "key": "item_food_stew",
@@ -398,8 +459,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_wood_states": {
       "key": "res_wood_states",
@@ -410,14 +471,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 634,
+      "bytes": 2684,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_stone_states": {
       "key": "res_stone_states",
@@ -428,14 +489,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 867,
+      "bytes": 1617,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_copper_states": {
       "key": "res_copper_states",
@@ -446,14 +507,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 917,
+      "bytes": 1508,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_iron_states": {
       "key": "res_iron_states",
@@ -464,14 +525,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 889,
+      "bytes": 1283,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_crystal_states": {
       "key": "res_crystal_states",
@@ -482,14 +543,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 771,
+      "bytes": 1471,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_fiber_states": {
       "key": "res_fiber_states",
@@ -500,14 +561,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 686,
+      "bytes": 1871,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_herb_states": {
       "key": "res_herb_states",
@@ -518,14 +579,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 775,
+      "bytes": 1847,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_mushroom_states": {
       "key": "res_mushroom_states",
@@ -536,14 +597,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 634,
+      "bytes": 1653,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_rare_ore_states": {
       "key": "res_rare_ore_states",
@@ -554,14 +615,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 924,
+      "bytes": 1279,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "res_magic_essence_states": {
       "key": "res_magic_essence_states",
@@ -572,14 +633,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 583,
+      "bytes": 1195,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_sword_iron": {
       "key": "equip_icon_sword_iron",
@@ -590,14 +651,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 216,
+      "bytes": 302,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_sword_iron": {
       "key": "equip_layer_sword_iron",
@@ -608,14 +669,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 351,
+      "bytes": 352,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_axe_woodcutter": {
       "key": "equip_icon_axe_woodcutter",
@@ -626,14 +687,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 194,
+      "bytes": 296,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_axe_woodcutter": {
       "key": "equip_layer_axe_woodcutter",
@@ -644,14 +705,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 303,
+      "bytes": 304,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_pickaxe_miner": {
       "key": "equip_icon_pickaxe_miner",
@@ -662,14 +723,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 210,
+      "bytes": 401,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_pickaxe_miner": {
       "key": "equip_layer_pickaxe_miner",
@@ -686,8 +747,8 @@
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_bow_hunter": {
       "key": "equip_icon_bow_hunter",
@@ -698,14 +759,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 243,
+      "bytes": 306,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_bow_hunter": {
       "key": "equip_layer_bow_hunter",
@@ -716,14 +777,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 358,
+      "bytes": 361,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_staff_arcane": {
       "key": "equip_icon_staff_arcane",
@@ -734,14 +795,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 185,
+      "bytes": 376,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_staff_arcane": {
       "key": "equip_layer_staff_arcane",
@@ -752,14 +813,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 377,
+      "bytes": 378,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_shield_oak": {
       "key": "equip_icon_shield_oak",
@@ -770,14 +831,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 187,
+      "bytes": 703,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_shield_oak": {
       "key": "equip_layer_shield_oak",
@@ -788,14 +849,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 297,
+      "bytes": 296,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_helmet_iron": {
       "key": "equip_icon_helmet_iron",
@@ -806,14 +867,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 210,
+      "bytes": 455,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_helmet_iron": {
       "key": "equip_layer_helmet_iron",
@@ -830,8 +891,8 @@
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_armor_leather": {
       "key": "equip_icon_armor_leather",
@@ -842,14 +903,14 @@
       "height": 32,
       "frameWidth": 32,
       "frameHeight": 32,
-      "bytes": 180,
+      "bytes": 478,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_armor_leather": {
       "key": "equip_layer_armor_leather",
@@ -860,14 +921,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 277,
+      "bytes": 280,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_boots_traveler": {
       "key": "equip_icon_boots_traveler",
@@ -884,8 +945,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_boots_traveler": {
       "key": "equip_layer_boots_traveler",
@@ -896,14 +957,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 234,
+      "bytes": 237,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_cape_crimson": {
       "key": "equip_icon_cape_crimson",
@@ -920,8 +981,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_cape_crimson": {
       "key": "equip_layer_cape_crimson",
@@ -932,14 +993,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 366,
+      "bytes": 364,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_bag_adventurer": {
       "key": "equip_icon_bag_adventurer",
@@ -956,8 +1017,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_bag_adventurer": {
       "key": "equip_layer_bag_adventurer",
@@ -968,14 +1029,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 286,
+      "bytes": 289,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_icon_amulet_sun": {
       "key": "equip_icon_amulet_sun",
@@ -992,8 +1053,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "equip_layer_amulet_sun": {
       "key": "equip_layer_amulet_sun",
@@ -1004,14 +1065,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 240,
+      "bytes": 242,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_meadow_dirt": {
       "key": "tileset_meadow_dirt",
@@ -1022,14 +1083,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2208,
+      "bytes": 3506,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_biomes_atlas": {
       "key": "tileset_biomes_atlas",
@@ -1040,14 +1101,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 6137,
+      "bytes": 9731,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_grass_dirt_dualgrid": {
       "key": "tileset_grass_dirt_dualgrid",
@@ -1058,14 +1119,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2408,
+      "bytes": 3498,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_water_bank_dualgrid": {
       "key": "tileset_water_bank_dualgrid",
@@ -1076,14 +1137,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2747,
+      "bytes": 3197,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_grass_sand_dualgrid": {
       "key": "tileset_grass_sand_dualgrid",
@@ -1094,14 +1155,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2338,
+      "bytes": 3130,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_grass_cobble_dualgrid": {
       "key": "tileset_grass_cobble_dualgrid",
@@ -1112,14 +1173,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2321,
+      "bytes": 3284,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "tileset_forest_dirt_dualgrid": {
       "key": "tileset_forest_dirt_dualgrid",
@@ -1130,14 +1191,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2408,
+      "bytes": 3702,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_large": {
       "key": "prop_tree_large",
@@ -1148,7 +1209,7 @@
       "height": 160,
       "frameWidth": 128,
       "frameHeight": 160,
-      "bytes": 1413,
+      "bytes": 2197,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1158,8 +1219,8 @@
         "height": 18,
         "offsetY": 5
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_oak_var1": {
       "key": "prop_tree_oak_var1",
@@ -1170,7 +1231,7 @@
       "height": 160,
       "frameWidth": 128,
       "frameHeight": 160,
-      "bytes": 1364,
+      "bytes": 1703,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1180,8 +1241,8 @@
         "height": 18,
         "offsetY": 5
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_oak_var2": {
       "key": "prop_tree_oak_var2",
@@ -1192,7 +1253,7 @@
       "height": 160,
       "frameWidth": 128,
       "frameHeight": 160,
-      "bytes": 1402,
+      "bytes": 2011,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1202,8 +1263,8 @@
         "height": 18,
         "offsetY": 5
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_small": {
       "key": "prop_tree_small",
@@ -1214,7 +1275,7 @@
       "height": 96,
       "frameWidth": 64,
       "frameHeight": 96,
-      "bytes": 648,
+      "bytes": 1500,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1224,8 +1285,8 @@
         "height": 14,
         "offsetY": 4
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_small_var1": {
       "key": "prop_tree_small_var1",
@@ -1236,7 +1297,7 @@
       "height": 96,
       "frameWidth": 64,
       "frameHeight": 96,
-      "bytes": 668,
+      "bytes": 1251,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1246,8 +1307,8 @@
         "height": 14,
         "offsetY": 4
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_pine": {
       "key": "prop_tree_pine",
@@ -1258,7 +1319,7 @@
       "height": 144,
       "frameWidth": 96,
       "frameHeight": 144,
-      "bytes": 814,
+      "bytes": 1298,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1268,8 +1329,8 @@
         "height": 16,
         "offsetY": 5
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_pine_var1": {
       "key": "prop_tree_pine_var1",
@@ -1280,7 +1341,7 @@
       "height": 144,
       "frameWidth": 96,
       "frameHeight": 144,
-      "bytes": 815,
+      "bytes": 1279,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1290,8 +1351,8 @@
         "height": 16,
         "offsetY": 5
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_dead": {
       "key": "prop_tree_dead",
@@ -1302,7 +1363,7 @@
       "height": 128,
       "frameWidth": 96,
       "frameHeight": 128,
-      "bytes": 752,
+      "bytes": 1588,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1312,8 +1373,8 @@
         "height": 16,
         "offsetY": 4
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_tree_harvestable": {
       "key": "prop_tree_harvestable",
@@ -1324,7 +1385,7 @@
       "height": 128,
       "frameWidth": 96,
       "frameHeight": 128,
-      "bytes": 944,
+      "bytes": 2029,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1334,8 +1395,8 @@
         "height": 16,
         "offsetY": 4
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_bush": {
       "key": "prop_bush",
@@ -1346,7 +1407,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 426,
+      "bytes": 747,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1356,8 +1417,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_bush_berry": {
       "key": "prop_bush_berry",
@@ -1368,7 +1429,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 467,
+      "bytes": 847,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1378,8 +1439,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_fern": {
       "key": "prop_fern",
@@ -1390,14 +1451,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 407,
+      "bytes": 828,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_flower_wild": {
       "key": "prop_flower_wild",
@@ -1408,14 +1469,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 426,
+      "bytes": 723,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_mushroom_patch": {
       "key": "prop_mushroom_patch",
@@ -1426,14 +1487,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 335,
+      "bytes": 550,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_roots": {
       "key": "prop_roots",
@@ -1444,14 +1505,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 363,
+      "bytes": 674,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_vines": {
       "key": "prop_vines",
@@ -1462,14 +1523,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 322,
+      "bytes": 728,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_rare_plant": {
       "key": "prop_rare_plant",
@@ -1480,14 +1541,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 382,
+      "bytes": 830,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_shadow_large": {
       "key": "prop_shadow_large",
@@ -1498,14 +1559,14 @@
       "height": 48,
       "frameWidth": 128,
       "frameHeight": 48,
-      "bytes": 228,
+      "bytes": 225,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_stump_mossy": {
       "key": "prop_stump_mossy",
@@ -1516,7 +1577,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 458,
+      "bytes": 697,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1526,8 +1587,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_herb_patch": {
       "key": "prop_herb_patch",
@@ -1538,7 +1599,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 384,
+      "bytes": 830,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1548,8 +1609,8 @@
         "height": 16,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_rock": {
       "key": "prop_rock",
@@ -1560,7 +1621,7 @@
       "height": 48,
       "frameWidth": 64,
       "frameHeight": 48,
-      "bytes": 392,
+      "bytes": 751,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1570,8 +1631,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_rock_large": {
       "key": "prop_rock_large",
@@ -1582,7 +1643,7 @@
       "height": 80,
       "frameWidth": 96,
       "frameHeight": 80,
-      "bytes": 576,
+      "bytes": 863,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1592,8 +1653,8 @@
         "height": 24,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_rock_small": {
       "key": "prop_rock_small",
@@ -1604,7 +1665,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 457,
+      "bytes": 826,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1614,8 +1675,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_canopy_wall": {
       "key": "prop_canopy_wall",
@@ -1626,7 +1687,7 @@
       "height": 138,
       "frameWidth": 564,
       "frameHeight": 138,
-      "bytes": 4624,
+      "bytes": 6842,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1636,8 +1697,8 @@
         "height": 32,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_flower_patch": {
       "key": "prop_flower_patch",
@@ -1648,14 +1709,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 426,
+      "bytes": 723,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_ruin": {
       "key": "prop_ruin",
@@ -1666,7 +1727,7 @@
       "height": 80,
       "frameWidth": 64,
       "frameHeight": 80,
-      "bytes": 438,
+      "bytes": 756,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1676,8 +1737,8 @@
         "height": 24,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_chest_closed": {
       "key": "prop_chest_closed",
@@ -1688,7 +1749,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 335,
+      "bytes": 536,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1698,8 +1759,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_chest_opened": {
       "key": "prop_chest_opened",
@@ -1710,7 +1771,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 324,
+      "bytes": 622,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1720,8 +1781,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_house": {
       "key": "prop_house",
@@ -1732,14 +1793,14 @@
       "height": 240,
       "frameWidth": 192,
       "frameHeight": 240,
-      "bytes": 2265,
+      "bytes": 4554,
       "anchor": {
         "x": 0.5,
         "y": 1
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_house_alt": {
       "key": "prop_house_alt",
@@ -1750,14 +1811,14 @@
       "height": 240,
       "frameWidth": 192,
       "frameHeight": 240,
-      "bytes": 2264,
+      "bytes": 5208,
       "anchor": {
         "x": 0.5,
         "y": 1
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_inn": {
       "key": "prop_inn",
@@ -1768,7 +1829,7 @@
       "height": 256,
       "frameWidth": 256,
       "frameHeight": 256,
-      "bytes": 2738,
+      "bytes": 7045,
       "anchor": {
         "x": 0.5,
         "y": 1
@@ -1778,8 +1839,8 @@
         "height": 96,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_forge": {
       "key": "prop_forge",
@@ -1790,7 +1851,7 @@
       "height": 192,
       "frameWidth": 192,
       "frameHeight": 192,
-      "bytes": 2047,
+      "bytes": 4108,
       "anchor": {
         "x": 0.5,
         "y": 1
@@ -1800,8 +1861,8 @@
         "height": 72,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_craft_atelier": {
       "key": "prop_craft_atelier",
@@ -1812,7 +1873,7 @@
       "height": 192,
       "frameWidth": 192,
       "frameHeight": 192,
-      "bytes": 1317,
+      "bytes": 3536,
       "anchor": {
         "x": 0.5,
         "y": 1
@@ -1822,8 +1883,8 @@
         "height": 72,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_merchant_stall": {
       "key": "prop_merchant_stall",
@@ -1834,7 +1895,7 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 1016,
+      "bytes": 1581,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1844,8 +1905,8 @@
         "height": 48,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_warehouse": {
       "key": "prop_warehouse",
@@ -1856,7 +1917,7 @@
       "height": 224,
       "frameWidth": 224,
       "frameHeight": 224,
-      "bytes": 2578,
+      "bytes": 5106,
       "anchor": {
         "x": 0.5,
         "y": 1
@@ -1866,8 +1927,8 @@
         "height": 88,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_bridge_wood": {
       "key": "prop_bridge_wood",
@@ -1878,14 +1939,14 @@
       "height": 64,
       "frameWidth": 128,
       "frameHeight": 64,
-      "bytes": 631,
+      "bytes": 988,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_bridge_stone": {
       "key": "prop_bridge_stone",
@@ -1902,8 +1963,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_well": {
       "key": "prop_well",
@@ -1914,7 +1975,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 739,
+      "bytes": 847,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -1924,8 +1985,8 @@
         "height": 32,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_barrel": {
       "key": "prop_barrel",
@@ -1936,7 +1997,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 359,
+      "bytes": 648,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -1946,8 +2007,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_crate": {
       "key": "prop_crate",
@@ -1968,8 +2029,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_lantern": {
       "key": "prop_lantern",
@@ -1980,7 +2041,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 300,
+      "bytes": 365,
       "anchor": {
         "x": 0.5,
         "y": 0.92
@@ -1990,8 +2051,8 @@
         "height": 14,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_statue": {
       "key": "prop_statue",
@@ -2012,8 +2073,8 @@
         "height": 22,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_altar": {
       "key": "prop_altar",
@@ -2024,7 +2085,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 546,
+      "bytes": 1570,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2034,8 +2095,8 @@
         "height": 32,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_cave_entrance": {
       "key": "prop_cave_entrance",
@@ -2046,7 +2107,7 @@
       "height": 128,
       "frameWidth": 160,
       "frameHeight": 128,
-      "bytes": 1275,
+      "bytes": 2064,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2056,8 +2117,8 @@
         "height": 48,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_dungeon_entrance": {
       "key": "prop_dungeon_entrance",
@@ -2068,7 +2129,7 @@
       "height": 160,
       "frameWidth": 192,
       "frameHeight": 160,
-      "bytes": 2096,
+      "bytes": 4351,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2078,8 +2139,8 @@
         "height": 56,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_cliff": {
       "key": "prop_cliff",
@@ -2090,14 +2151,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 324,
+      "bytes": 492,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_sign": {
       "key": "prop_sign",
@@ -2108,14 +2169,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 344,
+      "bytes": 386,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_fence": {
       "key": "prop_fence",
@@ -2126,14 +2187,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 388,
+      "bytes": 445,
       "anchor": {
         "x": 0.5,
         "y": 0.85
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_shadow": {
       "key": "prop_shadow",
@@ -2144,14 +2205,14 @@
       "height": 32,
       "frameWidth": 64,
       "frameHeight": 32,
-      "bytes": 144,
+      "bytes": 153,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_wall": {
       "key": "prop_wall",
@@ -2162,14 +2223,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 337,
+      "bytes": 535,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_stump": {
       "key": "prop_stump",
@@ -2180,7 +2241,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 312,
+      "bytes": 701,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -2190,8 +2251,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_workbench": {
       "key": "prop_workbench",
@@ -2202,7 +2263,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 365,
+      "bytes": 605,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -2212,8 +2273,8 @@
         "height": 24,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_gate_closed": {
       "key": "prop_gate_closed",
@@ -2234,8 +2295,8 @@
         "height": 24,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_gate_open": {
       "key": "prop_gate_open",
@@ -2256,8 +2317,8 @@
         "height": 24,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_campfire": {
       "key": "prop_campfire",
@@ -2268,7 +2329,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 399,
+      "bytes": 750,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -2278,8 +2339,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_table": {
       "key": "prop_table",
@@ -2300,8 +2361,8 @@
         "height": 22,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_chair": {
       "key": "prop_chair",
@@ -2322,8 +2383,8 @@
         "height": 16,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_bookshelf": {
       "key": "prop_bookshelf",
@@ -2334,7 +2395,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 357,
+      "bytes": 589,
       "anchor": {
         "x": 0.5,
         "y": 0.85
@@ -2344,8 +2405,8 @@
         "height": 22,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "prop_rug": {
       "key": "prop_rug",
@@ -2362,8 +2423,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "hero": {
       "key": "hero",
@@ -2385,8 +2446,8 @@
         "offsetX": 111,
         "offsetY": 180
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "legacy-fallback-locked"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_master_ref": {
       "key": "toya_master_ref",
@@ -2397,7 +2458,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 471,
+      "bytes": 464,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2407,8 +2468,8 @@
         "height": 12,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_spritesheet": {
       "key": "toya_spritesheet",
@@ -2419,7 +2480,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2635,
+      "bytes": 2597,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2429,8 +2490,8 @@
         "height": 12,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_idle_8dir": {
       "key": "toya_idle_8dir",
@@ -2441,14 +2502,14 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 3302,
+      "bytes": 3275,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_walk_8dir": {
       "key": "toya_walk_8dir",
@@ -2459,14 +2520,14 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 6221,
+      "bytes": 6115,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_run_8dir": {
       "key": "toya_run_8dir",
@@ -2477,14 +2538,14 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 6514,
+      "bytes": 6408,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_attack_sword": {
       "key": "toya_attack_sword",
@@ -2495,14 +2556,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 3265,
+      "bytes": 3218,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_attack_ranged": {
       "key": "toya_attack_ranged",
@@ -2513,14 +2574,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2825,
+      "bytes": 2746,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_dodge": {
       "key": "toya_dodge",
@@ -2531,14 +2592,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2791,
+      "bytes": 2744,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_block": {
       "key": "toya_block",
@@ -2549,14 +2610,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1912,
+      "bytes": 1889,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_hurt": {
       "key": "toya_hurt",
@@ -2567,14 +2628,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2013,
+      "bytes": 1988,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_death": {
       "key": "toya_death",
@@ -2585,14 +2646,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 777,
+      "bytes": 773,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_harvest_wood": {
       "key": "toya_harvest_wood",
@@ -2603,14 +2664,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2933,
+      "bytes": 2891,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_harvest_mine": {
       "key": "toya_harvest_mine",
@@ -2621,14 +2682,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2976,
+      "bytes": 2928,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_harvest_herb": {
       "key": "toya_harvest_herb",
@@ -2639,14 +2700,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1829,
+      "bytes": 1793,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_interact": {
       "key": "toya_interact",
@@ -2657,14 +2718,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1955,
+      "bytes": 1925,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_craft": {
       "key": "toya_craft",
@@ -2675,14 +2736,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 820,
+      "bytes": 815,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_potion": {
       "key": "toya_potion",
@@ -2693,14 +2754,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 773,
+      "bytes": 754,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_tool": {
       "key": "toya_tool",
@@ -2711,14 +2772,14 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2180,
+      "bytes": 2139,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_fish": {
       "key": "toya_fish",
@@ -2729,14 +2790,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 878,
+      "bytes": 864,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "toya_victory": {
       "key": "toya_victory",
@@ -2747,14 +2808,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 802,
+      "bytes": 799,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_guide": {
       "key": "npc_guide",
@@ -2765,7 +2826,7 @@
       "height": 64,
       "frameWidth": 48,
       "frameHeight": 64,
-      "bytes": 377,
+      "bytes": 548,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2775,8 +2836,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_elder": {
       "key": "npc_elder",
@@ -2787,7 +2848,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 438,
+      "bytes": 660,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2797,8 +2858,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_villager": {
       "key": "npc_villager",
@@ -2809,7 +2870,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 400,
+      "bytes": 599,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2819,8 +2880,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_blacksmith": {
       "key": "npc_blacksmith",
@@ -2831,7 +2892,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 423,
+      "bytes": 609,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2841,8 +2902,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_merchant": {
       "key": "npc_merchant",
@@ -2853,7 +2914,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 438,
+      "bytes": 670,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2863,8 +2924,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_artisan": {
       "key": "npc_artisan",
@@ -2875,7 +2936,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 423,
+      "bytes": 649,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2885,8 +2946,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_guard": {
       "key": "npc_guard",
@@ -2897,7 +2958,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 444,
+      "bytes": 647,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2907,8 +2968,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_explorer": {
       "key": "npc_explorer",
@@ -2919,7 +2980,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 412,
+      "bytes": 569,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2929,8 +2990,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "npc_alchemist": {
       "key": "npc_alchemist",
@@ -2941,7 +3002,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 400,
+      "bytes": 603,
       "anchor": {
         "x": 0.5,
         "y": 0.9
@@ -2951,8 +3012,8 @@
         "height": 20,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_slime": {
       "key": "monster_slime",
@@ -2963,7 +3024,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 348,
+      "bytes": 695,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2973,8 +3034,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_slime_sheet": {
       "key": "monster_slime_sheet",
@@ -2985,14 +3046,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 945,
+      "bytes": 1761,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_shooter": {
       "key": "monster_shooter",
@@ -3003,7 +3064,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 416,
+      "bytes": 573,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3013,8 +3074,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_shooter_sheet": {
       "key": "monster_shooter_sheet",
@@ -3025,14 +3086,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 831,
+      "bytes": 1541,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_boss": {
       "key": "monster_boss",
@@ -3043,7 +3104,7 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 1674,
+      "bytes": 2329,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3053,8 +3114,8 @@
         "height": 36,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_boss_sheet": {
       "key": "monster_boss_sheet",
@@ -3065,14 +3126,14 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 4030,
+      "bytes": 6383,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_forest_creature": {
       "key": "monster_forest_creature",
@@ -3083,7 +3144,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 504,
+      "bytes": 796,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3093,8 +3154,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_forest_creature_sheet": {
       "key": "monster_forest_creature_sheet",
@@ -3105,14 +3166,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 992,
+      "bytes": 1987,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_wolf": {
       "key": "monster_wolf",
@@ -3123,7 +3184,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 389,
+      "bytes": 563,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3133,8 +3194,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_wolf_sheet": {
       "key": "monster_wolf_sheet",
@@ -3145,14 +3206,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 789,
+      "bytes": 1528,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_spider": {
       "key": "monster_spider",
@@ -3163,7 +3224,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 469,
+      "bytes": 555,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3173,8 +3234,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_spider_sheet": {
       "key": "monster_spider_sheet",
@@ -3185,14 +3246,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1068,
+      "bytes": 1406,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_bandit": {
       "key": "monster_bandit",
@@ -3203,7 +3264,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 364,
+      "bytes": 482,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3213,8 +3274,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_bandit_sheet": {
       "key": "monster_bandit_sheet",
@@ -3225,14 +3286,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 789,
+      "bytes": 1335,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_skeleton": {
       "key": "monster_skeleton",
@@ -3243,7 +3304,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 387,
+      "bytes": 749,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3253,8 +3314,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_skeleton_sheet": {
       "key": "monster_skeleton_sheet",
@@ -3265,14 +3326,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 817,
+      "bytes": 1876,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_golem": {
       "key": "monster_golem",
@@ -3283,7 +3344,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 858,
+      "bytes": 1560,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3293,8 +3354,8 @@
         "height": 27,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_golem_sheet": {
       "key": "monster_golem_sheet",
@@ -3305,14 +3366,14 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 1984,
+      "bytes": 4037,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_ancient_spirit": {
       "key": "monster_ancient_spirit",
@@ -3323,7 +3384,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 326,
+      "bytes": 537,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3333,8 +3394,8 @@
         "height": 18,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_ancient_spirit_sheet": {
       "key": "monster_ancient_spirit_sheet",
@@ -3345,14 +3406,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 680,
+      "bytes": 1422,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_mini_boss": {
       "key": "monster_mini_boss",
@@ -3363,7 +3424,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 838,
+      "bytes": 1398,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3373,8 +3434,8 @@
         "height": 27,
         "offsetY": 0
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "monster_mini_boss_sheet": {
       "key": "monster_mini_boss_sheet",
@@ -3385,14 +3446,14 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 2019,
+      "bytes": 3676,
       "anchor": {
         "x": 0.5,
         "y": 0.95
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "enemy": {
       "key": "enemy",
@@ -3414,8 +3475,8 @@
         "offsetX": 362,
         "offsetY": 850
       },
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "legacy-fallback-locked"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "battle_bg": {
       "key": "battle_bg",
@@ -3426,14 +3487,14 @@
       "height": 600,
       "frameWidth": 800,
       "frameHeight": 600,
-      "bytes": 21007,
+      "bytes": 26850,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Local Open-Weight SpriteKiln Qwen Image 2.1 Turbo (Apache 2.0)",
-      "revision": "v1-retained-reference"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_panel": {
       "key": "ui_panel",
@@ -3444,14 +3505,14 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 559,
+      "bytes": 1380,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_frame": {
       "key": "ui_frame",
@@ -3462,14 +3523,14 @@
       "height": 153,
       "frameWidth": 298,
       "frameHeight": 153,
-      "bytes": 673,
+      "bytes": 1942,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_badge_banner": {
       "key": "ui_badge_banner",
@@ -3480,14 +3541,14 @@
       "height": 83,
       "frameWidth": 273,
       "frameHeight": 83,
-      "bytes": 765,
+      "bytes": 1358,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_slot": {
       "key": "ui_slot",
@@ -3498,14 +3559,14 @@
       "height": 48,
       "frameWidth": 48,
       "frameHeight": 48,
-      "bytes": 189,
+      "bytes": 361,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_equip_frame": {
       "key": "ui_equip_frame",
@@ -3516,14 +3577,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 266,
+      "bytes": 407,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_bar_hp": {
       "key": "ui_bar_hp",
@@ -3534,14 +3595,14 @@
       "height": 24,
       "frameWidth": 160,
       "frameHeight": 24,
-      "bytes": 203,
+      "bytes": 237,
       "anchor": {
         "x": 0,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_bar_mp": {
       "key": "ui_bar_mp",
@@ -3552,14 +3613,14 @@
       "height": 24,
       "frameWidth": 160,
       "frameHeight": 24,
-      "bytes": 201,
+      "bytes": 239,
       "anchor": {
         "x": 0,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_quest_journal": {
       "key": "ui_quest_journal",
@@ -3570,14 +3631,14 @@
       "height": 192,
       "frameWidth": 256,
       "frameHeight": 192,
-      "bytes": 835,
+      "bytes": 2124,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_worldmap_frame": {
       "key": "ui_worldmap_frame",
@@ -3588,14 +3649,14 @@
       "height": 192,
       "frameWidth": 256,
       "frameHeight": 192,
-      "bytes": 835,
+      "bytes": 2124,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_minimap_frame": {
       "key": "ui_minimap_frame",
@@ -3606,14 +3667,14 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 556,
+      "bytes": 1380,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_hud_frame": {
       "key": "ui_hud_frame",
@@ -3624,14 +3685,14 @@
       "height": 104,
       "frameWidth": 248,
       "frameHeight": 104,
-      "bytes": 548,
+      "bytes": 1454,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "ui_dialogue_frame": {
       "key": "ui_dialogue_frame",
@@ -3642,14 +3703,14 @@
       "height": 136,
       "frameWidth": 608,
       "frameHeight": 136,
-      "bytes": 862,
+      "bytes": 2169,
       "anchor": {
         "x": 0,
         "y": 0
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_slash": {
       "key": "skill_slash",
@@ -3666,8 +3727,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_bow": {
       "key": "skill_bow",
@@ -3684,8 +3745,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_dodge": {
       "key": "skill_dodge",
@@ -3702,8 +3763,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_shield": {
       "key": "skill_shield",
@@ -3720,8 +3781,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_gather": {
       "key": "skill_gather",
@@ -3738,8 +3799,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "skill_heal": {
       "key": "skill_heal",
@@ -3756,8 +3817,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_leaf": {
       "key": "vfx_leaf",
@@ -3774,8 +3835,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_butterfly": {
       "key": "vfx_butterfly",
@@ -3786,14 +3847,14 @@
       "height": 16,
       "frameWidth": 16,
       "frameHeight": 16,
-      "bytes": 130,
+      "bytes": 131,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_bird": {
       "key": "vfx_bird",
@@ -3810,8 +3871,8 @@
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_slash": {
       "key": "vfx_slash",
@@ -3822,14 +3883,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 418,
+      "bytes": 420,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_impact": {
       "key": "vfx_impact",
@@ -3840,14 +3901,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 479,
+      "bytes": 470,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_magic": {
       "key": "vfx_magic",
@@ -3858,14 +3919,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 431,
+      "bytes": 432,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_heal": {
       "key": "vfx_heal",
@@ -3876,14 +3937,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 292,
+      "bytes": 293,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_dust": {
       "key": "vfx_dust",
@@ -3894,14 +3955,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 328,
+      "bytes": 329,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_harvest": {
       "key": "vfx_harvest",
@@ -3912,14 +3973,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 327,
+      "bytes": 329,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_fire": {
       "key": "vfx_fire",
@@ -3930,14 +3991,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 369,
+      "bytes": 374,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     },
     "vfx_levelup": {
       "key": "vfx_levelup",
@@ -3948,14 +4009,14 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 571,
+      "bytes": 573,
       "anchor": {
         "x": 0.5,
         "y": 0.5
       },
       "footprint": null,
-      "license": "Original V2 Pixel-Art (Toya Project / Commercial Free)",
-      "revision": "v2-overhauled"
+      "license": "Local Open-Weight (ComfyUI-SpriteKiln Qwen Image 2.1 Turbo Apache 2.0 / Original Toya Pixel-Art)",
+      "revision": "v2.1-spritekiln-comfyui"
     }
   }
 }

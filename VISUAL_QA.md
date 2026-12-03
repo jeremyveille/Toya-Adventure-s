@@ -1,12 +1,39 @@
-# TOYA ADVENTURE'S V2 — Rapport d'Assurance Qualité Visuelle (`VISUAL_QA.md`)
+# TOYA ADVENTURE'S V2.1 — Rapport d'Assurance Qualité Visuelle & Audio (`VISUAL_QA.md`)
 
-> Vérification exécutée en **double contrôle** :
-> 1. **QA Automatisée** : `node scripts/spritekiln/validate_assets.js` (**204 / 204 assets validés, 0 erreur, 0 avertissement**) + `npm test` (**332 / 332 tests PASS, 0 échec**).
-> 2. **Inspection Visuelle Réelle en Navigateur** : Google Chrome headless piloté par CDP sur serveur HTTP local (`index.html` + Phaser 3.55.2), **7 captures AVANT** vs **8 captures APRÈS** réellement rendues et inspectées visuellement.
+> Vérification exécutée en **triple contrôle** (Itération 8 — Refonte ComfyUI-SpriteKiln + Bande-Son ACE-Step 1.5) :
+> 1. **QA Assets Automatisée** : `node scripts/spritekiln/validate_assets.js` (**204 / 204 assets graphiques validés, 0 erreur, 0 avertissement**).
+> 2. **Tests Automatisés Complets** : `npm test` (**342 / 342 tests PASS, 0 échec**, incluant 29 tests SpriteKiln & 10 tests moteur musical `ST-01..ST-10`).
+> 3. **Inspection Visuelle Réelle en Navigateur** : Google Chrome headless piloté par CDP sur serveur HTTP local (`index.html` + Phaser 3.55.2 + `.mp3`), **10 captures live** inspectées visuellement (dont 4 défauts réels détectés au 1er passage, corrigés puis re-validés au 2e passage).
 
 ---
 
-## 1. Métriques Techniques Live (Chrome Headless)
+## 0. Synthèse Live V2.1 — SpriteKiln ComfyUI + Bande-Son RPG (10 Scènes Chrome)
+
+| Indicateur | V2.0 (Procédural) | **V2.1 (ComfyUI-SpriteKiln + OST)** | Verdict |
+|---|---:|---:|---|
+| Textures Phaser chargées | 243 | **243** (`biomes_atlas` étendu à 20 frames = `1280×64`) | OK |
+| Pistes OST chargées (`AudioManager.TRACKS`) | 0 (Web Audio seul) | **6 pistes MP3 48 kHz** (`2,44 Mo` total, Apache 2.0) | OK |
+| Framerate mesuré (Chrome live) | 58–60 FPS | **60 FPS** | Fluide, stable |
+| Erreurs console JS / Exceptions / 404 | 0 / 0 / 0 | **0 / 0 / 0** (assets PNG + MP3 servis en 200) | Parfait |
+| QA Assets (`validate_assets.js`) | 204 / 204 | **204 / 204 (0 erreur, 0 warning)** | Parfait |
+| Suite de tests (`npm test`) | 332 / 332 | **342 / 342 PASS** (+10 tests `test_soundtrack_suite.js`) | 0 régression |
+| Verrou `assets/collection.webp` | 1 422 058 o | **1 422 058 o** | Intact |
+
+### 4 Défauts Réels Détectés & Corrigés par l'Inspection Chrome Live V2.1
+1. **`biomes_atlas_64.png` tronqué à 16 frames au lieu de 20 (`08_clearing_cabin.png` & `06_ancient_sanctuary.png`)** : Phaser retombait sur la frame 0 (herbe fleurie) au centre de `ClearingCabin` (tapis manquant) et sur certaines dalles de `AncientSanctuary` → reconstruction complète des frames 16..19 (`dungeon_cracked`, `dungeon_mossy`, `dungeon_runic`, `interior_rug` cramoisi & or à franges) en `1280×64`, re-vérifiées impeccables en live.
+2. **Contraste de luminance entre `grass_tall_0` et `grass_tall_1` (`05_village_dungeon_portal.png`)** : quadrillage discret 64×64 visible dans les Terres Sauvages → harmonisation sur une base forêt émeraude unifiée à 2 variantes organiques, zéro damier en live.
+3. **Cascade `createWaterfall` trop rectangulaire (`09_village_atelier_waterfall.png`)** : contour sombre géométrique autour de l'eau → refonte en cascade pixel-art organique (lèvre moussue, parois irrégulières, filets turquoise/cyan animés, éclaboussures et bassin d'écume arrondi).
+4. **Proximité `village_well` / chêne (`03_village_hub.png`)** : le puits `(9, 5)` frôlait la canopée du chêne `(10, 5)` → décalé en `(8.2, 5.5)` et re-vérifié 100 % dégagé.
+
+### Nouvelles Scènes Référence Live Validées (V2.1)
+- **`04_village_forge_inn.png`** : Forge de Borin (foyer rougeoyant + ardoises), Auberge 2 étages (colombages + terre cuite), Atelier de Craft, Borin le Forgeron et tonneaux sans chevauchement.
+- **`09_village_atelier_waterfall.png`** : Atelier de Craft + Établi interactif + Milo l'Artisan + Cascade animée entre rochers moussus + Rivière bleu sarcelle + Pont en bois 2.5D.
+- **`10_village_garden.png`** : Parcelle agricole clôturée récoltable (`herb`, `fiber`, `berry`), Elen la Jardinière, érable d'automne et berge nord de la rivière.
+- **`07_battle_boss.png`** : Nouvelle arène painterly `battle_bg.png` (forêt dorée & ruines), Toya harmonisé face au `Gardien des Lieux` généré via ComfyUI-SpriteKiln, cadres bois sculpté/bronze doré.
+
+---
+
+## 1. Historique V2.0 (Référence Baseline)
 
 | Indicateur | Avant V2 (Baseline) | Après Refonte V2 | Delta / Verdict |
 |---|---:|---:|---|

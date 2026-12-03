@@ -116,3 +116,21 @@
   - Chrome live avant/après (13 captures comparées) : **0 erreur console, 0 warning, 0 exception, 0 404**, **60 FPS**, 223 textures ; les 5 onglets menus basculent sans disparition, `BattleScene` affiche `GARDIEN DES LIEUX` dégagé + 6 actions, `well.png` sans trou blanc, `cliff.png` rocheux, `AncientSanctuary` murs sombres, `ClearingCabin` & `House1` meublés et distincts.
 - **Note qualité** : **68 / 100 (recalibré honnêtement) → 86 / 100 (+18 pts vérifiés avant/après)**.
 - **Prochaines priorités (Itération 7)** : `IMP-29` (menu Boutique pour Lyra), `IMP-30` (armure/pioche craftables + diversité ennemis `shooter`/`skeleton` + `signsData`), `IMP-31` (extraction modulaire `WorldScene.js` / `HUDScene.js`).
+
+## Itération 8 — Refonte ComfyUI-SpriteKiln (Packs 01–12), Scène Référence Village & Bande-Son RPG Multiagent (ACE-Step 1.5)
+- **Date** : 2026-12-03
+- **Objectifs** :
+  1. Reconstruire tous les packs graphiques (Packs 01–12) en pixel-art 16/32-bit local gratuit via **ComfyUI + `ComfyUI-SpriteKiln` (`Qwen Image 2.1 Turbo Int8`, Apache 2.0)** sur la palette *Toya Reference Hearth & Emerald 56*, puis bâtir une scène de référence jouable complète dans `Village`.
+  2. Composer la bande-son instrumentale complète du RPG (6 pistes) via **ComfyUI MCP** + **ACE-Step 1.5 Turbo AIO** (Apache 2.0) en architecture multiagent (`RPG Musical Director` + `Audio Systems Engineer`) et brancher un moteur musical adaptatif dans `AudioManager`, `WorldScene`, `BattleScene` et `HUDScene`.
+- **Défauts détectés & corrigés par autocritique réelle (planches QA + Chrome Live)** :
+  1. Fuite panoramique sur 6 tuiles plates (`grass_main`, `dirt`, `cobble`, `water`, `sand`, `interior_wall`) avec `styleRef` → régénérées sans `styleRef` + polissage micro-détail 2 px.
+  2. Toit en chaume sur `cave_entrance.png` & angle biaisé sur `chest_opened.png` → régénérés strictement orthogonaux + 2 pixels isolés nettoyés sur `warehouse.png`.
+  3. Dilatation alpha en place sur la frame 2 télégraphe des 11 `*_sheet.png` → corrigée avec snapshot `Uint8Array` gelé et re-vérifiée sur `boss_guardian_sheet.png`.
+  4. Silence de fin sur les sorties ACE-Step 1.5 (`ost_village.mp3`, etc.) → détecté par inspection waveform `comfy-mcp:preview_media`, maîtrisé via PyAV/NumPy (trim silence, normalisation `-1.5 dBFS`, micro-fondus boucle).
+  5. **4 défauts live Chrome (1re passe)** : `biomes_atlas_64.png` tronqué à 16 frames au lieu de 20 (tapis `ClearingCabin` et dalles donjon `AncientSanctuary` retombant sur frame 0), contraste damier `grass_tall_0/1` dans `Village` sud, contour rectangulaire sur `createWaterfall`, proximité `village_well`/`chêne` → tous corrigés et re-validés visuellement au 2e passage Chrome live !
+- **Tests & Vérifications** :
+  - `node scripts/spritekiln/validate_assets.js` : **204 / 204 PASS (0 erreur, 0 avertissement)**.
+  - `npm test` : **342 / 342 PASS** (+10 tests `tests/test_soundtrack_suite.js`, verrou `collection.webp` 1 422 058 o intact).
+  - Chrome headless live (10 captures avant/après fix) : **60 FPS**, **243 textures**, **6 pistes OST**, **0 erreur console / 0 exception / 0 404**.
+- **Note qualité** : **90.5 / 100 → 93.5 / 100 (+3.0 pts)**.
+- **Prochaines priorités** : `IMP-29` (Boutique interactive Lyra), `IMP-30` (armures/pioches craftables + ennemis variés sur cartes), `IMP-31` (modularisation `WorldScene.js` / `HUDScene.js`), test physique sur manette réelle.

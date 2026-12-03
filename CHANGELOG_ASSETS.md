@@ -1,4 +1,23 @@
-# TOYA ADVENTURE'S V2 — Journal des Changements Assets (`CHANGELOG_ASSETS.md`)
+# TOYA ADVENTURE'S — Journal des Changements Assets (`CHANGELOG_ASSETS.md`)
+
+## [2.1.0] — 2026-12-03 — Refonte ComfyUI-SpriteKiln (Packs 01–12), Scène Référence Village & Bande-Son RPG ACE-Step 1.5
+
+### Synthèse Chiffrée
+- **Pipeline graphique local 100 % open-weight** : ComfyUI local (`127.0.0.1:8188`, RX 6700 XT ROCm) + `ComfyUI-SpriteKiln` + **Qwen Image 2.1 Turbo Int8** (Apache 2.0), ancré sur la palette maîtresse *Toya Reference Hearth & Emerald 56* (`scripts/spritekiln/art_direction.json`, support `styleRef` dans `comfy_client.js`).
+- **204 / 204 assets graphiques** régénérés/harmonisés et validés (`validate_assets.js`, 0 erreur, 0 warning), verrou `assets/collection.webp` intact (`1 422 058 o`).
+- **6 pistes musicales instrumentales RPG** (`assets/audio/ost_*.mp3`, 48 kHz stéréo, 128 kbps, `-1.5 dBFS`) composées localement via **ComfyUI MCP** + **ACE-Step 1.5 Turbo AIO** (Apache 2.0) en architecture multiagent (`RPG Musical Director` + `Audio Systems Engineer`).
+- **Tests** : **342 / 342 PASS** (+10 tests dédiés moteur musical `tests/test_soundtrack_suite.js`).
+
+### Détail des Changements V2.1
+- **Packs 01–02 (Terrains, Relief & Eau)** : 26 tuiles biomes 64×64 sans couture + 7 tilesets/Dual-Grid wang16 (`meadow_dirt_64.png`, `biomes_atlas_64.png` 20 frames incluant `dungeon_cracked`/`dungeon_mossy`/`dungeon_runic`/`interior_rug`, 5 strips Dual-Grid), falaises `cliff.png` & murs `wall.png`. Régénération sans `styleRef` des 6 tuiles à fuite panoramique + polissage micro-détail 2 px + harmonisation `grass_tall_0/1`.
+- **Packs 03 & 09 (Végétation & Ressources 4 États)** : 14 sprites héros ComfyUI `nativeAlpha` (chêne, érable automnal, tilleul, pin, arbre mort, buissons, fleurs, champignons, souche moussue, rocher, cuivre, cristal arcanique, herbe médicinale) → 24 props végétation/rochers, `canopy_wall.png` (564×138), ombres séparées et 10 planches 4 états (`res_*_states.png`).
+- **Packs 04–05 (Architecture & Décorations Village)** : 22 bâtiments et props orthogonaux stricts (`0°`) générés en `nativeAlpha` (`house`, `house_alt` ardoise, `inn` 2 étages, `forge`, `craft_atelier`, `merchant_stall`, `warehouse`, `well` arche propre `SK-29`, `cave_entrance`, `dungeon_entrance`, `bridge_wood`, `ruin`, `altar`, `chest_closed/opened`, `workbench`, `campfire`, `barrel`, `lantern`, `bookshelf`, `fence`, `sign`).
+- **Packs 06–08 (Toya, 9 PNJ, 11 Ennemis & Boss)** : harmonisation chromatique sans décalage alpha des 32 fichiers Toya + 12 calques équipement + 11 VFX (ancrage pieds `SK-09` préservé ±0 px) ; génération des 9 PNJ distincts et des 11 créatures/boss + 11 feuilles 4 frames (`*_sheet.png`, correctif dilatation alpha frame 2).
+- **Packs 10–12 (UI, Icônes & Arène Combat)** : nouvelle arène painterly `battle_bg.png` (800×600), 10 cadres UI bois sculpté/bronze/parchemin 9-slicés, barres `ui_bar_hp.png` / `ui_bar_mp.png`, et 23 icônes RPG 32×32 `nativeAlpha`.
+- **Scène Référence Jouable (`Village`)** : chalet ardoise `prop_house_alt`, Auberge 2 étages, Atelier de Craft + Établi, entrée de grotte en falaise, parcelle jardin clôturée récoltable, Milo l'Artisan, Elen la Jardinière et cascade animée organique (`WorldScene.createWaterfall`).
+- **Bande-Son Adaptative & Moteur Audio** : 6 pistes maîtrisées (`ost_clearing`, `ost_village`, `ost_wild`, `ost_dungeon`, `ost_boss`, `ost_victory`), fondu enchaîné adaptatif + atténuation intérieure (`0.65×`), déblocage autoplay, touche `[N]` mute + badge HUD + persistance RGPD `rpg_audio_muted`, bible musicale `docs/SOUNDTRACK.md`.
+
+---
 
 ## [2.0.0] — 2026-12-02 — Refonte Graphique Intégrale « Hearth & Ruin »
 

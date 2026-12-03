@@ -1,39 +1,42 @@
-# TOYA ADVENTURE'S V2 — Licences & Origine des Assets (`ASSET_LICENSES.md`)
+# TOYA ADVENTURE'S — Licences & Origine des Assets (`ASSET_LICENSES.md`)
 
-> Tous les assets de la refonte V2 de **Toya Adventure's** sont **100 % originaux, libres d'usage commercial et produits localement**, sans aucun achat d'assets, sans abonnement, sans API payante et sans contenu tiers protégé.
+> Tous les assets graphiques et musicaux de **Toya Adventure's** (V2 & V2.1) sont **100 % originaux ou générés localement via modèles open-weight**, libres d'usage commercial, sans aucun achat d'assets, sans abonnement, sans API payante et sans contenu tiers protégé.
 
 ---
 
-## 1. Origine & Licence des Assets V2
+## 1. Origine & Licence des Assets V2.1 (Graphiques & Audio)
 
 | Catégorie | Volume | Pipeline de production | Licence | Usage commercial |
 |---|---:|---|---|---|
-| **Terrains & Dual-Grid V2** (`assets/tilesets/`) | 27 tuiles + 7 planches | Moteur pixel-art local `scripts/v2_art/v2_terrains.js` (palette originale *Hearth & Ruin 56*) | **100 % Original (Projet Toya / libre)** | Oui |
-| **Végétation & Ressources 4 états V2** (`assets/props/`, `assets/props/vegetation/`, `assets/props/resources/`) | 27 props + 10 feuilles 4 états | Moteur pixel-art local `scripts/v2_art/v2_vegetation_resources.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **Architecture, Bâtiments & Décorations V2** (`assets/props/buildings/`, `assets/props/decorations/`) | 32 sprites orthogonaux | Moteur pixel-art local `scripts/v2_art/v2_buildings_props.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **Personnage Toya V2 & 9 PNJ** (`assets/characters/`) | Ref + 19 feuilles Toya + 9 PNJ | Moteur pixel-art local `scripts/v2_art/v2_characters.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **11 Familles d'Ennemis & Boss V2** (`assets/monsters/`) | 11 sprites + 11 feuilles 4 frames | Moteur pixel-art local `scripts/v2_art/v2_enemies.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **33 Icônes d'Items/Équipements, 12 Calques & 11 VFX V2** (`assets/items/`, `assets/characters/equipment/`, `assets/effects/`) | 56 assets | Moteur pixel-art local `scripts/v2_art/v2_items_vfx.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **Kit UI Fantasy V2** (`assets/ui/`) | 18 éléments UI | Moteur pixel-art local `scripts/v2_art/v2_ui.js` | **100 % Original (Projet Toya / libre)** | Oui |
-| **Arène de Combat (`assets/ui/battle_bg.png`)** | 1 illustration 800×600 | ComfyUI local + `ComfyUI-SpriteKiln` (`qwen_image_2.1_turbo_int8_convrot.safetensors`, Apache 2.0) | **Apache 2.0 (modèle local open-weight)** | Oui |
-| **Assets legacy verrouillés** (`assets/collection.webp`, `hero_spritesheet.png`, `enemy.png`, `tileset.png`, `hero.png`) | 5 fichiers | Conservés uniquement pour la compatibilité des tests de régression E2E (non affichés en mode V2) | Projet local | N/A |
+| **Terrains & Dual-Grid** (`assets/tilesets/`) | 27+ tuiles + 7 planches (`biomes_atlas` 20f) | ComfyUI local + `ComfyUI-SpriteKiln` (`Qwen Image 2.1 Turbo Int8`) + polissage micro-détail local | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **Végétation & Ressources 4 états** (`assets/props/`, `vegetation/`, `resources/`) | 27 props + 10 feuilles 4 états | ComfyUI local + `ComfyUI-SpriteKiln` (`nativeAlpha` + palette 56) | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **Architecture, Bâtiments & Décorations** (`assets/props/buildings/`, `decorations/`) | 32 sprites orthogonaux `0°` | ComfyUI local + `ComfyUI-SpriteKiln` (`nativeAlpha`) | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **Personnage Toya & 9 PNJ** (`assets/characters/`, `npcs/`) | Ref + 19 feuilles Toya + 9 PNJ | Toya harmonisé sur palette 56 (ancrage `SK-09` verrouillé) + 9 PNJ ComfyUI-SpriteKiln | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **11 Familles d'Ennemis & Boss** (`assets/monsters/`) | 11 sprites + 11 feuilles 4 frames | ComfyUI local + `ComfyUI-SpriteKiln` + montage 4 frames télégraphe | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **33 Icônes, 12 Calques & 11 VFX** (`assets/items/`, `equipment/`, `effects/`) | 56 assets | ComfyUI-SpriteKiln `nativeAlpha` + harmonisation palette 56 | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **Kit UI Fantasy & Arène Combat** (`assets/ui/`) | 19 éléments UI (dont `battle_bg.png` 800×600) | ComfyUI local + `ComfyUI-SpriteKiln` + 9-slice bois sculpté/bronze/parchemin | **Apache 2.0 / 100 % Original Toya** | Oui |
+| **Bande-Son Instrumentale RPG** (`assets/audio/ost_*.mp3`) | **6 pistes MP3 48 kHz** (`2,44 Mo`) | **ComfyUI MCP** local + **ACE-Step 1.5 Turbo AIO** (`ace_step_1.5_turbo_aio.safetensors`) + mastering PyAV/NumPy | **Apache 2.0 (modèle local open-weight)** | Oui |
+| **Effets Sonores (SFX)** (`src/managers/AudioManager.js`) | Synthèse temps réel | Web Audio API procédurale (0 fichier externe) | **100 % Original (Projet Toya)** | Oui |
+| **Assets legacy verrouillés** (`assets/collection.webp`, `hero_spritesheet.png`, `enemy.png`, `tileset.png`, `hero.png`) | 5 fichiers | Conservés uniquement pour les tests de régression E2E | Projet local | N/A |
 
 ---
 
-## 2. Outils & Bibliothèques Locaux Utilisés
+## 2. Outils & Modèles Locaux Open-Weight Utilisés
 
-| Outil | Rôle | Licence |
+| Outil / Modèle | Rôle | Licence |
 |---|---|---|
-| **Node.js** + `zlib` natif (`scripts/spritekiln/png_utils.js`, `scripts/v2_art/*.js`) | Encodage/décodage PNG RGBA pur JS, génération pixel-art déterministe, QA automatisée | **MIT** |
 | **Phaser 3.55.2** | Moteur de jeu 2D/2.5D (`pixelArt: true`, Arcade Physics) | **MIT** |
-| **ComfyUI** (`v0.47.0`) + **ComfyUI-SpriteKiln** | Pipeline local open-weight (conservation `battle_bg.png` + support workflows Qwen Image 2.1 Turbo) | **GNU GPL-3.0** (outil local ; les images produites ne sont pas soumises à la GPL) |
-| **Qwen Image 2.1 Turbo / Qwen3-VL-8B / VAE BF16** | Modèles locaux open-weight référencés dans `scripts/spritekiln/art_direction.json` | **Apache 2.0** |
-| **BiRefNet** (`birefnet.safetensors`) | Détourage fond transparent optionnel | **MIT** |
+| **Node.js** + `zlib` natif (`scripts/spritekiln/*.js`) | Encodage/décodage PNG RGBA pur JS, QA automatisée, orchestration ComfyUI | **MIT** |
+| **ComfyUI** (`v0.47.0`) + **ComfyUI-SpriteKiln** + **comfy-mcp** | Pipeline local de génération visuelle et audio open-weight (`127.0.0.1:8188`) | **GNU GPL-3.0** / **MIT** (les médias produits ne sont pas soumis à la GPL) |
+| **Qwen Image 2.1 Turbo Int8** (`qwen_image_2.1_turbo_int8_convrot.safetensors`, Qwen3-VL-8B, VAE BF16) | Génération locale des sprites, décors, terrains, icônes et arène `battle_bg` | **Apache 2.0** |
+| **ACE-Step 1.5 Turbo AIO** (`ace_step_1.5_turbo_aio.safetensors`) | Composition locale des 6 thèmes musicaux instrumentaux RPG | **Apache 2.0** |
+| **BiRefNet** (`birefnet.safetensors`) | Détourage fond transparent | **MIT** |
+| **PyAV / NumPy** | Mastering audio local (trim silence, normalisation `-1.5 dBFS`, micro-fondus boucle) | **BSD-3-Clause** |
 | **Police `Press Start 2P`** (Google Fonts) | Typographie pixel-art rétro de l'interface | **SIL Open Font License 1.1 (OFL)** |
 
 ---
 
 ## 3. Garanties de Conformité
-- Zéro sprite extrait de Zelda, Albion Online ou d'une franchise commerciale.
+- Zéro sprite ni musique extrait de Zelda, Albion Online ou d'une franchise commerciale.
 - Zéro API payante, zéro crédit cloud, zéro abonnement.
 - Zéro emoji utilisé comme asset graphique définitif (remplacés par des emblèmes SVG pixel-art inline dans `index.html`).
