@@ -345,6 +345,9 @@ class WorldScene extends Phaser.Scene {
         if (Array.isArray(this.currentMapData.extraDoors)) {
             this.currentMapData.extraDoors.forEach(dr => this.createExtraDoor(dr, ts));
         }
+        if (Array.isArray(this.currentMapData.waterfalls)) {
+            this.currentMapData.waterfalls.forEach(wf => this.createWaterfall(wf, ts));
+        }
 
         // --- JOUEUR (Ancrage 2.5D aux pieds) ---
         if (this.spawnOverride) {
@@ -521,6 +524,26 @@ class WorldScene extends Phaser.Scene {
             this.setupTutorial();
         }
         this.updateDiscovery(true);
+        this._syncWorldMusic();
+    }
+
+    _syncWorldMusic(dangerLevelOverride = null) {
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.playMusic === 'function') {
+            const currentZoneDanger = (this.mapDiscovery && this.mapDiscovery.currentZone && this.mapDiscovery.currentZone.dangerLevel)
+                ? this.mapDiscovery.currentZone.dangerLevel
+                : null;
+            const mapDanger = (this.currentMapData && this.currentMapData.dangerLevel) ? this.currentMapData.dangerLevel : 'peaceful';
+            const dangerLevel = dangerLevelOverride || currentZoneDanger || mapDanger;
+            let resolved = { trackId: 'village', volumeScale: this.isIndoorMap ? 0.65 : 1.0 };
+            if (typeof window.audioManager.resolveTrackForContext === 'function') {
+                resolved = window.audioManager.resolveTrackForContext(this.targetMapName, dangerLevel, this.isIndoorMap);
+            } else if (typeof AudioManager !== 'undefined' && typeof AudioManager.resolveTrackForContext === 'function') {
+                resolved = AudioManager.resolveTrackForContext(this.targetMapName, dangerLevel, this.isIndoorMap);
+            }
+            if (resolved && resolved.trackId) {
+                window.audioManager.playMusic(resolved.trackId, { volumeScale: resolved.volumeScale });
+            }
+        }
     }
 
     triggerContextInteraction() {
@@ -659,6 +682,9 @@ class WorldScene extends Phaser.Scene {
         }
         if (result.zoneChanged) {
             this.events.emit('ZoneChanged', result.zoneChanged);
+            if (!isInitial) {
+                this._syncWorldMusic(result.zoneChanged.dangerLevel);
+            }
             if (!isInitial && result.zoneChanged.id === 'old_trail' && window.gameState && typeof window.gameState.completeQuestGoal === 'function') {
                 if (window.gameState.completeQuestGoal('explore', 'old_trail')) {
                     this.events.emit('QuestUpdated');
@@ -1215,6 +1241,101 @@ class WorldScene extends Phaser.Scene {
         };
         this.doorGroup.add(zone);
         return zone;
+    }
+
+    createWaterfall(wf, ts) {
+        if (!wf || !this.add || typeof this.add.graphics !== 'function') return null;
+        const cx = wf.tileX * ts + ts / 2;
+        const topY = wf.tileY * ts;
+        const w = wf.width || 56;
+        const h = wf.height || 92;
+        const x0 = Math.round(cx - w / 2);
+        const y0 = Math.round(topY);
+
+        // Collision rocheuse sur la paroi de cascade
+        this.createWall(cx, y0 + h * 0.35, w, h * 0.65);
+
+        const g = this.add.graphics();
+        const depth = Math.floor(y0 + h * 0.6);
+        if (typeof g.setDepth === 'function') g.setDepth(depth);
+
+        const drawFrame = (phase) => {
+            if (typeof g.clear === 'function') g.clear();
+            // Lèvre supérieure moussue et rocheuse (forme organique sans rectangle dur)
+            g.fillStyle(0x253d23, 1);
+            g.fillRect(x0 + 6, y0 - 4, w - 12, 8);
+            g.fillStyle(0x4b752d, 1);
+            g.fillRect(x0 + 10, y0 - 6, w - 20, 6);
+            g.fillStyle(0x7ea63b, 1);
+            g.fillRect(x0 + 14, y0 - 4, w - 28, 4);
+
+            // Chute principale effilée en couches pixel-art 4px (plus étroite en haut, élargie en bas)
+            g.fillStyle(0x193042, 0.92);
+            g.fillRect(x0 + 6, y0 + 2, w - 12, h - 16);
+            g.fillStyle(0x23485e, 1);
+            g.fillRect(x0 + 8, y0 + 2, w - 16, h - 14);
+            g.fillStyle(0x30647d, 1);
+            g.fillRect(x0 + 12, y0 + 4, w - 24, h - 16);
+            // Bordures rocheuses irrégulières sur les côtés de la cascade
+            g.fillStyle(0x232c36, 0.85);
+            g.fillRect(x0 + 4, y0 + 6, 4, 16);
+            g.fillRect(x0 + w - 8, y0 + 8, 4, 18);
+            g.fillRect(x0 + 2, y0 + 24, 4, 24);
+            g.fillRect(x0 + w - 6, y0 + 28, 4, 22);
+
+            // Filets d'eau turquoise et reflets brillants animés (pixel-art 4px)
+            const span = Math.max(16, h - 28);
+            for (let sx = 10; sx < w - 12; sx += 8) {
+                const off = ((sx * 7 + phase * 10) % span);
+                const off2 = ((off + 28) % span);
+                g.fillStyle(0x66abbd, 1);
+                g.fillRect(x0 + sx, y0 + 6 + off, 4, 16);
+                g.fillStyle(0x99d4de, 0.95);
+                g.fillRect(x0 + sx + 2, y0 + 6 + off2, 4, 10);
+                if ((sx + phase * 4) % 16 < 8) {
+                    g.fillStyle(0xd1f2f5, 0.9);
+                    g.fillRect(x0 + sx, y0 + 8 + ((off + 12) % span), 4, 6);
+                }
+            }
+
+            // Crête d'écume naturelle en haut de la chute
+            g.fillStyle(0x99d4de, 1);
+            g.fillRect(x0 + 10, y0 + 2, w - 20, 6);
+            g.fillStyle(0xd1f2f5, 1);
+            g.fillRect(x0 + 14 + (phase % 2) * 4, y0 + 2, w - 32, 4);
+
+            // Bassin d'écume arrondi et bulles de vapeur au contact de la rivière
+            const foamY = y0 + h - 14;
+            g.fillStyle(0x66abbd, 0.85);
+            g.fillRect(x0 - 2, foamY + 2, w + 4, 10);
+            g.fillRect(x0 + 4, foamY - 2, w - 8, 14);
+            g.fillStyle(0x99d4de, 0.95);
+            g.fillRect(x0 + 2, foamY, w - 4, 10);
+            g.fillStyle(0xd1f2f5, 1);
+            g.fillRect(x0 + 8 + (phase % 2) * 4, foamY + 2, w - 20, 6);
+            // Gouttelettes d'éclaboussures animées
+            const sp = (phase % 2) * 4;
+            g.fillRect(x0 - 2 + sp, foamY + 4, 6, 4);
+            g.fillRect(x0 + w - 6 - sp, foamY + 4, 6, 4);
+            g.fillRect(x0 + Math.floor(w * 0.35), foamY - 6 - sp, 4, 4);
+            g.fillRect(x0 + Math.floor(w * 0.65), foamY - 4 - ((phase + 1) % 2) * 4, 4, 4);
+        };
+
+        let frame = 0;
+        drawFrame(0);
+        const reduced = Boolean(typeof window !== 'undefined' && window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+        if (!reduced && this.time && typeof this.time.addEvent === 'function') {
+            this.time.addEvent({
+                delay: 220,
+                loop: true,
+                callback: () => {
+                    if (!g || !g.scene) return;
+                    frame = (frame + 1) % 4;
+                    drawFrame(frame);
+                }
+            });
+        }
+        return g;
     }
 
     createAltar(altarCfg, ts) {
@@ -2629,6 +2750,12 @@ class WorldScene extends Phaser.Scene {
             if (this.events) {
                 this.events.emit('DiscoveryBanner', 'Gardien vaincu ! Trophée Ancien obtenu (+150 XP, +80 Or)', '#ffd54f');
             }
+            // Laisser la fanfare de victoire se jouer avant de reprendre la musique de zone
+            if (this.time && typeof this.time.delayedCall === 'function') {
+                this.time.delayedCall(3500, () => {
+                    this._syncWorldMusic();
+                });
+            }
         } else {
             // Fuite ou défaite : restaurer le Boss dans le monde et éloigner Toya pour éviter un re-déclenchement immédiat
             this.isBossBattleTriggered = false;
@@ -2649,6 +2776,10 @@ class WorldScene extends Phaser.Scene {
                     this.player.hp = window.gameState.player.hp;
                 }
             }
+            if (outcome && outcome.defeated) {
+                this.updateDiscovery(true);
+            }
+            this._syncWorldMusic();
         }
         if (this.events) {
             this.events.emit('InventoryUpdated');

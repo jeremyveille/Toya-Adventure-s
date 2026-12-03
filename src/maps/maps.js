@@ -19,19 +19,40 @@ const MapsData = {
             { id: "ancient_ruins", name: "Ruines du Gardien", type: "ruins", tileX: 34, tileY: 24, radius: 220, zone: "wild" }
         ],
         extraBuildings: [
+            { id: "village_slate_cottage", texture: "prop_house_alt", tileX: 9.5, tileY: 3.3, width: 192, height: 240, footprintW: 148, footprintH: 50, occlude: true },
+            { id: "village_cliff_cave", texture: "prop_cave_entrance", tileX: 24.0, tileY: 2.8, width: 160, height: 128, footprintW: 124, footprintH: 40, occlude: false },
             { id: "village_forge_bld", texture: "prop_forge", tileX: 26, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
+            { id: "village_inn_bld", texture: "prop_inn", tileX: 31.2, tileY: 5.5, width: 256, height: 256, footprintW: 192, footprintH: 58, occlude: true },
+            { id: "village_craft_atelier", texture: "prop_craft_atelier", tileX: 25.0, tileY: 11.4, width: 192, height: 192, footprintW: 148, footprintH: 48, occlude: true },
             { id: "village_market_stall", texture: "prop_merchant_stall", tileX: 14.5, tileY: 4.5, width: 128, height: 128, footprintW: 96, footprintH: 40, occlude: true },
             { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 13, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 54, occlude: true }
         ],
+        workbench: {
+            id: "village_workbench",
+            name: "Établi de l'Atelier",
+            tileX: 28,
+            tileY: 11.8,
+            interactionRadius: 84
+        },
+        waterfalls: [
+            { id: "village_river_waterfall", tileX: 22.5, tileY: 14.0, width: 64, height: 96 }
+        ],
         extraProps: [
-            { id: "village_well", texture: "prop_well", tileX: 9, tileY: 5, solid: true, footprintW: 40, footprintH: 26 },
+            { id: "village_well", texture: "prop_well", tileX: 8.2, tileY: 5.5, solid: true, footprintW: 40, footprintH: 26 },
             { id: "village_lantern_w", texture: "prop_lantern", tileX: 7, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
             { id: "village_lantern_e", texture: "prop_lantern", tileX: 14, tileY: 8, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "village_lantern_inn", texture: "prop_lantern", tileX: 33.4, tileY: 6.4, solid: true, footprintW: 14, footprintH: 10 },
             { id: "village_campfire", texture: "prop_campfire", tileX: 11.5, tileY: 6.5, solid: true, footprintW: 28, footprintH: 18 },
             { id: "village_market_crate", texture: "prop_crate", tileX: 16.0, tileY: 5.2, solid: true, footprintW: 26, footprintH: 18 },
             { id: "village_forge_barrel", texture: "prop_barrel", tileX: 28.2, tileY: 7.4, solid: true, footprintW: 22, footprintH: 16 },
+            { id: "village_wf_rock_w", texture: "prop_rock_large", tileX: 21.6, tileY: 13.8, solid: true, footprintW: 48, footprintH: 26 },
+            { id: "village_wf_rock_e", texture: "prop_rock_large", tileX: 23.4, tileY: 13.8, solid: true, footprintW: 48, footprintH: 26 },
+            { id: "village_garden_fence_1", texture: "prop_fence", tileX: 16.0, tileY: 10.6, solid: true, footprintW: 44, footprintH: 16 },
+            { id: "village_garden_fence_2", texture: "prop_fence", tileX: 17.0, tileY: 10.6, solid: true, footprintW: 44, footprintH: 16 },
+            { id: "village_garden_fence_3", texture: "prop_fence", tileX: 18.0, tileY: 10.6, solid: true, footprintW: 44, footprintH: 16 },
             { id: "village_wild_fern", texture: "prop_fern", tileX: 15.5, tileY: 22.0, solid: false },
-            { id: "village_wild_flower", texture: "prop_flower_wild", tileX: 8.5, tileY: 11.5, solid: false }
+            { id: "village_wild_flower", texture: "prop_flower_wild", tileX: 8.5, tileY: 11.5, solid: false },
+            { id: "village_garden_flower", texture: "prop_flower_patch", tileX: 15.2, tileY: 11.8, solid: false }
         ],
         extraNPCs: [
             {
@@ -51,6 +72,24 @@ const MapsData = {
                 tileX: 14.5,
                 tileY: 6,
                 dialogue: "Bonjour voyageur ! Je vends des Potions de Soin (15 Or) et j'achète ton Bois ou ta Fibre (10 Or les 3)."
+            },
+            {
+                id: "npc_artisan",
+                name: "Milo l'Artisan",
+                role: "artisan",
+                texture: "npc_artisan",
+                tileX: 27.0,
+                tileY: 12.6,
+                dialogue: "Mon établi est à ta disposition, Toya ! Récolte herbes, fibres et minerais puis appuie sur [K] ou interagis avec l'établi pour fabriquer ton équipement."
+            },
+            {
+                id: "npc_villager",
+                name: "Elen la Jardinière",
+                role: "villager",
+                texture: "npc_villager",
+                tileX: 19.0,
+                tileY: 11.6,
+                dialogue: "Les herbes médicinales et baies sauvages poussent à merveille près de la cascade. N'hésite pas à en récolter avant de franchir le pont !"
             }
         ],
         extraDoors: [
@@ -58,6 +97,10 @@ const MapsData = {
         ],
         extraResources: [
             { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 11 },
+            { id: "garden_herb_1", type: "herb", yields: "herb", tileX: 16.5, tileY: 11.8 },
+            { id: "garden_fiber_1", type: "fiber", yields: "fiber", tileX: 17.8, tileY: 11.8 },
+            { id: "garden_berry_1", type: "berry", yields: "berry", tileX: 17.2, tileY: 12.9 },
+            { id: "cliff_copper_1", type: "copper", yields: "copper", tileX: 22, tileY: 4.5 },
             { id: "herb_meadow_2", type: "herb", yields: "herb", tileX: 22, tileY: 13 },
             { id: "herb_wild_1", type: "herb", yields: "herb", tileX: 16, tileY: 20 }
         ],
