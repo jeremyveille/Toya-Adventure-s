@@ -1046,23 +1046,39 @@ function buildFullImageWorkflow(opts) {
         paletteHex = MASTER_HEX,
         colors = 32,
         dither = 'bayer-2',
+        ditherStrength = 0.2,
+        styleRefName = null,
         prefix = 'toya_bg'
     } = opts;
 
     const w = roundTo32(genWidth);
     const h = roundTo32(genHeight);
 
-    return {
-        ...baseModelNodes(loraStrength),
+    const wf = {
+        ...baseModelNodes(loraStrength)
+    };
+
+    const encodeInputs = {
+        clip: ['clip', 0],
+        prompt,
+        negative_prompt: '',
+        resolution: Math.max(w, h)
+    };
+    if (styleRefName) {
+        wf.load_style = {
+            class_type: 'LoadImage',
+            _meta: { title: 'Load Style Reference' },
+            inputs: { image: styleRefName }
+        };
+        encodeInputs['images.image_1'] = ['load_style', 0];
+        encodeInputs.vae = ['vae', 0];
+    }
+
+    Object.assign(wf, {
         encode: {
             class_type: 'TextEncodeQwenImage21',
             _meta: { title: 'Encode Full Image Prompt' },
-            inputs: {
-                clip: ['clip', 0],
-                prompt,
-                negative_prompt: '',
-                resolution: Math.max(w, h)
-            }
+            inputs: encodeInputs
         },
         noise: {
             class_type: 'RandomNoise',
@@ -1128,7 +1144,7 @@ function buildFullImageWorkflow(opts) {
                 colors,
                 preset: 'Endesga 32',
                 dither,
-                dither_strength: 0.25,
+                dither_strength: ditherStrength,
                 shared_palette: true,
                 hex_palette: paletteHex || ''
             }
@@ -1141,7 +1157,8 @@ function buildFullImageWorkflow(opts) {
                 filename_prefix: `toya/${prefix}`
             }
         }
-    };
+    });
+    return wf;
 }
 
 module.exports = {
