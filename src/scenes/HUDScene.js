@@ -142,6 +142,24 @@ class HUDScene extends Phaser.Scene {
         this.discoveryBannerText = this.add.text(400, 114, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 7 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
         this.discoveryBannerText.setVisible(false);
 
+        // 3d. Indicateur audio discret en bas à droite (touche [N], sans chevaucher le HUD ni le dialogue)
+        this.hudAudioText = this.add.text(790, 588, "♪ ON [N]", {
+            fontSize: '8px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffe37d',
+            backgroundColor: '#161018cc',
+            padding: { x: 6, y: 3 },
+            stroke: '#000',
+            strokeThickness: 2
+        }).setOrigin(1, 1).setDepth(10);
+        if (typeof this.hudAudioText.setInteractive === 'function') {
+            this.hudAudioText.setInteractive({ useHandCursor: true });
+        }
+        if (typeof this.hudAudioText.on === 'function') {
+            this.hudAudioText.on('pointerdown', () => this.toggleAudioMute());
+        }
+        this._updateAudioMuteIndicator();
+
         // Synchronise immédiatement le badge de zone avec la carte active (ex: AncientSanctuary = Zone Sauvage dès la frame 0)
         const initWorld = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
         const initZone = (initWorld && initWorld.mapDiscovery && initWorld.mapDiscovery.currentZone) ? initWorld.mapDiscovery.currentZone : null;
@@ -206,6 +224,7 @@ class HUDScene extends Phaser.Scene {
         this.mKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
         this.eKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E);
         this.hKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.H);
+        this.nKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.N);
         this.escKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
         this.upKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
         this.downKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.DOWN);
@@ -328,6 +347,12 @@ class HUDScene extends Phaser.Scene {
         const inv = Array.isArray(gs.inventory) ? gs.inventory : [];
         const potionQty = (inv.find(i => i && i.id === 'potion') || {}).qty || 0;
         const berryQty = (inv.find(i => i && i.id === 'berry') || {}).qty || 0;
+        const audioMuted = Boolean(
+            typeof window !== 'undefined' &&
+            window.audioManager &&
+            typeof window.audioManager.isMuted === 'function' &&
+            window.audioManager.isMuted()
+        );
         return [
             Math.ceil(p.hp !== undefined ? p.hp : (p.maxHp || 100)),
             p.maxHp || 100,
@@ -347,7 +372,8 @@ class HUDScene extends Phaser.Scene {
             acc.reducedMotion ? 1 : 0,
             this._currentZoneLabel,
             this._currentZoneColor,
-            this._currentZoneDangerLevel || 'peaceful'
+            this._currentZoneDangerLevel || 'peaceful',
+            audioMuted ? 1 : 0
         ].join('|');
     }
 
@@ -448,9 +474,35 @@ class HUDScene extends Phaser.Scene {
             this.hudWeaponText.setText(weapon ? `Arme: ${weapon.name} (+${weapon.damageBonus || 0})` : "Arme: Aucune");
         }
         this._syncHudQuickSlots();
+        this._updateAudioMuteIndicator();
 
         this._lastHudSignature = this._getHudSignature();
         this._hudDirty = false;
+    }
+
+    toggleAudioMute() {
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.toggleMute === 'function') {
+            const muted = window.audioManager.toggleMute();
+            this._updateAudioMuteIndicator();
+            if (typeof window.announce === 'function') {
+                window.announce(muted ? 'Son coupé (muet).' : 'Son activé.');
+            }
+            this._hudDirty = true;
+            return muted;
+        }
+        return false;
+    }
+
+    _updateAudioMuteIndicator() {
+        if (!this.hudAudioText) return;
+        const muted = Boolean(
+            typeof window !== 'undefined' &&
+            window.audioManager &&
+            typeof window.audioManager.isMuted === 'function' &&
+            window.audioManager.isMuted()
+        );
+        this.hudAudioText.setText(muted ? '♪ OFF [N]' : '♪ ON [N]');
+        this.hudAudioText.setColor(muted ? '#ef9a9a' : '#ffe37d');
     }
 
     _initHudQuickSlots() {
@@ -709,6 +761,11 @@ class HUDScene extends Phaser.Scene {
             : Boolean(im
                 ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
                 : (this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey)));
+
+        // Bascule muet audio globale [N] (sans conflit avec les touches de jeu)
+        if (this._isKeyJustDown(this.nKey)) {
+            this.toggleAudioMute();
+        }
 
         if (this.isDialogueActive) {
             if (confirmJustDown) {

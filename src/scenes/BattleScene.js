@@ -79,6 +79,26 @@ class BattleScene extends Phaser.Scene {
         // Lancer la scène d'interface par-dessus !
         this.scene.launch('UIScene');
         this.events.emit('Message', `Le Gardien des Lieux attaque !`);
+
+        // Bande originale adaptative : thème du Gardien / Boss
+        this._battleVictory = false;
+        this._victoryMusicPlayed = false;
+        this._worldMusicResumed = false;
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.playMusic === 'function') {
+            window.audioManager.playMusic('boss');
+        }
+        if (this.events && typeof this.events.once === 'function') {
+            this.events.once('shutdown', this._onBattleShutdown, this);
+        }
+    }
+
+    _onBattleShutdown() {
+        if (this._battleVictory || this._worldMusicResumed) return;
+        this._worldMusicResumed = true;
+        const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;
+        if (ws && typeof ws._syncWorldMusic === 'function') {
+            ws._syncWorldMusic();
+        }
     }
 
     _shakeCamera(duration, intensity) {
@@ -260,6 +280,13 @@ class BattleScene extends Phaser.Scene {
 
     enemyTurn() {
         if(this.enemyHp <= 0) {
+            this._battleVictory = true;
+            if (!this._victoryMusicPlayed) {
+                this._victoryMusicPlayed = true;
+                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.playMusic === 'function') {
+                    window.audioManager.playMusic('victory');
+                }
+            }
             this.events.emit('Message', `Le Gardien est vaincu !`);
             
             // Animation de mort du boss
@@ -311,6 +338,13 @@ class BattleScene extends Phaser.Scene {
 
     endBattle(outcome = {}) {
         const victory = this.enemyHp <= 0;
+        this._battleVictory = victory;
+        if (victory && !this._victoryMusicPlayed) {
+            this._victoryMusicPlayed = true;
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.playMusic === 'function') {
+                window.audioManager.playMusic('victory');
+            }
+        }
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         if (victory && gs) {
             if (typeof gs.addItem === 'function') {
@@ -346,6 +380,7 @@ class BattleScene extends Phaser.Scene {
         this.scene.wake('WorldScene');
         const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;
         if (ws && typeof ws.onBossBattleEnd === 'function') {
+            this._worldMusicResumed = true;
             ws.onBossBattleEnd({ victory, defeated: Boolean(outcome && outcome.defeated) });
         } else if (this.scene && typeof this.scene.wake === 'function') {
             this.scene.wake('HUDScene');

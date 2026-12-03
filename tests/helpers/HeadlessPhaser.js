@@ -1414,15 +1414,60 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         }
     };
 
-    // Audio Manager mock
+    // Audio Manager mock (SFX + Bande originale adaptative)
+    const AudioManager = require(path.join(rootDir, 'src/managers/AudioManager.js'));
+    const AUDIO_TRACKS = AudioManager.AUDIO_TRACKS;
+    global.AudioManager = AudioManager;
+    global.AUDIO_TRACKS = AUDIO_TRACKS;
+
     const audioLogs = [];
+    const musicLogs = [];
     global.audioManager = {
         logs: audioLogs,
+        musicLogs,
+        tracks: AUDIO_TRACKS,
+        currentTrackId: null,
+        currentVolumeScale: 1.0,
+        musicVolume: 1.0,
+        sfxVolume: 1.0,
+        muted: false,
         play(sound) {
             audioLogs.push(sound);
         },
+        playMusic(trackId, options = {}) {
+            const opts = Object.assign({ volumeScale: 1.0 }, options || {});
+            this.currentTrackId = trackId;
+            this.currentVolumeScale = opts.volumeScale;
+            musicLogs.push({ trackId, options: opts });
+            return true;
+        },
+        stopMusic() {
+            this.currentTrackId = null;
+            this.currentVolumeScale = 1.0;
+        },
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        },
+        isMuted() {
+            return Boolean(this.muted);
+        },
+        setMusicVolume(v) {
+            const n = Number(v);
+            if (Number.isFinite(n)) this.musicVolume = Math.max(0, Math.min(1, n));
+            return this.musicVolume;
+        },
+        setSfxVolume(v) {
+            const n = Number(v);
+            if (Number.isFinite(n)) this.sfxVolume = Math.max(0, Math.min(1, n));
+            return this.sfxVolume;
+        },
+        resolveTrackForContext(mapName, zoneDangerLevel, isIndoor) {
+            return AudioManager.resolveTrackForContext(mapName, zoneDangerLevel, isIndoor);
+        },
         clear() {
             audioLogs.length = 0;
+            musicLogs.length = 0;
         }
     };
 
@@ -1555,6 +1600,8 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         preloadSceneAssets,
         applyAssetOrigin,
         GameManager,
+        AudioManager,
+        AUDIO_TRACKS,
         InputManager,
         InputActions,
         GAMEPAD_BUTTONS,
@@ -1577,7 +1624,9 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         HUDScene,
         registry,
         createSceneHarness,
+        audioManager: global.audioManager,
         audioLogs,
+        musicLogs,
         announceLogs
     };
 }

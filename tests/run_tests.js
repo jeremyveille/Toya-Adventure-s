@@ -141,7 +141,13 @@ function runTests() {
     const resSpriteKiln = child_process.spawnSync(process.execPath, [suiteSpriteKilnPath], { stdio: 'inherit' });
     const suiteSpriteKilnPassed = resSpriteKiln.status === 0;
 
-    // --- 7. AGGREGATED REPORT ---
+    // --- 7. ADAPTIVE RPG SOUNDTRACK ENGINE SUITE (10 TESTS) ---
+    console.log("\n--- 7. ADAPTIVE RPG SOUNDTRACK ENGINE SUITE (10 TESTS) ---");
+    const suiteSoundtrackPath = path.join(__dirname, 'test_soundtrack_suite.js');
+    const resSoundtrack = child_process.spawnSync(process.execPath, [suiteSoundtrackPath], { stdio: 'inherit' });
+    const suiteSoundtrackPassed = resSoundtrack.status === 0;
+
+    // --- 8. AGGREGATED REPORT ---
     const totalLegacy = legacyPassed + legacyFailed;
     const total25d = 52;
     const passed25d = suite25dPassed ? 52 : 0;
@@ -163,9 +169,13 @@ function runTests() {
     const passedSpriteKiln = suiteSpriteKilnPassed ? 29 : 0;
     const failedSpriteKiln = suiteSpriteKilnPassed ? 0 : 29;
 
-    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln;
-    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln;
-    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln;
+    const totalSoundtrack = 10;
+    const passedSoundtrack = suiteSoundtrackPassed ? 10 : 0;
+    const failedSoundtrack = suiteSoundtrackPassed ? 0 : 10;
+
+    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack;
+    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack;
+    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack;
 
     console.log("\n================================================================================");
     console.log("                  GRAND TOTAL TEST EXECUTION SUMMARY");
@@ -176,13 +186,14 @@ function runTests() {
     console.log(`  4. Iteration 1 & Multi-Input Suite: ${passedIter1} / ${totalIter1} PASS`);
     console.log(`  5. Intro Clearing E2E Suite       : ${passedIntro} / ${totalIntro} PASS`);
     console.log(`  6. SpriteKiln Overhaul QA Suite   : ${passedSpriteKiln} / ${totalSpriteKiln} PASS`);
+    console.log(`  7. Adaptive Soundtrack Suite      : ${passedSoundtrack} / ${totalSoundtrack} PASS`);
     console.log("--------------------------------------------------------------------------------");
     console.log(`  TOTAL TESTS AGGREGATED            : ${grandTotal}`);
     console.log(`  TOTAL PASSED                      : ${grandPassed}`);
     console.log(`  TOTAL FAILED                      : ${grandFailed}`);
     console.log("================================================================================");
 
-    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed) {
+    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed) {
         console.error("\n>>> EXECUTION COMPLETED WITH FAILURES <<<\n");
         process.exit(1);
     } else {
