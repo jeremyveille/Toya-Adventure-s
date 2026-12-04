@@ -36,29 +36,29 @@ function buildEnemySheet(nativeW, nativeH, drawFn) {
     };
 }
 
-// 1. Emerald Forest Slime (64x64) — glossy translucent jelly, springy squash/stretch, fiery orange telegraph!
+// 1. Emerald Forest Slime (64x64) — glossy translucent jelly, grounded strictly at y=29, fiery orange telegraph!
 function drawSlime(c, f) {
     const isTele = f === 2;
     const isLunge = f === 3;
     const ramp = isTele ? FIRE_RAMP : [PAL.GRASS_HI, PAL.GRASS_LT, PAL.GRASS_BASE, PAL.GRASS_SH, PAL.GRASS_DARK];
-    const cy = f === 1 ? 21 : isLunge ? 19 : 22;
-    const rx = f === 1 ? 10 : isTele ? 11.5 : isLunge ? 8.5 : 9.5;
-    const ry = f === 1 ? 8.5 : isTele ? 6.5 : isLunge ? 9.5 : 7.8;
+    const rx = f === 1 ? 10 : isTele ? 11 : isLunge ? 8.5 : 9.5;
+    const ry = f === 1 ? 7.8 : isTele ? 6.5 : isLunge ? 9.0 : 7.5;
+    // Anchor bottom edge strictly at native y=29 across all 4 frames!
+    const cy = Math.round(29 - ry);
 
     c.litEllipse(16, cy, rx, ry, ramp, 10 + f);
-    // Flat gooey base gripping ground
-    c.rect(Math.round(16 - rx + 1), Math.round(cy + ry - 3), Math.round(rx * 2 - 2), 3, ramp[4]);
+    // Flat gooey base gripping exact ground line y=27..29
+    c.rect(Math.round(16 - rx + 1), 26, Math.round(rx * 2 - 2), 3, ramp[4]);
     // Glossy jelly highlight crescent top-left!
     c.ellipse(12, cy - ry * 0.35, 3, 1.8, isTele ? PAL.GOLD_WHITE : PAL.CREAM_HI);
     c.px(10, cy - ry * 0.1, PAL.WHITE);
-    // Cute-fierce expressive eyes
+    // Cute-fierce expressive eyes matching Toya's eye glint language
     const ey = cy;
     c.rect(12, ey, 2, 3, PAL.INK_DEEP);
     c.rect(18, ey, 2, 3, PAL.INK_DEEP);
     c.px(12, ey, isTele ? PAL.FIRE_HOT : PAL.WHITE);
     c.px(18, ey, isTele ? PAL.FIRE_HOT : PAL.WHITE);
     if (isTele || isLunge) {
-        // Angry brow pixels!
         c.line(11, ey - 1, 14, ey, PAL.INK_DEEP);
         c.line(20, ey - 1, 17, ey, PAL.INK_DEEP);
     }
@@ -151,9 +151,9 @@ function drawWolf(c, f) {
 function drawSpider(c, f) {
     const bob = f === 1 ? -1 : f === 2 ? 1 : 0;
     const s = f === 1 ? 1 : f === 3 ? -1 : 0;
-    // 8 articulated spider legs (4 left, 4 right)
+    // 8 articulated spider legs (4 left, 4 right — bottom tips strictly locked at footY=59!)
     [-1, 1].forEach((side) => {
-        [[14, 18, 5, 13 + s], [14, 20, 4, 19 - s], [14, 22, 5, 24 + s], [15, 24, 8, 28 - s]].forEach(([x0, y0, x1, y1]) => {
+        [[14, 18, 5, 14 + s], [14, 20, 4, 20 - s], [14, 22, 5, 25 + s], [15, 24, 8, 28]].forEach(([x0, y0, x1, y1]) => {
             const sx0 = 16 + (x0 - 16) * side;
             const sx1 = 16 + (x1 - 16) * side;
             const mx = (sx0 + sx1) / 2;
@@ -247,108 +247,164 @@ function drawAncientSpirit(c, f) {
     c.px(orbX, 16 + bob, PAL.WHITE);
 }
 
-// 9. Stone Golem (96x96 -> native 48x48)
+// 9. Stone Golem (96x96 -> native 48x48) — rugged weathered slate-limestone colossus with glowing amber rune core!
 function drawGolem(c, f) {
     const bob = f === 1 ? -1 : f === 2 ? 1 : 0;
-    const slam = f === 3 ? 4 : f === 2 ? -4 : 0;
-    // Pillar stone legs
-    c.stoneWallRect(14, 34, 8, 11, STONE_RAMP, 4, 4, 61);
-    c.stoneWallRect(26, 34, 8, 11, STONE_RAMP, 4, 4, 62);
-    // Massive boulder torso + moss shoulders
-    c.litEllipse(24, 24 + bob, 13, 11, STONE_RAMP, 63);
-    c.foliagePuff(16, 15 + bob, 7, 3.5, GREEN_RAMP, 64);
-    c.foliagePuff(32, 16 + bob, 6, 3, WILD_RAMP, 65);
-    // Heavy swinging stone fists
-    c.litEllipse(9, 26 + bob + slam, 5.5, 6.5, STONE_RAMP, 66);
-    c.litEllipse(39, 26 + bob + slam, 5.5, 6.5, STONE_RAMP, 67);
-    // Glowing amber runic core & visor eyes!
+    const slam = f === 3 ? 3 : f === 2 ? -3 : 0;
+    const darkStone = [PAL.SLATE_LT, PAL.SLATE_BASE, PAL.SLATE_SH, PAL.SLATE_DARK, PAL.STONE_DEEP];
+    // Heavy carved pillar legs grounded at y=44
+    c.stoneWallRect(13, 33, 9, 12, darkStone, 5, 4, 61);
+    c.stoneWallRect(26, 33, 9, 12, darkStone, 5, 4, 62);
+    // Angular carved stone chest & boulder shoulders (not a smooth snowball!)
+    c.stoneWallRect(12, 16 + bob, 24, 18, darkStone, 8, 6, 63);
+    c.rect(14, 16 + bob, 20, 3, PAL.STONE_LT); // sunlit upper shoulder ridge
+    c.rect(12, 31 + bob, 24, 3, PAL.STONE_DEEP); // dark underside bevel
+    // Creeping sanctuary moss draped over shoulders
+    c.foliagePuff(15, 15 + bob, 7, 3.5, GREEN_RAMP, 64);
+    c.foliagePuff(33, 16 + bob, 6, 3, WILD_RAMP, 65);
+    // Massive angular stone fists
+    c.stoneWallRect(4, 21 + bob + slam, 9, 13, ROCK_RAMP, 5, 5, 66);
+    c.stoneWallRect(35, 21 + bob + slam, 9, 13, ROCK_RAMP, 5, 5, 67);
+    // Glowing amber runic core & recessed head visor
     const coreCol = f === 2 ? PAL.FIRE_HOT : PAL.GOLD_HI;
-    c.polygon([[24, 20 + bob], [28, 24 + bob], [24, 29 + bob], [20, 24 + bob]], PAL.FIRE_MID);
+    c.polygon([[24, 19 + bob], [29, 24 + bob], [24, 29 + bob], [19, 24 + bob]], PAL.WOOD_DEEP);
+    c.polygon([[24, 20 + bob], [28, 24 + bob], [24, 28 + bob], [20, 24 + bob]], PAL.FIRE_MID);
     c.rect(23, 23 + bob, 2, 3, coreCol);
-    c.rect(20, 14 + bob, 8, 3, PAL.INK_DEEP);
-    c.rect(21, 15 + bob, 2, 2, coreCol);
-    c.rect(25, 15 + bob, 2, 2, coreCol);
+    c.stoneWallRect(18, 10 + bob, 12, 7, darkStone, 6, 4, 68);
+    c.rect(20, 13 + bob, 8, 3, PAL.INK_DEEP);
+    c.rect(21, 14 + bob, 2, 2, coreCol);
+    c.rect(25, 14 + bob, 2, 2, coreCol);
 }
 
-// 10. Mini-Boss Bramble Warden (96x96 -> native 48x48)
+// 10. Mini-Boss Bramble Warden (96x96 -> native 48x48) — dark carved oak-iron forest sentinel with branched antlers!
 function drawMiniBossWarden(c, f) {
     const bob = f === 1 ? -1 : 0;
     const atk = f === 3 ? 3 : f === 2 ? -3 : 0;
-    // Root legs
-    c.woodRect(15, 33, 7, 12, [PAL.WOOD_HI, PAL.WOOD_LT, PAL.WOOD_BASE, PAL.WOOD_SH, PAL.WOOD_DARK], false, 3, 71);
-    c.woodRect(26, 33, 7, 12, [PAL.WOOD_HI, PAL.WOOD_LT, PAL.WOOD_BASE, PAL.WOOD_SH, PAL.WOOD_DARK], false, 3, 72);
-    // Armored bark torso
-    c.litEllipse(24, 24 + bob, 11, 11, [PAL.WOOD_HI, PAL.WOOD_LT, PAL.WOOD_BASE, PAL.WOOD_SH, PAL.WOOD_DARK], 73);
-    c.foliagePuff(24, 15 + bob, 12, 5, WILD_RAMP, 74);
-    // Curved thorny antlers!
-    c.thickLine(18, 12 + bob, 10, 4 + bob, 1.8, PAL.WOOD_LT);
-    c.thickLine(30, 12 + bob, 38, 4 + bob, 1.8, PAL.WOOD_SH);
-    // Heavy vine whip arm
-    c.litEllipse(10, 26 + bob + atk, 5, 6, WILD_RAMP, 75);
-    c.litEllipse(38, 26 + bob + atk, 5, 6, WILD_RAMP, 76);
-    // Crimson rune core & glowing eyes
+    const barkRamp = [PAL.WOOD_LT, PAL.WOOD_BASE, PAL.WOOD_SH, PAL.WOOD_DARK, PAL.WOOD_DEEP];
+    // Grounded root-armored legs at y=44
+    c.woodRect(14, 33, 8, 12, barkRamp, false, 3, 71);
+    c.woodRect(26, 33, 8, 12, barkRamp, false, 3, 72);
+    // Broad oak-bark cuirass with bronze belt
+    c.woodRect(13, 16 + bob, 22, 18, barkRamp, false, 4, 73);
+    c.rect(14, 29 + bob, 20, 3, PAL.GOLD_SH);
+    c.rect(15, 29 + bob, 18, 1, PAL.GOLD_HI);
+    // Branched curved ancient oak antlers with forest moss tufts!
+    c.thickLine(18, 12 + bob, 11, 7 + bob, 2.0, PAL.WOOD_BASE);
+    c.thickLine(11, 7 + bob, 8, 3 + bob, 1.4, PAL.WOOD_LT);
+    c.thickLine(13, 8 + bob, 14, 3 + bob, 1.2, PAL.WOOD_HI);
+    c.thickLine(30, 12 + bob, 37, 7 + bob, 2.0, PAL.WOOD_SH);
+    c.thickLine(37, 7 + bob, 40, 3 + bob, 1.4, PAL.WOOD_BASE);
+    c.thickLine(35, 8 + bob, 34, 3 + bob, 1.2, PAL.WOOD_LT);
+    c.foliagePuff(24, 14 + bob, 12, 4.5, WILD_RAMP, 74);
+    // Heavy mossy vine gauntlets
+    c.litEllipse(9, 25 + bob + atk, 5.5, 6.5, WILD_RAMP, 75);
+    c.litEllipse(39, 25 + bob + atk, 5.5, 6.5, WILD_RAMP, 76);
+    // Crimson-gold forest heart rune & deep shadowed mask eyes
     const glow = f === 2 ? PAL.FIRE_HOT : PAL.RED_LT;
-    c.ellipse(24, 24 + bob, 3.5, 4, PAL.RED_BASE);
+    c.polygon([[24, 20 + bob], [28, 24 + bob], [24, 28 + bob], [20, 24 + bob]], PAL.RED_DARK);
     c.rect(23, 23 + bob, 2, 2, glow);
-    c.rect(19, 14 + bob, 10, 4, PAL.WOOD_DEEP);
-    c.rect(21, 15 + bob, 2, 2, glow);
-    c.rect(25, 15 + bob, 2, 2, glow);
+    c.rect(18, 13 + bob, 12, 5, PAL.WOOD_DEEP);
+    c.rect(20, 15 + bob, 3, 2, glow);
+    c.rect(25, 15 + bob, 3, 2, glow);
 }
 
-// 11. BOSS: Ancient Guardian of the Ruins (128x128 -> native 64x64)
-//     Iconic Forest-Stone Colossus with sweeping oak antlers, mossy stone armor & blazing cyan runic core!
+// 11. BOSS: Ancient Guardian of the Ruins (128x128 -> native 64x64, 100% 2x2 pixel-art!)
+//     Legendary Moss-Armored Stone Sentinel with sweeping oak antlers, carved slate-bronze plates,
+//     blazing cyan runic heart crystal, and a grounded ancient runic greatsword!
 function drawBossGuardian(c, f) {
     const bob = f === 1 ? -1 : f === 2 ? 1 : 0;
-    const armY = f === 2 ? -5 : f === 3 ? 5 : 0;
+    const armY = f === 2 ? -4 : f === 3 ? 4 : 0;
+    const armorRamp = [PAL.SLATE_LT, PAL.SLATE_BASE, PAL.SLATE_SH, PAL.SLATE_DARK, PAL.STONE_DEEP];
+    const plateRamp = [PAL.STONE_LT, PAL.SLATE_LT, PAL.SLATE_BASE, PAL.SLATE_SH, PAL.SLATE_DARK];
 
-    // Massive grounded stone greaves & boots (y=44..60, ZERO grey pockets!)
-    c.stoneWallRect(17, 43, 12, 17, STONE_RAMP, 6, 5, 81);
-    c.stoneWallRect(35, 43, 12, 17, STONE_RAMP, 6, 5, 82);
-    c.rect(15, 56, 15, 5, PAL.SLATE_DARK);
-    c.rect(16, 56, 13, 2, PAL.STONE_LT);
-    c.rect(34, 56, 15, 5, PAL.SLATE_DARK);
-    c.rect(35, 56, 13, 2, PAL.STONE_LT);
+    // 1. Massive carved dark-slate armored greaves & bronze-trimmed sabatons (grounded at y=60!)
+    c.stoneWallRect(18, 43, 11, 16, armorRamp, 5, 5, 81);
+    c.stoneWallRect(35, 43, 11, 16, armorRamp, 5, 5, 82);
+    c.rect(16, 56, 14, 5, PAL.STONE_DEEP);
+    c.rect(17, 56, 12, 2, PAL.SLATE_LT);
+    c.rect(17, 58, 12, 1, PAL.GOLD_SH);
+    c.rect(34, 56, 14, 5, PAL.STONE_DEEP);
+    c.rect(35, 56, 12, 2, PAL.SLATE_LT);
+    c.rect(35, 58, 12, 1, PAL.GOLD_SH);
 
-    // Towering ancient stone & oak-moss chest cuirass (y=19..45)
-    c.litEllipse(32, 32 + bob, 17, 14, STONE_RAMP, 83);
-    // Golden ancient waist belt & engraved loincloth
-    c.rect(19, 41 + bob, 26, 4, PAL.GOLD_SH);
-    c.rect(20, 41 + bob, 24, 2, PAL.GOLD_HI);
+    // 2. Sculpted weathered stone-and-bronze breastplate cuirass (architectural angular plates!)
+    c.stoneWallRect(17, 21 + bob, 30, 22, armorRamp, 8, 6, 83);
+    // Beveled angled chest armor plates framing the cyan crystal
+    c.polygon([[18, 22 + bob], [32, 20 + bob], [46, 22 + bob], [44, 38 + bob], [20, 38 + bob]], PAL.SLATE_SH);
+    c.polygon([[19, 22 + bob], [32, 20 + bob], [32, 37 + bob], [21, 37 + bob]], PAL.SLATE_BASE);
+    c.rect(20, 21 + bob, 24, 2, PAL.STONE_LT); // top chest rim sunlight
+    c.rect(21, 37 + bob, 22, 2, PAL.STONE_DEEP); // under-plate shadow
+    // Creeping emerald moss vines across armor seams
+    c.foliagePuff(23, 24 + bob, 5, 2.5, WILD_RAMP, 83);
+    c.foliagePuff(41, 35 + bob, 4.5, 2.5, WILD_RAMP, 84);
+
+    // Engraved bronze-gold ancient waist belt & emerald guardian tabard
+    c.rect(18, 40 + bob, 28, 4, PAL.GOLD_DARK);
+    c.rect(19, 40 + bob, 26, 2, PAL.GOLD_BASE);
+    c.rect(20, 40 + bob, 14, 1, PAL.GOLD_HI);
+    c.rect(27, 43 + bob, 10, 11, PAL.WILD_DARK);
     c.rect(28, 44 + bob, 8, 9, PAL.GRASS_SH);
-    c.strokeRect(28, 44 + bob, 8, 9, PAL.GOLD_BASE);
+    c.rect(29, 44 + bob, 4, 8, PAL.GRASS_BASE);
+    c.strokeRect(27, 43 + bob, 10, 11, PAL.GOLD_BASE);
+    c.rect(30, 46 + bob, 4, 5, PAL.GOLD_HI); // runic tabard emblem
 
-    // Massive mossy stone shoulder pauldrons
-    c.litEllipse(14, 24 + bob, 9, 7, STONE_RAMP, 84);
-    c.foliagePuff(13, 19 + bob, 8, 4, GREEN_RAMP, 85);
-    c.litEllipse(50, 24 + bob, 9, 7, STONE_RAMP, 86);
-    c.foliagePuff(51, 19 + bob, 8, 4, WILD_RAMP, 87);
+    // 3. Monumental mossy stone shoulder pauldrons with bronze rims
+    c.litEllipse(15, 24 + bob, 8.5, 6.5, plateRamp, 84);
+    c.rect(9, 28 + bob, 12, 2, PAL.GOLD_SH);
+    c.foliagePuff(14, 19 + bob, 7.5, 4, GREEN_RAMP, 85);
+    c.litEllipse(49, 24 + bob, 8.5, 6.5, plateRamp, 86);
+    c.rect(43, 28 + bob, 12, 2, PAL.GOLD_DARK);
+    c.foliagePuff(50, 19 + bob, 7.5, 4, WILD_RAMP, 87);
 
-    // Heavy armored forearms & gauntlets (clearly separated from torso — zero trapped background!)
-    c.stoneWallRect(6, 28 + bob + armY, 10, 15, ROCK_RAMP, 5, 4, 88);
-    c.litEllipse(11, 44 + bob + armY, 6, 5, STONE_RAMP, 89);
-    c.stoneWallRect(48, 28 + bob + armY, 10, 15, ROCK_RAMP, 5, 4, 90);
-    c.litEllipse(53, 44 + bob + armY, 6, 5, STONE_RAMP, 91);
+    // 4. Heavy stone-armored forearms & bronze-knuckled gauntlets
+    c.stoneWallRect(7, 29 + bob + armY, 9, 14, armorRamp, 4, 4, 88);
+    c.litEllipse(11, 44 + bob + armY, 5.5, 4.5, plateRamp, 89);
+    c.rect(8, 41 + bob + armY, 7, 2, PAL.GOLD_BASE);
+    c.stoneWallRect(48, 29 + bob + armY, 9, 14, armorRamp, 4, 4, 90);
+    c.litEllipse(53, 44 + bob + armY, 5.5, 4.5, plateRamp, 91);
+    c.rect(49, 41 + bob + armY, 7, 2, PAL.GOLD_SH);
 
-    // Sculpted Ancient Head & Grand Sweeping Oak Antlers!
-    c.thickLine(24, 15 + bob, 14, 8 + bob, 2.5, PAL.WOOD_BASE);
-    c.thickLine(14, 8 + bob, 18, 3 + bob, 1.8, PAL.WOOD_HI);
-    c.thickLine(16, 10 + bob, 11, 14 + bob, 1.5, PAL.WOOD_SH);
+    // 5. Ancient Runic Greatsword gripped cleanly in left gauntlet (pommel at grip, blade rising upright!)
+    const gripY = Math.min(46, 44 + bob + armY);
+    const bladeTop = Math.max(10, gripY - 30);
+    // Blade (broad forged steel + sunlit left bevel + glowing cyan runic fuller)
+    c.rect(6, bladeTop + 4, 6, gripY - bladeTop - 6, PAL.SLATE_BASE);
+    c.rect(6, bladeTop + 4, 3, gripY - bladeTop - 6, PAL.STONE_HI);
+    c.rect(8, bladeTop + 8, 2, Math.max(8, gripY - bladeTop - 14), f === 2 ? PAL.FIRE_HOT : PAL.WATER_HI);
+    c.polygon([[6, bladeTop + 4], [9, bladeTop], [12, bladeTop + 4]], PAL.STONE_HI);
+    // Heavy bronze crossguard & pommel firmly inside gauntlet!
+    c.rect(3, gripY - 3, 12, 3, PAL.GOLD_SH);
+    c.rect(4, gripY - 3, 10, 1, PAL.GOLD_HI);
+    c.rect(7, gripY, 4, 6, PAL.WOOD_DARK);
+    c.rect(6, gripY + 5, 6, 3, PAL.GOLD_BASE);
+    // Re-draw gauntlet fingers wrapping OVER hilt for real 3D grip!
+    c.rect(7, gripY, 5, 4, PAL.STONE_LT);
+    c.rect(7, gripY, 2, 4, PAL.STONE_HI);
 
-    c.thickLine(40, 15 + bob, 50, 8 + bob, 2.5, PAL.WOOD_SH);
-    c.thickLine(50, 8 + bob, 46, 3 + bob, 1.8, PAL.WOOD_LT);
-    c.thickLine(48, 10 + bob, 53, 14 + bob, 1.5, PAL.WOOD_DARK);
+    // 6. Sweeping Carved Oak Antlers with forest leaf tufts
+    c.thickLine(25, 14 + bob, 16, 8 + bob, 2.4, PAL.WOOD_BASE);
+    c.thickLine(16, 8 + bob, 19, 3 + bob, 1.6, PAL.WOOD_HI);
+    c.thickLine(18, 9 + bob, 12, 12 + bob, 1.4, PAL.WOOD_SH);
+    c.foliagePuff(15, 7 + bob, 3, 2, GREEN_RAMP, 95);
 
-    // Carved stone helmet/mask head
-    c.litEllipse(32, 16 + bob, 7.5, 7, ROCK_RAMP, 92);
-    c.rect(26, 15 + bob, 12, 4, PAL.INK_DEEP);
+    c.thickLine(39, 14 + bob, 48, 8 + bob, 2.4, PAL.WOOD_SH);
+    c.thickLine(48, 8 + bob, 45, 3 + bob, 1.6, PAL.WOOD_LT);
+    c.thickLine(46, 9 + bob, 52, 12 + bob, 1.4, PAL.WOOD_DARK);
+    c.foliagePuff(49, 7 + bob, 3, 2, WILD_RAMP, 96);
+
+    // 7. Crowned Stone Sentinel Helm & Blazing Visor Eyes
+    c.stoneWallRect(25, 10 + bob, 14, 11, armorRamp, 5, 4, 92);
+    c.rect(26, 10 + bob, 12, 2, PAL.GOLD_BASE); // ancient bronze brow crown
+    c.rect(31, 9 + bob, 2, 3, PAL.WATER_HI);    // crown rune gem
+    c.rect(26, 14 + bob, 12, 4, PAL.INK_DEEP);
     const eyeGlow = f === 2 ? PAL.FIRE_HOT : PAL.WATER_FOAM;
-    c.rect(28, 16 + bob, 3, 2, eyeGlow);
-    c.rect(33, 16 + bob, 3, 2, eyeGlow);
+    c.rect(28, 15 + bob, 3, 2, eyeGlow);
+    c.rect(33, 15 + bob, 3, 2, eyeGlow);
 
-    // Blazing Faceted Cyan Runic Heart Crystal in Chest!
-    const heartPts = [[32, 23 + bob], [38, 30 + bob], [32, 38 + bob], [26, 30 + bob]];
-    c.polygon(heartPts, f === 2 ? PAL.FIRE_MID : PAL.WATER_BASE);
-    c.polygon([[32, 23 + bob], [32, 38 + bob], [26, 30 + bob]], f === 2 ? PAL.FIRE_LT : PAL.WATER_HI);
+    // 8. Blazing Faceted Cyan Runic Heart Crystal inset in bronze chest socket!
+    c.polygon([[32, 23 + bob], [39, 30 + bob], [32, 37 + bob], [25, 30 + bob]], PAL.GOLD_SH);
+    c.polygon([[32, 24 + bob], [37, 30 + bob], [32, 36 + bob], [27, 30 + bob]], f === 2 ? PAL.FIRE_MID : PAL.WATER_BASE);
+    c.polygon([[32, 24 + bob], [32, 36 + bob], [27, 30 + bob]], f === 2 ? PAL.FIRE_LT : PAL.WATER_HI);
     c.rect(30, 28 + bob, 3, 4, f === 2 ? PAL.GOLD_WHITE : PAL.WATER_FOAM);
     c.px(31, 29 + bob, PAL.WHITE);
 }
