@@ -22,34 +22,46 @@ class BattleScene extends Phaser.Scene {
         if (this.cameras && this.cameras.main) {
             this.cameras.main.roundPixels = true;
         }
+        // Filtrage nearest-neighbor strict pour tous les sprites de combat
+        if (this.textures && this.textures.list && typeof Phaser !== 'undefined' && Phaser.Textures && Phaser.Textures.FilterMode) {
+            ['battle_bg', 'monster_boss', 'toya_idle_8dir', 'toya_attack_sword'].forEach(k => {
+                const t = this.textures.list[k];
+                if (t && typeof t.setFilter === 'function') t.setFilter(Phaser.Textures.FilterMode.NEAREST);
+            });
+        }
         this.bgImage = this.add.image(0, 0, 'battle_bg').setOrigin(0, 0);
         this.cameras.main.fadeIn(500, 255, 255, 255); // Le flash de transition
 
-        // Ombres au sol douces sous Toya et le Gardien
+        // Ombres au sol pixel-art harmonisées sous Toya et le Gardien (alignées sur y=427)
+        const arenaFootY = 427;
         if (this.add && typeof this.add.ellipse === 'function') {
-            this.add.ellipse(150, 412, 108, 28, 0x000000, 0.35);
-            this.add.ellipse(650, 422, 165, 36, 0x000000, 0.42);
+            this.add.ellipse(150, arenaFootY, 96, 24, 0x1a1418, 0.42);
+            this.add.ellipse(650, arenaFootY, 210, 40, 0x1a1418, 0.48);
         }
 
-        // Joueur : Toya SpriteKiln 64x64 (direction Est, frame 12 = ligne 6 * 2) avec fallback legacy 'hero'
+        // Joueur : Toya SpriteKiln 64x64 (échelle entière 2x = 128x128, zéro mixel, pieds exacts sur y=427)
         const hasToyaBattle = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_idle_8dir'));
         this.useToyaBattleSprite = hasToyaBattle;
         if (hasToyaBattle) {
-            this.playerSprite = this.add.sprite(150, 345, 'toya_idle_8dir', 12);
-            this.playerSprite.setScale(2.5);
+            this.playerSprite = this.add.sprite(150, 350, 'toya_idle_8dir', 12);
+            this.playerSprite.setOrigin(0.5, 0.35);
+            this.playerSprite.setScale(2);
         } else {
             this.playerSprite = this.add.sprite(150, 350, 'hero', 7);
+            this.playerSprite.setOrigin(0.5, 0.5);
             this.playerSprite.setScale(0.8);
         }
 
-        // Ennemi (Le boss)
+        // Ennemi (Le boss) : 128x128 à échelle entière 2x = 256x256 (densité 4x4 identique à Toya, pieds exacts sur y=427)
         const hasBossTex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('monster_boss'));
         this.isBossSliced = hasBossTex;
         const bossTex = hasBossTex ? 'monster_boss' : 'enemy';
         this.enemySprite = this.add.sprite(650, 350, bossTex);
         if (hasBossTex) {
-            this.enemySprite.setScale(1.6);
+            this.enemySprite.setOrigin(0.5, 0.65);
+            this.enemySprite.setScale(2);
         } else {
+            this.enemySprite.setOrigin(0.5, 0.5);
             this.enemySprite.setScale(0.5);
             this.enemySprite.setTint(0xff00ff);
         }

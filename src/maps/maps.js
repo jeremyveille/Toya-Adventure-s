@@ -23,14 +23,14 @@ const MapsData = {
             { id: "village_cliff_cave", texture: "prop_cave_entrance", tileX: 24.0, tileY: 2.8, width: 160, height: 128, footprintW: 124, footprintH: 40, occlude: false },
             { id: "village_forge_bld", texture: "prop_forge", tileX: 26, tileY: 6, width: 192, height: 192, footprintW: 156, footprintH: 52, occlude: true },
             { id: "village_inn_bld", texture: "prop_inn", tileX: 31.2, tileY: 5.5, width: 256, height: 256, footprintW: 192, footprintH: 58, occlude: true },
-            { id: "village_craft_atelier", texture: "prop_craft_atelier", tileX: 25.0, tileY: 11.4, width: 192, height: 192, footprintW: 148, footprintH: 48, occlude: true },
+            { id: "village_craft_atelier", texture: "prop_craft_atelier", tileX: 26.8, tileY: 11.2, width: 192, height: 192, footprintW: 148, footprintH: 48, occlude: true },
             { id: "village_market_stall", texture: "prop_merchant_stall", tileX: 14.5, tileY: 4.5, width: 128, height: 128, footprintW: 96, footprintH: 40, occlude: true },
             { id: "sanctuary_portal_bld", texture: "prop_dungeon_entrance", tileX: 13, tileY: 19.5, width: 192, height: 160, footprintW: 148, footprintH: 36, doorGapW: 54, occlude: true }
         ],
         workbench: {
             id: "village_workbench",
             name: "Établi de l'Atelier",
-            tileX: 28,
+            tileX: 29.8,
             tileY: 11.8,
             interactionRadius: 84
         },
@@ -78,7 +78,7 @@ const MapsData = {
                 name: "Milo l'Artisan",
                 role: "artisan",
                 texture: "npc_artisan",
-                tileX: 27.0,
+                tileX: 28.6,
                 tileY: 12.6,
                 dialogue: "Mon établi est à ta disposition, Toya ! Récolte herbes, fibres et minerais puis appuie sur [K] ou interagis avec l'établi pour fabriquer ton équipement."
             },

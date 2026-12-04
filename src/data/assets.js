@@ -1473,9 +1473,9 @@ const ASSET_MANIFEST = {
         path: 'assets/characters/npc_guide.png',
         category: 'character',
         type: 'image',
-        width: 48,
+        width: 64,
         height: 64,
-        anchor: { x: 0.5, y: 0.90 },
+        anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
         footprint: { width: 28, height: 20, offsetY: 0 }
     },
@@ -1486,7 +1486,7 @@ const ASSET_MANIFEST = {
         type: 'image',
         width: 64,
         height: 64,
-        anchor: { x: 0.5, y: 0.90 },
+        anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
         footprint: { width: 28, height: 20, offsetY: 0 }
     },
@@ -1507,7 +1507,7 @@ const ASSET_MANIFEST = {
             type: 'image',
             width: 64,
             height: 64,
-            anchor: { x: 0.5, y: 0.90 },
+            anchor: { x: 0.5, y: 0.95 },
             scale: 1.0,
             footprint: { width: 28, height: 20, offsetY: 0 },
             name: label

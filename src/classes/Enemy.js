@@ -9,25 +9,46 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         // "minor" / "clearing_enemy" = Action RPG | "major" = Boss Tour-par-Tour
         this.enemyType = type;
 
-        // Hitbox et échelle 2.5D calibrées selon la texture et le type
+        // Hitbox au sol indépendante des dimensions visuelles et échelle 1:1 pixel-art
+        this._hasAnimSheet = Boolean(typeof texture === 'string' && texture.endsWith('_sheet'));
         if (texture === 'enemy') {
             this.setScale(0.12);
             this.body.setSize(300, 150);
             this.body.setOffset(362, 850);
-        } else if (texture === 'monster_boss' || type === 'major') {
+        } else if (texture === 'monster_boss' || texture === 'monster_boss_sheet' || type === 'major') {
             this.setScale(1.0);
-            this.body.setSize(72, 36);
-            this.body.setOffset(28, 86);
+            this.body.setSize(68, 32);
+            this.body.setOffset(30, 88);
+        } else if (texture === 'monster_golem' || texture === 'monster_golem_sheet' || texture === 'monster_mini_boss' || texture === 'monster_mini_boss_sheet') {
+            this.setScale(1.0);
+            this.body.setSize(48, 22);
+            this.body.setOffset(24, 69);
         } else {
-            // Texture découpée mineure (ex: monster_slime, monster_shooter, 64x64 px)
+            // Créatures standard 64x64 (empreinte compacte aux pieds, 1:1 sans redimensionnement fractionnaire)
             this.setScale(1.0);
-            this.body.setSize(36, 18);
-            this.body.setOffset(14, 43);
+            this.body.setSize(28, 14);
+            this.body.setOffset(18, 47);
         }
 
-        this.setOrigin(0.5, 0.95); // Ancrage 2.5D au sol (aux pieds)
+        this.setOrigin(0.5, 0.95); // Ancrage 2.5D unifié au sol (aux pieds)
         this.setCollideWorldBounds(true);
         this.setImmovable(true);
+
+        // Animation de respiration / déplacement (frames 0-1) si spritesheet 4 frames chargé
+        if (this._hasAnimSheet && scene && scene.anims && typeof scene.anims.exists === 'function' && typeof this.play === 'function') {
+            const idleAnimKey = `enemy-idle-${texture}`;
+            if (!scene.anims.exists(idleAnimKey) && typeof scene.anims.create === 'function') {
+                scene.anims.create({
+                    key: idleAnimKey,
+                    frames: scene.anims.generateFrameNumbers(texture, { start: 0, end: 1 }),
+                    frameRate: 3,
+                    repeat: -1
+                });
+            }
+            if (scene.anims.exists(idleAnimKey)) {
+                this.play(idleAnimKey);
+            }
+        }
         this._baseScale = (typeof this.scaleX === 'number' && this.scaleX > 0)
             ? this.scaleX
             : ((typeof this.scale === 'number' && this.scale > 0) ? this.scale : 1.0);
@@ -124,7 +145,23 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             if (this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') {
                 this.setTint(0x00ffff);
             }
+            this._resumeIdleAnim();
         }
+    }
+
+    _resumeIdleAnim() {
+        if (!this._hasAnimSheet || !this.scene || !this.scene.anims || typeof this.play !== 'function') return;
+        const texKey = this.texture && this.texture.key;
+        const idleAnimKey = texKey ? `enemy-idle-${texKey}` : null;
+        if (idleAnimKey && this.scene.anims.exists(idleAnimKey)) {
+            this.play(idleAnimKey, true);
+        }
+    }
+
+    _setActionFrame(frameIdx) {
+        if (!this._hasAnimSheet) return;
+        if (this.anims && typeof this.anims.stop === 'function') this.anims.stop();
+        if (typeof this.setFrame === 'function') this.setFrame(frameIdx);
     }
 
     updateAI(allowWander = false) {
@@ -220,10 +257,12 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.isRetreating = false;
         this.setVelocity(0, 0);
         this.setTint(0xffb74d); // Lueur ambre d'anticipation
+        this._setActionFrame(2); // Frame 2 = télégraphe / préparation d'attaque
 
-        // Marqueur visuel "!" au-dessus de l'ennemi
+        // Marqueur visuel "!" positionné dynamiquement au-dessus de la tête de l'ennemi
         if (this.scene && this.scene.add && typeof this.scene.add.text === 'function') {
-            this.telegraphMarker = this.scene.add.text(this.x, this.y - 54, "!", {
+            const markerOffsetY = Math.round((this.displayHeight || 64) * 0.92);
+            this.telegraphMarker = this.scene.add.text(this.x, this.y - markerOffsetY, "!", {
                 fontSize: '16px',
                 fontFamily: '"Press Start 2P", monospace',
                 color: '#ffeb3b',
@@ -252,6 +291,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                 this.setVelocity(vec.x, vec.y);
                 this.aiState = 'lunge';
                 this.isLunging = true;
+                this._setActionFrame(3); // Frame 3 = attaque / bond
                 const finishLunge = () => {
                     this._lungeTimer = null;
                     this.isLunging = false;
@@ -279,6 +319,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                         if (this.active && !this.isDead) {
                             this.aiState = 'idle';
                             if (!this.isFlashing) this.setVelocity(0, 0);
+                            this._resumeIdleAnim();
                         }
                     };
                     if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {

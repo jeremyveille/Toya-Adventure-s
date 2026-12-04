@@ -191,6 +191,14 @@ class WorldScene extends Phaser.Scene {
 
         // 1. Génération des textures pixel-art volumétriques 2.5D (fallback si asset non chargé)
         this.generateTextures(ts);
+        // Filtrage nearest-neighbor strict sur toutes les textures chargées (zéro flou / anti-aliasing)
+        if (this.textures && this.textures.list && typeof Phaser !== 'undefined' && Phaser.Textures && Phaser.Textures.FilterMode) {
+            Object.values(this.textures.list).forEach(tex => {
+                if (tex && typeof tex.setFilter === 'function' && tex.key !== '__DEFAULT' && tex.key !== '__MISSING') {
+                    tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+                }
+            });
+        }
 
         // 1B. Système de découverte & zones de danger (MapDiscoverySystem)
         const savedDiscovery = (typeof window !== 'undefined' && window.gameState) ? window.gameState.discoveryData : null;
@@ -357,9 +365,9 @@ class WorldScene extends Phaser.Scene {
         this.player = new Player(this, spawnX, spawnY, 'hero');
         this.player.setDepth(Math.floor(this.player.y));
         
-        // Ombre portée douce sous les pieds du joueur
+        // Ombre portée harmonisée sous les pieds du joueur (identique aux PNJ humanoïdes)
         this.playerShadow = this.add.sprite(this.player.x, this.player.y, 'tex_shadow');
-        this.playerShadow.setScale(0.75, 0.55);
+        this.playerShadow.setScale(0.85, 0.55);
         this.playerShadow.setDepth(Math.floor(this.player.y) - 0.5);
 
         if (this.depthSortSystem) {
@@ -902,26 +910,30 @@ class WorldScene extends Phaser.Scene {
     }
 
     createNPC(cx, cy, ts, data) {
+        const footY = cy + ts * 0.25;
+        // Empreinte de collision canonique 28x20 centrée au niveau des pieds (alignée sur manifeste)
         this.createWall(cx, cy + ts * 0.2, 28, 20);
-        let shadow = this.add.sprite(cx, cy + ts * 0.25, 'tex_shadow');
-        shadow.setScale(0.75, 0.55);
+        let shadow = this.add.sprite(cx, footY, 'tex_shadow');
+        shadow.setScale(0.85, 0.55);
 
         let textureKey = (data && (data.texture || data.key)) || 
                          (data && (data.name === 'Elder' || data.name === 'Ancien' || data.id === 'npc_elder') ? 'npc_elder' : 'npc_guide');
-        let sprite = this.add.sprite(cx, cy + ts * 0.25, textureKey);
-        sprite.setOrigin(0.5, 0.90);
-        sprite.setScale(0.84);
-        let baseDepth = this._applyDepth(sprite, 0, { shadow });
+        let sprite = this.add.sprite(cx, footY, textureKey);
+        sprite.setOrigin(0.5, 0.95);
+        sprite.setScale(1.0);
+        let baseDepth = this._applyDepth(sprite, 0, { baseY: footY, shadow });
         
-        let indicator = this.add.text(cx, cy - ts * 0.6, "!", {
+        // Marqueur de quête '!' aligné proprement au-dessus de la tête du PNJ (64px natif)
+        const indicatorY = Math.round(footY - 64);
+        let indicator = this.add.text(cx, indicatorY, "!", {
             fontSize: '14px',
             color: '#ffea00',
-            stroke: '#000',
+            stroke: '#1a1418',
             strokeThickness: 4,
             fontFamily: '"Press Start 2P"'
-        }).setOrigin(0.5).setDepth(baseDepth + 5);
+        }).setOrigin(0.5).setDepth(baseDepth + 20);
         
-        this.tweens.add({ targets: indicator, y: indicator.y - 4, duration: 800, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: indicator, y: indicatorY - 3, duration: 800, yoyo: true, repeat: -1 });
 
         let zone = this.add.zone(cx, cy, ts * 1.5, ts * 1.5);
         this.physics.add.existing(zone, true);
@@ -943,15 +955,16 @@ class WorldScene extends Phaser.Scene {
     }
 
     createEnemy(cx, cy, type) {
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
         let tex = 'enemy';
         if (type === 'shooter' || type === 'goblin_shooter') {
-            tex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('monster_shooter')) ? 'monster_shooter' : 'enemy';
-        } else if (type === 'minor' || type === 'slime_charger') {
-            tex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('monster_slime')) ? 'monster_slime' : 'enemy';
+            tex = hasTex('monster_shooter_sheet') ? 'monster_shooter_sheet' : (hasTex('monster_shooter') ? 'monster_shooter' : 'enemy');
+        } else if (type === 'minor' || type === 'slime_charger' || type === 'clearing_enemy') {
+            tex = hasTex('monster_slime_sheet') ? 'monster_slime_sheet' : (hasTex('monster_slime') ? 'monster_slime' : 'enemy');
         }
         let enemy = new Enemy(this, cx, cy, tex, type);
         let shadow = this.add.sprite(cx, cy, 'tex_shadow');
-        shadow.setScale(0.95, 0.65);
+        shadow.setScale(0.90, 0.55);
         this._applyDepth(enemy, 0, { shadow });
         enemy.shadow = shadow;
         if (this.depthSortSystem) {
@@ -975,10 +988,12 @@ class WorldScene extends Phaser.Scene {
             type = arguments[2] || 'major';
             textureKey = arguments[3] || 'monster_boss';
         }
-        const tex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists(textureKey)) ? textureKey : 'enemy';
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+        const sheetKey = `${textureKey}_sheet`;
+        const tex = hasTex(sheetKey) ? sheetKey : (hasTex(textureKey) ? textureKey : 'enemy');
         let boss = new Enemy(this, bx, by, tex, type);
         let shadow = this.add.sprite(bx, by, 'tex_shadow');
-        shadow.setScale(2.4, 1.4);
+        shadow.setScale(2.15, 1.15);
         this._applyDepth(boss, 0, { shadow });
         boss.shadow = shadow;
         if (this.depthSortSystem) {
