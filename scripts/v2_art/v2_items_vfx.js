@@ -406,11 +406,17 @@ function generateEquipmentLayers() {
         c.px(sx, sy, PAL.GOLD_HI);
     }));
 
-    // Helmet Iron
-    writePNG(path.join(equipLayerDir, 'layer_helmet_iron.png'), buildEquipLayerSheet((c) => {
-        c.ellipse(16, 8, 5.5, 3, PAL.STONE_BASE);
-        c.ellipse(15, 7, 3.5, 1.8, PAL.STONE_HI);
-        c.rect(15, 4, 2, 2, PAL.RED_BASE);
+    // Helmet Iron (snugly fitted to Toya's crown at y=9..10 with gold rim & crimson crest)
+    writePNG(path.join(equipLayerDir, 'layer_helmet_iron.png'), buildEquipLayerSheet((c, d) => {
+        c.ellipse(16, 9, 5.4, 2.8, PAL.STONE_BASE);
+        c.ellipse(15, 8, 3.6, 1.6, PAL.STONE_HI);
+        c.rect(11, 10, 10, 1, PAL.GOLD_HI);
+        if (d === 0) {
+            c.rect(11, 10, 1, 3, PAL.STONE_SH);
+            c.rect(20, 10, 1, 3, PAL.STONE_DARK);
+        }
+        c.rect(15, 5, 2, 2, PAL.RED_BASE);
+        c.px(15, 5, PAL.RED_HI);
     }));
 
     // Armor Leather
@@ -614,4 +620,4 @@ if (require.main === module) {
     generateAllItemsAndVFXV2();
 }
 
-module.exports = { generateAllItemsAndVFXV2 };
+module.exports = { generateAllItemsAndVFXV2, generateEquipmentLayers };

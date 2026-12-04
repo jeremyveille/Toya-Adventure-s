@@ -47,9 +47,11 @@ function drawToyaFrame(dir, opts = {}) {
     const actionTool = opts.tool || null;     // sword, bow, axe, pickaxe, shield, potion, hammer, rod
 
     const cx = 16 + leanX;
-    const footY = 29; // Strictly locked ground line!
-    const bodyY = 17 + bob + (armPose === 'crouch' ? 2 : 0);
-    const headY = 8 + bob + (armPose === 'crouch' ? 2 : 0);
+    const footY = 29; // Strictly locked ground line (screen y=58..59 + outline y=60)
+    const crouchShift = armPose === 'crouch' ? 2 : 0;
+    const clampedBob = Math.max(-2, Math.min(1, bob));
+    const bodyY = Math.min(20, 17 + clampedBob + crouchShift);
+    const headY = Math.min(11, 8 + clampedBob + crouchShift);
 
     // Colors (Toya V2 signature identity — warm chestnut hair, emerald tunic, saffron scarf!)
     const tunicHi   = hurt ? PAL.RED_HI   : PAL.GRASS_LT;
@@ -226,21 +228,25 @@ function drawToyaFrame(dir, opts = {}) {
     // --- G. GAMEPLAY ACTION TOOLS & WEAPONS ---
     if (actionTool === 'sword') {
         if (armPose === 'swing1') {
-            // Windup raised gleaming blade
-            c.line(cx + 5, bodyY - 5, cx + 10, bodyY - 9, PAL.STONE_HI);
-            c.line(cx + 5, bodyY - 4, cx + 10, bodyY - 8, PAL.STONE_BASE);
-            c.rect(cx + 4, bodyY - 4, 3, 2, PAL.GOLD_BASE);
+            // Windup raised gleaming steel blade
+            c.thickLine(cx + 4, bodyY - 3, cx + 10, bodyY - 9, 1.0, PAL.STONE_BASE);
+            c.line(cx + 4, bodyY - 4, cx + 10, bodyY - 10, PAL.STONE_HI);
+            c.px(cx + 10, bodyY - 10, PAL.WHITE);
+            c.rect(cx + 3, bodyY - 4, 3, 2, PAL.GOLD_HI);
         } else if (armPose === 'swing2') {
-            // Forward horizontal steel slash + white motion arc!
-            c.rect(cx + 4, bodyY + 2, 10, 2, PAL.STONE_HI);
-            c.rect(cx + 4, bodyY + 3, 10, 1, PAL.STONE_BASE);
-            c.rect(cx + 3, bodyY + 1, 2, 4, PAL.GOLD_BASE);
-            c.line(cx + 9, bodyY - 3, cx + 13, bodyY + 2, PAL.WHITE);
-            c.line(cx + 10, bodyY + 5, cx + 13, bodyY + 2, PAL.GOLD_HI);
+            // Forward horizontal forged steel slash + radiant crescent arc!
+            c.rect(cx + 4, bodyY + 1, 10, 2, PAL.STONE_HI);
+            c.rect(cx + 4, bodyY + 3, 10, 1, PAL.STONE_SH);
+            c.px(cx + 13, bodyY + 1, PAL.WHITE);
+            c.rect(cx + 3, bodyY, 2, 5, PAL.GOLD_HI);
+            c.line(cx + 8, bodyY - 4, cx + 13, bodyY + 1, PAL.WHITE);
+            c.line(cx + 9, bodyY - 2, cx + 14, bodyY + 2, PAL.GOLD_HI);
+            c.line(cx + 9, bodyY + 6, cx + 13, bodyY + 2, PAL.GOLD_BASE);
         } else {
-            // Follow-through low slash
-            c.line(cx + 4, bodyY + 4, cx + 10, bodyY + 9, PAL.STONE_HI);
-            c.rect(cx + 3, bodyY + 3, 2, 2, PAL.GOLD_BASE);
+            // Follow-through low diagonal slash
+            c.thickLine(cx + 4, bodyY + 3, cx + 10, bodyY + 9, 1.0, PAL.STONE_BASE);
+            c.line(cx + 4, bodyY + 2, cx + 10, bodyY + 8, PAL.STONE_HI);
+            c.rect(cx + 3, bodyY + 2, 2, 2, PAL.GOLD_HI);
         }
     } else if (actionTool === 'bow') {
         c.line(cx + 6, bodyY - 3, cx + 8, bodyY + 2, PAL.WOOD_BASE);
@@ -298,10 +304,10 @@ function drawToyaFrame(dir, opts = {}) {
 function drawToyaDeathFrame(frameIdx) {
     const c = new PxArt(32, 32);
     if (frameIdx === 0) return drawToyaFrame('S', { hurt: true, bob: 1 });
-    if (frameIdx === 1) return drawToyaFrame('S', { hurt: true, bob: 3, armPose: 'crouch' });
-    // Fallen hero resting horizontally on ground (frames 2..3)
-    const y = frameIdx === 2 ? 23 : 24;
-    c.ellipse(10, y, 4.5, 3.5, PAL.HAIR_BASE);
+    if (frameIdx === 1) return drawToyaFrame('S', { hurt: true, bob: 1, armPose: 'crouch' });
+    // Fallen hero resting horizontally anchored strictly at y=29 (footY=59/60!)
+    const y = frameIdx === 2 ? 25 : 26;
+    c.ellipse(10, y, 4.5, 3.2, PAL.HAIR_BASE);
     c.ellipse(11, y + 1, 3, 2, PAL.SKIN_BASE);
     c.rect(14, y - 2, 9, 5, PAL.GRASS_SH);
     c.rect(14, y - 2, 2, 5, PAL.GOLD_BASE); // scarf
@@ -311,33 +317,49 @@ function drawToyaDeathFrame(frameIdx) {
 }
 
 // ============================================================================
-// 2. ALL 9 DISTINCT ORIGINAL NPCS (ZERO GREY BACKGROUND POCKETS!)
+// 2. ALL 9 DISTINCT ORIGINAL NPCS — SHARED TOYA HUMANOID CANON (64x64, 100% 2x2)
 // ============================================================================
 
 function makeNpcBase(opts) {
-    const nativeW = opts.nativeW || 32;
+    const nativeW = 32; // Strictly standardized 32x32 -> 64x64 across ALL 9 NPCs!
     const c = new PxArt(nativeW, 32);
-    const cx = Math.floor(nativeW / 2);
-    const footY = 29;
+    const cx = 16;
+    const footY = 29; // Exact same foot-baseline as Toya!
     const broad = opts.broad ? 1 : 0;
 
-    // Boots anchored strictly at footY=29
-    c.rect(cx - 4 - broad, 25, 3, 4, opts.bootCol || PAL.WOOD_DARK);
-    c.rect(cx + 1 + broad, 25, 3, 4, opts.bootCol || PAL.WOOD_DARK);
-    c.px(cx - 4 - broad, 26, PAL.WOOD_LT);
-    c.px(cx + 1 + broad, 26, PAL.WOOD_LT);
+    // Optional back cloak / shoulder drape behind torso
+    if (opts.cloakCol) {
+        c.polygon([[cx - 5 - broad, 16], [cx + 5 + broad, 16], [cx + 6 + broad, 26], [cx - 6 - broad, 26]], opts.cloakCol);
+        c.rect(cx - 5 - broad, 16, 3, 9, opts.cloakHi || opts.cloakCol);
+    }
 
-    // Robe / Coat / Tunic body
+    // Boots anchored strictly at footY=29 (with sole shadow & top-left highlight)
+    const bootBase = opts.bootCol || PAL.WOOD_DARK;
+    const bootHi = opts.bootHi || PAL.WOOD_LT;
+    c.rect(cx - 4 - broad, 24, 3, 5, bootBase);
+    c.rect(cx + 1 + broad, 24, 3, 5, bootBase);
+    c.px(cx - 4 - broad, 26, bootHi);
+    c.px(cx + 1 + broad, 26, bootHi);
+    c.rect(cx - 4 - broad, footY - 1, 3, 1, PAL.WOOD_DEEP);
+    c.rect(cx + 1 + broad, footY - 1, 3, 1, PAL.WOOD_DEEP);
+
+    // Robe / Coat / Tunic body (exact same torso height & light direction as Toya!)
     const bodyW = 9 + broad * 2;
     const bx = Math.floor(cx - bodyW / 2);
     const bodyH = opts.robe ? 10 : 8;
     c.rect(bx, 17, bodyW, bodyH, opts.coatBase);
     c.rect(bx, 17, Math.ceil(bodyW / 2), bodyH - 1, opts.coatHi);
     c.rect(bx + bodyW - 2, 17, 2, bodyH, opts.coatSh);
-    // Belt / apron / trim
+    // Optional neckerchief / scarf collar
+    if (opts.scarfCol) {
+        c.rect(bx - 1, 16, bodyW + 2, 2, opts.scarfCol);
+        c.rect(bx, 16, bodyW, 1, opts.scarfHi || PAL.GOLD_HI);
+    }
+    // Belt / apron / hem trim
     if (opts.apronCol) {
         c.rect(bx + 2, 18, bodyW - 4, 8, opts.apronCol);
-        c.rect(bx + 2, 18, 2, 7, PAL.WOOD_LT);
+        c.rect(bx + 2, 18, 2, 7, opts.apronHi || PAL.WOOD_LT);
+        c.rect(bx + 3, 21, bodyW - 6, 1, PAL.WOOD_DARK);
     }
     c.rect(bx, 22, bodyW, 2, opts.beltCol || PAL.WOOD_DARK);
     c.rect(cx - 1, 22, 2, 2, PAL.GOLD_HI);
@@ -345,91 +367,128 @@ function makeNpcBase(opts) {
         c.rect(bx, 17 + bodyH - 1, bodyW, 1, opts.trimCol);
     }
 
-    // Arms & Hands
-    c.rect(bx - 2, 18, 2, 5, opts.sleeveCol || opts.coatHi);
+    // Arms, bracers & hands
+    c.rect(bx - 2, 18, 2, 4, opts.sleeveCol || opts.coatHi);
+    c.rect(bx - 2, 22, 2, 1, PAL.WOOD_SH);
     c.rect(bx - 2, 23, 2, 2, opts.skinBase || PAL.SKIN_BASE);
-    c.rect(bx + bodyW, 18, 2, 5, opts.sleeveSh || opts.coatSh);
+    c.rect(bx + bodyW, 18, 2, 4, opts.sleeveSh || opts.coatSh);
+    c.rect(bx + bodyW, 22, 2, 1, PAL.WOOD_DARK);
     c.rect(bx + bodyW, 23, 2, 2, PAL.SKIN_SH);
 
-    // Head & expressive face
+    // Head & expressive face (EXACT same 5.0 x 4.5 Toya head canon & eye style!)
     const hy = 12;
-    c.ellipse(cx, hy, 4.8, 4.3, opts.skinBase || PAL.SKIN_BASE);
-    c.ellipse(cx - 1, hy - 1, 3.2, 3, PAL.SKIN_HI);
+    c.ellipse(cx, hy, 5, 4.5, opts.skinBase || PAL.SKIN_BASE);
+    c.ellipse(cx - 1, hy - 1, 3.5, 3.2, PAL.SKIN_HI);
+    c.rect(cx - 3, hy + 3, 6, 1, PAL.SKIN_SH);
     c.rect(cx - 3, hy, 2, 2, PAL.INK_DEEP);
     c.px(cx - 3, hy, PAL.WHITE);
     c.rect(cx + 1, hy, 2, 2, PAL.INK_DEEP);
     c.px(cx + 1, hy, PAL.WHITE);
+    if (opts.blush) {
+        c.px(cx - 4, hy + 2, PAL.RED_HI);
+        c.px(cx + 3, hy + 2, PAL.RED_HI);
+    }
 
     // Beard if any
     if (opts.beard === 'silver') {
         c.polygon([[cx - 4, hy + 2], [cx + 4, hy + 2], [cx, hy + 8]], PAL.STONE_HI);
         c.polygon([[cx - 3, hy + 2], [cx + 2, hy + 2], [cx, hy + 7]], PAL.WHITE);
+        c.rect(cx - 3, hy - 2, 2, 1, PAL.STONE_HI); // bushy elder brows
+        c.rect(cx + 1, hy - 2, 2, 1, PAL.STONE_HI);
     } else if (opts.beard === 'brown') {
         c.rect(cx - 4, hy + 2, 8, 3, PAL.HAIR_SH);
         c.rect(cx - 3, hy + 4, 6, 2, PAL.HAIR_DARK);
+        c.px(cx - 2, hy + 2, PAL.HAIR_BASE);
     }
 
     // Headgear / Hair per role
     if (opts.hat === 'hood_green' || opts.hat === 'hood_purple') {
-        const hBase = opts.hat === 'hood_green' ? PAL.GRASS_BASE : PAL.MAGIC_BASE;
-        const hHi   = opts.hat === 'hood_green' ? PAL.GRASS_LT   : PAL.MAGIC_LT;
-        const hSh   = opts.hat === 'hood_green' ? PAL.GRASS_SH   : PAL.MAGIC_SH;
-        c.polygon([[cx, 4], [cx + 6, 11], [cx + 5, 16], [cx - 5, 16], [cx - 6, 11]], hBase);
-        c.polygon([[cx, 4], [cx, 10], [cx - 6, 11]], hHi);
-        c.rect(cx - 3, 9, 6, 6, opts.skinBase || PAL.SKIN_BASE);
-        c.rect(cx - 2, 12, 1, 2, PAL.INK_DEEP);
-        c.rect(cx + 1, 12, 1, 2, PAL.INK_DEEP);
+        const hBase = opts.hat === 'hood_green' ? PAL.WILD_BASE  : PAL.MAGIC_BASE;
+        const hHi   = opts.hat === 'hood_green' ? PAL.GRASS_BASE : PAL.MAGIC_LT;
+        const hSh   = opts.hat === 'hood_green' ? PAL.WILD_DARK  : PAL.MAGIC_DARK;
+        c.polygon([[cx, 4], [cx + 6, 10], [cx + 6, 16], [cx - 6, 16], [cx - 6, 10]], hBase);
+        c.polygon([[cx, 4], [cx, 10], [cx - 6, 10]], hHi);
+        c.rect(cx - 5, 10, 10, 6, hSh); // deep interior hood cowl shadow
+        c.ellipse(cx, hy + 0.5, 3.6, 3.2, opts.skinBase || PAL.SKIN_BASE);
+        c.ellipse(cx - 1, hy, 2.2, 2.0, PAL.SKIN_HI);
+        c.rect(cx - 3, hy - 2, 6, 1, PAL.SKIN_SH); // cast brow shadow from hood rim!
+        c.rect(cx - 3, hy, 2, 2, PAL.INK_DEEP); c.px(cx - 3, hy, PAL.WHITE);
+        c.rect(cx + 1, hy, 2, 2, PAL.INK_DEEP); c.px(cx + 1, hy, PAL.WHITE);
         c.rect(cx - 5, 15, 10, 2, hSh);
+        if (opts.hat === 'hood_purple') {
+            c.px(cx, 6, PAL.GOLD_HI); // arcane star pin
+        } else {
+            c.rect(cx - 4, 15, 8, 1, PAL.GOLD_BASE); // ranger clasp trim
+        }
     } else if (opts.hat === 'beret_red') {
+        // Auburn hair framing face + jaunty crimson velvet beret + golden plume!
+        c.rect(cx - 5, 10, 2, 6, PAL.ROOF_BASE);
+        c.rect(cx + 3, 10, 2, 6, PAL.ROOF_SH);
         c.ellipse(cx, 8, 6, 2.8, PAL.RED_BASE);
         c.ellipse(cx - 1, 7, 4, 1.5, PAL.RED_HI);
-        c.rect(cx - 5, 9, 10, 1, PAL.GOLD_BASE);
-        // White plume feather!
+        c.rect(cx - 5, 9, 10, 1, PAL.GOLD_HI);
         c.line(cx + 4, 7, cx + 7, 4, PAL.CREAM_HI);
         c.px(cx + 6, 5, PAL.GOLD_HI);
     } else if (opts.hat === 'helm') {
-        c.ellipse(cx, 9, 5.5, 4, PAL.STONE_BASE);
-        c.ellipse(cx - 1, 8, 3.5, 2.5, PAL.STONE_HI);
-        c.rect(cx - 4, 10, 8, 1, PAL.GOLD_BASE);
-        // Crimson plume!
-        c.ellipse(cx, 4, 2.5, 2, PAL.RED_BASE);
+        c.ellipse(cx, 9, 5.6, 3.8, PAL.STONE_BASE);
+        c.ellipse(cx - 1, 8, 3.8, 2.2, PAL.STONE_HI);
+        c.rect(cx - 5, 10, 10, 1, PAL.GOLD_HI);
+        c.rect(cx - 5, 10, 1, 4, PAL.STONE_SH); // cheek guards
+        c.rect(cx + 4, 10, 1, 4, PAL.STONE_DARK);
+        c.ellipse(cx, 4, 2.6, 2, PAL.RED_BASE);
         c.px(cx - 1, 3, PAL.RED_HI);
     } else if (opts.hat === 'straw' || opts.hat === 'explorer') {
         const col = opts.hat === 'straw' ? PAL.GOLD_BASE : PAL.WOOD_BASE;
         const hi  = opts.hat === 'straw' ? PAL.GOLD_HI   : PAL.WOOD_HI;
+        c.rect(cx - 5, 11, 2, 5, opts.hairCol || PAL.HAIR_BASE); // hair braids peeking out
+        c.rect(cx + 3, 11, 2, 5, opts.hairCol || PAL.HAIR_SH);
         c.rect(cx - 7, 9, 14, 2, col);
-        c.ellipse(cx, 7, 4.5, 2.5, col);
+        c.ellipse(cx, 7, 4.6, 2.5, col);
         c.ellipse(cx - 1, 6, 3, 1.4, hi);
-        c.rect(cx - 4, 8, 8, 1, opts.hat === 'straw' ? PAL.RED_BASE : PAL.WOOD_DARK);
+        c.rect(cx - 4, 8, 8, 1, opts.hat === 'straw' ? PAL.RED_BASE : PAL.GRASS_LT);
     } else {
-        // Hair
+        // Sculpted hair matching Toya's crown volume!
         const hc = opts.hairCol || PAL.HAIR_BASE;
         const hh = opts.hairHi  || PAL.HAIR_HI;
-        c.ellipse(cx, 8, 5.2, 2.8, hc);
-        c.ellipse(cx - 1, 7, 3.5, 1.5, hh);
-        c.rect(cx - 5, 9, 2, 4, hc);
-        c.rect(cx + 3, 9, 2, 4, hc);
+        const hs = opts.hairSh  || PAL.HAIR_SH;
+        c.ellipse(cx, 8, 5.5, 3.0, hc);
+        c.ellipse(cx - 1, 7, 3.8, 1.8, hh);
+        c.rect(cx - 5, 9, 2, 4, hs);
+        c.rect(cx + 3, 9, 2, 4, hs);
+        if (opts.headband) {
+            c.rect(cx - 5, 9, 10, 1, opts.headband);
+            c.px(cx - 2, 9, PAL.GOLD_HI);
+            c.px(cx + 1, 9, PAL.GOLD_HI);
+        }
     }
 
     // Role Prop / Silhouette signature!
     if (opts.prop === 'staff') {
         c.rect(bx - 4, 10, 2, 19, PAL.WOOD_BASE);
         c.rect(bx - 4, 10, 1, 18, PAL.WOOD_HI);
-        c.ellipse(bx - 3, 9, 2, 2, PAL.GOLD_HI);
+        c.ellipse(bx - 3, 9, 2, 2, opts.staffGem || PAL.GOLD_HI);
+        c.px(bx - 3, 8, PAL.WHITE);
     } else if (opts.prop === 'hammer') {
         c.rect(bx + bodyW + 1, 15, 2, 11, PAL.WOOD_BASE);
-        c.rect(bx + bodyW - 1, 13, 6, 4, PAL.SLATE_LT);
-        c.rect(bx + bodyW - 1, 13, 5, 1, PAL.STONE_HI);
+        c.rect(bx + bodyW - 1, 12, 6, 4, PAL.SLATE_LT);
+        c.rect(bx + bodyW - 1, 12, 5, 1, PAL.STONE_HI);
     } else if (opts.prop === 'spear') {
-        c.rect(bx + bodyW + 2, 6, 2, 23, PAL.WOOD_SH);
-        c.polygon([[bx + bodyW + 3, 2], [bx + bodyW + 5, 7], [bx + bodyW + 1, 7]], PAL.STONE_HI);
+        c.rect(bx + bodyW + 2, 8, 2, 21, PAL.WOOD_SH);
+        c.polygon([[bx + bodyW + 3, 4], [bx + bodyW + 5, 9], [bx + bodyW + 1, 9]], PAL.STONE_HI);
+        c.rect(bx + bodyW + 1, 9, 4, 1, PAL.GOLD_HI);
     } else if (opts.prop === 'flask') {
         c.ellipse(bx + bodyW + 2, 22, 2.8, 2.8, PAL.WATER_LT);
         c.px(bx + bodyW + 1, 21, PAL.WATER_FOAM);
         c.rect(bx + bodyW + 1, 18, 2, 2, PAL.CREAM_HI);
     } else if (opts.prop === 'bag') {
         c.ellipse(bx + bodyW + 1, 24, 3, 3, PAL.GOLD_SH);
-        c.px(bx + bodyW, 23, PAL.GOLD_HI);
+        c.ellipse(bx + bodyW + 1, 23, 2, 2, PAL.GOLD_BASE);
+        c.px(bx + bodyW, 22, PAL.GOLD_WHITE);
+    } else if (opts.prop === 'basket') {
+        c.rect(bx + bodyW, 22, 5, 4, PAL.WOOD_BASE);
+        c.rect(bx + bodyW, 22, 5, 1, PAL.WOOD_HI);
+        c.px(bx + bodyW + 1, 21, PAL.GRASS_HI);
+        c.px(bx + bodyW + 3, 21, PAL.RED_LT);
     } else if (opts.prop === 'scroll') {
         c.rect(bx + bodyW + 1, 20, 3, 6, PAL.CREAM_HI);
         c.rect(bx + bodyW + 1, 22, 3, 1, PAL.RED_BASE);
@@ -558,58 +617,67 @@ function generateCharactersV2() {
         drawToyaFrame('S', { armPose: 'victory', bob: -1 }).scale(2)
     ]));
 
-    // 7. All 9 Distinct Original NPCs
-    // npc_guide.png is 48x64 (native 24x32 scaled 2x!)
+    // 7. All 9 Distinct Original NPCs — Standardized 64x64 (32x32 x2, 100% unified with Toya!)
     makeNpcBase({
-        nativeW: 24, hat: 'hood_green', robe: true, prop: 'staff',
+        hat: 'hood_green', robe: true, prop: 'staff', staffGem: PAL.WATER_HI,
+        cloakCol: PAL.GRASS_SH, cloakHi: PAL.GRASS_BASE,
+        scarfCol: PAL.GOLD_BASE, scarfHi: PAL.GOLD_HI,
         coatHi: PAL.GRASS_LT, coatBase: PAL.GRASS_BASE, coatSh: PAL.GRASS_SH,
         trimCol: PAL.GOLD_BASE
     }).save(path.join(charDir, 'npc_guide.png'), 2);
 
     makeNpcBase({
-        beard: 'silver', hairCol: PAL.STONE_HI, hairHi: PAL.WHITE, robe: true, prop: 'staff',
+        beard: 'silver', hairCol: PAL.STONE_HI, hairHi: PAL.WHITE, hairSh: PAL.STONE_LT,
+        robe: true, prop: 'staff', staffGem: PAL.GOLD_HI,
+        cloakCol: PAL.ROOF_SH, cloakHi: PAL.ROOF_BASE,
         coatHi: PAL.GOLD_HI, coatBase: PAL.ROOF_LT, coatSh: PAL.ROOF_SH,
         trimCol: PAL.GOLD_HI
     }).save(path.join(charDir, 'npc_elder.png'), 2);
 
     makeNpcBase({
-        hat: 'straw',
+        hat: 'straw', blush: true, prop: 'basket',
+        hairCol: PAL.HAIR_BASE, apronCol: PAL.CREAM_BASE, apronHi: PAL.CREAM_HI,
         coatHi: PAL.BLUE_HI, coatBase: PAL.BLUE_BASE, coatSh: PAL.BLUE_SH,
         trimCol: PAL.CREAM_BASE
     }).save(path.join(npcDir, 'npc_villager.png'), 2);
 
     makeNpcBase({
-        broad: true, beard: 'brown', hairCol: PAL.HAIR_DARK, hairHi: PAL.HAIR_SH,
-        apronCol: PAL.WOOD_SH, prop: 'hammer',
+        broad: true, beard: 'brown', hairCol: PAL.HAIR_DARK, hairHi: PAL.HAIR_SH, hairSh: PAL.INK_DEEP,
+        headband: PAL.RED_BASE, apronCol: PAL.WOOD_SH, apronHi: PAL.WOOD_BASE, prop: 'hammer',
         coatHi: PAL.CREAM_BASE, coatBase: PAL.CREAM_SH, coatSh: PAL.CREAM_DARK,
         sleeveCol: PAL.SKIN_BASE, sleeveSh: PAL.SKIN_SH
     }).save(path.join(npcDir, 'npc_blacksmith.png'), 2);
 
     makeNpcBase({
-        hat: 'beret_red', prop: 'bag',
+        hat: 'beret_red', blush: true, prop: 'bag',
+        cloakCol: PAL.RED_SH, cloakHi: PAL.RED_BASE,
         coatHi: PAL.RED_LT, coatBase: PAL.RED_BASE, coatSh: PAL.RED_SH,
         trimCol: PAL.GOLD_HI
     }).save(path.join(npcDir, 'npc_merchant.png'), 2);
 
     makeNpcBase({
-        hairCol: PAL.WOOD_BASE, hairHi: PAL.WOOD_HI, apronCol: PAL.DIRT_BASE, prop: 'scroll',
+        hairCol: PAL.WOOD_BASE, hairHi: PAL.WOOD_HI, headband: PAL.WOOD_DARK,
+        apronCol: PAL.DIRT_BASE, apronHi: PAL.DIRT_HI, prop: 'scroll',
         coatHi: PAL.CREAM_HI, coatBase: PAL.CREAM_BASE, coatSh: PAL.CREAM_SH
     }).save(path.join(npcDir, 'npc_artisan.png'), 2);
 
     makeNpcBase({
         broad: true, hat: 'helm', prop: 'spear',
+        cloakCol: PAL.BLUE_DARK, cloakHi: PAL.BLUE_SH,
         coatHi: PAL.SLATE_HI, coatBase: PAL.BLUE_BASE, coatSh: PAL.BLUE_DARK,
-        trimCol: PAL.GOLD_BASE, bootCol: PAL.SLATE_DARK
+        trimCol: PAL.GOLD_BASE, bootCol: PAL.SLATE_DARK, bootHi: PAL.SLATE_HI
     }).save(path.join(npcDir, 'npc_guard.png'), 2);
 
     makeNpcBase({
         hat: 'explorer', prop: 'bag',
+        scarfCol: PAL.GRASS_BASE, scarfHi: PAL.GRASS_LT,
         coatHi: PAL.WOOD_HI, coatBase: PAL.WOOD_BASE, coatSh: PAL.WOOD_SH,
         trimCol: PAL.GRASS_LT
     }).save(path.join(npcDir, 'npc_explorer.png'), 2);
 
     makeNpcBase({
         hat: 'hood_purple', robe: true, prop: 'flask',
+        cloakCol: PAL.MAGIC_DARK, cloakHi: PAL.MAGIC_SH,
         coatHi: PAL.MAGIC_LT, coatBase: PAL.MAGIC_BASE, coatSh: PAL.MAGIC_SH,
         trimCol: PAL.GOLD_HI
     }).save(path.join(npcDir, 'npc_alchemist.png'), 2);

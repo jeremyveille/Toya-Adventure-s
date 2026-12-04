@@ -18,10 +18,10 @@ const {
 } = require('../spritekiln/png_utils');
 
 const PAL = {
-    // Ink & Outlines (warm plum-brown, never harsh pure black)
-    INK_DEEP:     0x161018,
-    INK:          0x231a24,
-    INK_SOFT:     0x382b36,
+    // Ink & Outlines (warm charcoal-plum matching Toya Reference Hearth & Emerald 56)
+    INK_DEEP:     0x120d14,
+    INK:          0x1a1418,
+    INK_SOFT:     0x33262e,
     INK_WARM:     0x4a3533,
 
     // Lush Meadow Grass & Foliage (hue-shifted yellow-green -> emerald -> deep forest)
