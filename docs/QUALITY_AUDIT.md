@@ -148,3 +148,22 @@
 | Architecture et maintenabilité | 5 | 4.0 | **4.0 / 5** | 0 | `AudioManager` adaptatif propre et sans régression (crossfade, ducking, autoplay unlock, safe headless no-op) + `comfy_client.js` étendu `styleRef`. Modularisation `WorldScene`/`HUDScene` (`IMP-31`) conservée au backlog P5. |
 | Stabilité et tests | 5 | 5.0 | **5.0 / 5** | 0 | **342 / 342** tests headless PASS (+10 tests `ST-01..ST-10`), **204 / 204** QA assets PASS (0 erreur, 0 warning), **0 erreur console / 0 exception / 0 404** sur les 10 captures Chrome live. |
 | **TOTAL** | **100** | **90.5 / 100** | **93.5 / 100** | **+3.0 pts** | **Refonte audiovisuelle complète (ComfyUI-SpriteKiln + OST ACE-Step 1.5) vérifiée en navigateur réel avant/après ; les 6.5 pts restants correspondent honnêtement à la Boutique Lyra (`IMP-29`), variété ennemis/armures (`IMP-30`), modularisation `WorldScene`/`HUDScene` (`IMP-31`) et test manette physique réelle.** |
+
+## Réévaluation — Après Itération 9 (Refonte & Harmonisation Intégrale des Personnages V2.2)
+
+> **Vérification complète** : Audit pixel-par-pixel (`audit_characters.js`) + scène d'étalonnage dédiée `CharacterShowcaseScene` (`?showcase=characters` / `?showcase=bestiary`) + **2 passes Chrome headless live** (6 captures AVANT vs 6 captures APRÈS Pass #1 & Pass #2), **204 / 204** assets validés, **344 / 344** tests PASS (+`SK-30` verrouillant `100 % 2×2` sans mixels ni dérive de pieds et `SK-31` verrouillant les échelles entières et `CharacterShowcaseScene`).
+
+| Catégorie | Max | Itér. 8 (V2.1) | Après Itér. 9 (V2.2) | Delta | Justification concrète (observations Chrome live AVANT/APRÈS + 344 tests) |
+|---|---:|---:|---:|---:|---|
+| Direction artistique | 15 | 15.0 | **15.0 / 15** | 0 | **Recalibration réelle** : l'audit V2.2 a révélé que les 9 PNJ et 11 ennemis V2.1 souffraient de mixels `1×1` et d'un choc de proportions avec Toya. Tous les 63 fichiers personnages/monstres/calques sont désormais **100 % `2×2`**, même canon anatomique, même palette `#1a1418`, Boss Gardien en armure d'ardoise/bronze moussue + épée runique et slimes/loup/golem/warden entièrement cohérents. |
+| Rendu 2.5D | 10 | 9.5 | **10.0 / 10** | +0.5 | Suppression totale des échelles fractionnaires (`0.84` sur PNJ, `2.5`/`1.6` en `BattleScene` → entiers `1.0` et `2`), `origin (0.5, 0.95)` unifié, filtrage `NEAREST` explicite, ombres au sol et marqueurs `!` alignés, et suppression du chevauchement d'arbre dans `village_craft_atelier`. |
+| Exploration | 10 | 9.0 | **9.0 / 10** | 0 | Village et donjon lisibles et fluides ; scène de test `?showcase=characters` accessible sans perturber le jeu. |
+| Combat | 10 | 9.0 | **9.5 / 10** | +0.5 | Animations 4 frames (`idle` / `telegraph` / `lunge`) désormais actives en temps réel sur `Enemy`, indicateur `!` dynamique, et duel `BattleScene` Toya (`2×`) vs Gardien des Lieux (`2×`) parfaitement net sur le même plan de sol (`y = 427`). |
+| Récolte et craft | 10 | 9.0 | **9.0 / 10** | 0 | Établi & Atelier de Craft dégagés dans `Village`, casque `layer_helmet_iron` ajusté sur le crâne de Toya. |
+| Fusion Zelda × Albion | 10 | 8.5 | **8.5 / 10** | 0 | Boutique interactive Lyra (`IMP-29`) & armures/ennemis variés placés (`IMP-30`) restent les prochains chantiers gameplay. |
+| Level design | 10 | 9.0 | **9.0 / 10** | 0 | `village_craft_atelier` décalé en `(26.8, 11.2)` hors de l'arbre `(25, 11)`, vérifié en Chrome live. |
+| Interface et contrôles | 10 | 9.5 | **9.5 / 10** | 0 | Indicateurs `!` alignés proprement (`footY - 64`) au-dessus de tous les PNJ y compris le Garde. **Manette physique réelle : Non évaluée en live** (couverte par `T4-02`). |
+| Performances | 5 | 5.0 | **5.0 / 5** | 0 | 60 FPS stables en Chrome headless live, 0 erreur console / 0 exception / 0 404. |
+| Architecture et maintenabilité | 5 | 4.0 | **4.0 / 5** | 0 | `CharacterShowcaseScene` réutilisable + manifeste unifié `64×64` ; modularisation `WorldScene`/`HUDScene` (`IMP-31`) conservée en P5. |
+| Stabilité et tests | 5 | 5.0 | **5.0 / 5** | 0 | **344 / 344** tests PASS (+`SK-30` pixel-density & foot-anchor lock + `SK-31` Phaser scale/origin/showcase), **204 / 204** QA assets PASS. |
+| **TOTAL** | **100** | **93.5 / 100** | **94.5 / 100** | **+1.0 pt** | **Ensemble de personnages 100 % homogène, sans mixels ni échelles fractionnaires, vérifié sur scène d'étalonnage live AVANT/APRÈS ; chantiers restants : Boutique Lyra, diversité ennemis/armures, modularisation, test manette physique.** |

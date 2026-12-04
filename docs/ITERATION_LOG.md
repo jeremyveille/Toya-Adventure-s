@@ -134,3 +134,14 @@
   - Chrome headless live (10 captures avant/après fix) : **60 FPS**, **243 textures**, **6 pistes OST**, **0 erreur console / 0 exception / 0 404**.
 - **Note qualité** : **90.5 / 100 → 93.5 / 100 (+3.0 pts)**.
 - **Prochaines priorités** : `IMP-29` (Boutique interactive Lyra), `IMP-30` (armures/pioches craftables + ennemis variés sur cartes), `IMP-31` (modularisation `WorldScene.js` / `HUDScene.js`), test physique sur manette réelle.
+
+## Itération 9 — Refonte & Harmonisation Intégrale des Personnages (Assets + Intégration Phaser)
+- **Date** : 2026-12-04
+- **Audit technique préalable** (`scratch/audit_characters.js` + `CharacterShowcaseScene` captures AVANT) :
+  - **Assets** : Toya était en `100 % 2×2` (`30×52`), alors que les 9 PNJ (`14–61 %` `2×2`, silhouettes filiformes à petites têtes, `npc_guide` `48×64`) et les 11 ennemis/boss (`11–58 %` `2×2`, slimes bipèdes, loup vertical, dérive `footY` de 4 px) produisaient des mixels et un choc de proportions.
+  - **Code Phaser** : `WorldScene.createNPC` appliquait `setScale(0.84)` + `originY = 0.90` ; `BattleScene` appliquait des échelles fractionnaires (`2.5` sur Toya, `1.6` sur Boss) ; `Enemy` n'animait pas ses feuilles 4 frames ; `village_craft_atelier` recouvrait un arbre `(25, 11)`.
+- **Modifications réalisées (2 passes d'itération critique AVANT → APRÈS #1 → APRÈS #2)** :
+  - **Canon unifié** (`palette_v2.js`, `v2_characters.js`, `v2_enemies.js`, `v2_items_vfx.js`) : contour `#1a1418`, **100 % blocs `2×2`** sur les 63 fichiers personnages/PNJ/monstres/calques, `npc_guide` standardisé `64×64`, `footY` verrouillé ±0 px (`59` / `91` / `123`), `layer_helmet_iron` ajusté, passe #2 sur le capuchon ombré du Guide/Alchimiste, la lance du Garde, le Golem d'ardoise, le Warden à bois ramifiés et le Boss Gardien en armure d'ardoise/bronze moussue + épée runique en main.
+  - **Intégration Phaser** (`assets.js`, `WorldScene.js`, `Enemy.js`, `BattleScene.js`, `maps.js`) : `scale 1.0` natif + `origin (0.5, 0.95)`, filtrage `NEAREST`, ombres humanoïdes unifiées `(0.85, 0.55)`, `!` à `footY - 64` (PNJ) et dynamique (ennemis), animations 4 frames actives sur `Enemy`, échelles entières **`2×`** en `BattleScene` sur plan de sol commun `y = 427`, `village_craft_atelier` décalé hors de l'arbre `(25, 11)`.
+  - **Scène d'étalonnage & Tests** : création de `src/scenes/CharacterShowcaseScene.js` (`?showcase=characters` / `?showcase=bestiary`), branchée dans `index.html`, `main.js` et `HeadlessPhaser.js` ; ajout des tests `SK-30` & `SK-31` (**344 / 344 tests PASS**, **204 / 204 assets PASS**, **0 erreur Chrome live**).
+- **Note qualité** : **93.5 / 100 → 94.5 / 100 (+1.0 pt)**.

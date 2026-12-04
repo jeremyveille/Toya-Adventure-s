@@ -1,9 +1,24 @@
-# TOYA ADVENTURE'S V2.1 — Rapport d'Assurance Qualité Visuelle & Audio (`VISUAL_QA.md`)
+# TOYA ADVENTURE'S V2.2 — Rapport d'Assurance Qualité Visuelle, Personnages & Audio (`VISUAL_QA.md`)
 
-> Vérification exécutée en **triple contrôle** (Itération 8 — Refonte ComfyUI-SpriteKiln + Bande-Son ACE-Step 1.5) :
-> 1. **QA Assets Automatisée** : `node scripts/spritekiln/validate_assets.js` (**204 / 204 assets graphiques validés, 0 erreur, 0 avertissement**).
-> 2. **Tests Automatisés Complets** : `npm test` (**342 / 342 tests PASS, 0 échec**, incluant 29 tests SpriteKiln & 10 tests moteur musical `ST-01..ST-10`).
-> 3. **Inspection Visuelle Réelle en Navigateur** : Google Chrome headless piloté par CDP sur serveur HTTP local (`index.html` + Phaser 3.55.2 + `.mp3`), **10 captures live** inspectées visuellement (dont 4 défauts réels détectés au 1er passage, corrigés puis re-validés au 2e passage).
+> Vérification exécutée en **triple contrôle** (Itération 9 — Refonte et Harmonisation Intégrale des Personnages) :
+> 1. **QA Assets Automatisée** : `node scripts/spritekiln/validate_assets.js` (**204 / 204 assets validés, 0 erreur, 0 avertissement**).
+> 2. **Tests Automatisés Complets** : `npm test` (**344 / 344 tests PASS, 0 échec**, incluant `SK-30` verrouillant **100 % densité 2×2 / 0 mixel / 0 halo semi-transparent / ancrage pieds ±0–2 px** sur Toya, 9 PNJ, 11 ennemis/boss et 12 calques + `SK-31` vérifiant l'intégration Phaser et `CharacterShowcaseScene`).
+> 3. **Scène d'Étalonnage Dédiée + Inspection Chrome Live** : `CharacterShowcaseScene` (`?showcase=characters` / `?showcase=bestiary`), **6 captures AVANT** vs **2 passes de captures APRÈS** (12 captures live inspectées visuellement, 0 erreur console / 0 exception / 0 404).
+
+---
+
+## 0A. Synthèse Live V2.2 — Refonte & Harmonisation Intégrale des Personnages (AVANT / APRÈS)
+
+### Défauts Racine Identifiés par l'Audit Technique & Visuel (AVANT)
+1. **Mixels & choc de proportions (Assets)** : Toya était en blocs `2×2` (`100 %`), tandis que les 9 PNJ (`14 %–61 %` `2×2`, silhouettes filiformes à petites têtes, `npc_guide` en `48×64`) et les 11 ennemis/boss (`11 %–58 %` `2×2`, slimes bipèdes, loup vertical, sauts verticaux `footY` de 4 px sur les sheets) cassaient la cohérence.
+2. **Redimensionnements fractionnaires & origines décalées (Code Phaser)** : `WorldScene.createNPC` appliquait `setScale(0.84)` + `setOrigin(0.5, 0.90)` ; `BattleScene` appliquait `setScale(2.5)` sur Toya et `setScale(1.6)` sur le Boss ; les ennemis utilisaient des sprites statiques au lieu de leurs feuilles 4 frames ; `village_craft_atelier` chevauchait un arbre `(25, 11)`.
+
+### Corrections & 2 Passes d'Itération Critique (APRÈS)
+- **Canon pixel-art unifié (`100 % 2×2`, 0 mixel, `#1a1418`, lumière haut-gauche)** :
+  - **Toya** (8 directions, 15 actions + 12 calques) : `footY: 59` verrouillé (±0 px sur `dodge`, `death`, `attack_sword` enrichi, casque `layer_helmet_iron` ajusté sur le crâne).
+  - **9 PNJ standardisés en `64×64`** (`npc_guide` migré `48×64 → 64×64`) sur le même canon proportionnel que Toya, chacun doté d'une silhouette, coiffe et accessoire lisibles (capuche ombrée du Guide & Alchimiste, lance du Garde dégagée du `!`, tablier/marteau de Borin, béret à plume de Lyra, parchemin de Milo, panier d'Elen).
+  - **11 Ennemis & Boss + 11 feuilles 4 frames (`*_sheet.png`)** : `100 % 2×2`, `footY` verrouillé (`59` / `91` / `123`), Slime émeraude brillant, Loup quadrupède horizontal, Araignée 8 pattes au sol, Golem en blocs d'ardoise sculptés, Warden à bois ramifiés, et **Boss Gardien des Lieux** en armure d'ardoise/bronze moussue à épée runique tenue en main.
+- **Intégration Phaser corrigée** : `scale 1.0` natif + `origin (0.5, 0.95)` unifiés en exploration, filtrage `NEAREST` explicite, ombres humanoïdes unifiées `(0.85, 0.55)`, marqueurs `!` à `footY - 64` (PNJ) et dynamiques (ennemis), animations 4 frames actives sur `Enemy` (`idle` / `telegraph` / `lunge`), **échelles entières `2×` en `BattleScene`** (Toya `128×128` et Boss `256×256` sur le même plan de sol `y = 427`, densité `4×4` identique), et décalage de `village_craft_atelier` hors de l'arbre `(25, 11)`.
 
 ---
 

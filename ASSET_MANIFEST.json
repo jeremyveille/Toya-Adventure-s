@@ -1,10 +1,10 @@
 {
   "project": "Toya Adventure's",
   "version": "2.1.0",
-  "generatedAt": "2026-12-03T17:56:48.600Z",
+  "generatedAt": "2026-12-04T15:56:01.822Z",
   "artDirection": "Toya Reference Hearth & Emerald 56 (16/32-bit orthogonal 3/4 top-down, 1 texel = 2x2 screen px on 64x64 grid, ComfyUI-SpriteKiln local open-weight)",
   "totalAssets": 204,
-  "totalBytes": 1553231,
+  "totalBytes": 1536829,
   "countsByCategory": {
     "item": 33,
     "resource": 10,
@@ -777,7 +777,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 361,
+      "bytes": 359,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -849,7 +849,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 296,
+      "bytes": 297,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -885,7 +885,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 315,
+      "bytes": 374,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -921,7 +921,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 280,
+      "bytes": 278,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -957,7 +957,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 237,
+      "bytes": 235,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -993,7 +993,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 364,
+      "bytes": 366,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1029,7 +1029,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 289,
+      "bytes": 286,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -1065,7 +1065,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 242,
+      "bytes": 240,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2458,7 +2458,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 464,
+      "bytes": 473,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2480,7 +2480,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2597,
+      "bytes": 2637,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2502,7 +2502,7 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 3275,
+      "bytes": 3305,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2520,7 +2520,7 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 6115,
+      "bytes": 6233,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2538,7 +2538,7 @@
       "height": 512,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 6408,
+      "bytes": 6520,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2556,7 +2556,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 3218,
+      "bytes": 3308,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2574,7 +2574,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2746,
+      "bytes": 2826,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2592,7 +2592,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2744,
+      "bytes": 2786,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2610,7 +2610,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1889,
+      "bytes": 1915,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2628,7 +2628,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1988,
+      "bytes": 2017,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2646,7 +2646,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 773,
+      "bytes": 782,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2664,7 +2664,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2891,
+      "bytes": 2934,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2682,7 +2682,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2928,
+      "bytes": 2976,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2700,7 +2700,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1793,
+      "bytes": 1810,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2718,7 +2718,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1925,
+      "bytes": 1957,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2736,7 +2736,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 815,
+      "bytes": 830,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2754,7 +2754,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 754,
+      "bytes": 773,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2772,7 +2772,7 @@
       "height": 256,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 2139,
+      "bytes": 2185,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2790,7 +2790,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 864,
+      "bytes": 877,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2808,7 +2808,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 799,
+      "bytes": 805,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -2822,14 +2822,14 @@
       "path": "assets/characters/npc_guide.png",
       "category": "character",
       "type": "image",
-      "width": 48,
+      "width": 64,
       "height": 64,
-      "frameWidth": 48,
+      "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 548,
+      "bytes": 454,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2848,10 +2848,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 660,
+      "bytes": 449,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2870,10 +2870,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 599,
+      "bytes": 474,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2892,10 +2892,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 609,
+      "bytes": 463,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2914,10 +2914,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 670,
+      "bytes": 467,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2936,10 +2936,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 649,
+      "bytes": 455,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2958,10 +2958,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 647,
+      "bytes": 501,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -2980,10 +2980,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 569,
+      "bytes": 456,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -3002,10 +3002,10 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 603,
+      "bytes": 449,
       "anchor": {
         "x": 0.5,
-        "y": 0.9
+        "y": 0.95
       },
       "footprint": {
         "width": 28,
@@ -3024,7 +3024,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 695,
+      "bytes": 335,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3046,7 +3046,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1761,
+      "bytes": 888,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3064,7 +3064,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 573,
+      "bytes": 418,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3086,7 +3086,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1541,
+      "bytes": 833,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3104,7 +3104,7 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 2329,
+      "bytes": 1752,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3126,7 +3126,7 @@
       "height": 128,
       "frameWidth": 128,
       "frameHeight": 128,
-      "bytes": 6383,
+      "bytes": 3948,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3144,7 +3144,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 796,
+      "bytes": 505,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3166,7 +3166,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1987,
+      "bytes": 992,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3184,7 +3184,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 563,
+      "bytes": 390,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3206,7 +3206,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1528,
+      "bytes": 790,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3224,7 +3224,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 555,
+      "bytes": 456,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3246,7 +3246,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1406,
+      "bytes": 1031,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3264,7 +3264,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 482,
+      "bytes": 365,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3286,7 +3286,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1335,
+      "bytes": 790,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3304,7 +3304,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 749,
+      "bytes": 388,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3326,7 +3326,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1876,
+      "bytes": 818,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3344,7 +3344,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 1560,
+      "bytes": 885,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3366,7 +3366,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 4037,
+      "bytes": 1807,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3384,7 +3384,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 537,
+      "bytes": 325,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3406,7 +3406,7 @@
       "height": 64,
       "frameWidth": 64,
       "frameHeight": 64,
-      "bytes": 1422,
+      "bytes": 679,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3424,7 +3424,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 1398,
+      "bytes": 912,
       "anchor": {
         "x": 0.5,
         "y": 0.95
@@ -3446,7 +3446,7 @@
       "height": 96,
       "frameWidth": 96,
       "frameHeight": 96,
-      "bytes": 3676,
+      "bytes": 1991,
       "anchor": {
         "x": 0.5,
         "y": 0.95

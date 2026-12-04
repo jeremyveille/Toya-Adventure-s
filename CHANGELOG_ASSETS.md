@@ -1,5 +1,16 @@
 # TOYA ADVENTURE'S — Journal des Changements Assets (`CHANGELOG_ASSETS.md`)
 
+## [2.2.0] — 2026-12-04 — Refonte et Harmonisation Intégrale des Personnages & Intégration Phaser
+
+### Synthèse Chiffrée
+- **100 % des personnages harmonisés** (20 feuilles Toya + 12 calques équipement + 9 PNJ + 11 ennemis/boss + 11 feuilles 4 frames = **63 fichiers**) sur une densité pixel-art strictement uniforme **`2×2`** (`1 texel = 2×2 px`, 0 mixel, 0 halo alpha, contour `#1a1418`, ancrage pieds verrouillé ±0 px).
+- **`npc_guide.png` standardisé de `48×64` → `64×64`** : 100 % des humanoïdes partagent le format `64×64`, `origin (0.5, 0.95)`, `scale 1.0`.
+- **Nouvelle scène d'étalonnage** : `src/scenes/CharacterShowcaseScene.js` (`?showcase=characters` / `?showcase=bestiary`).
+- **Corrections Phaser** : fin des échelles fractionnaires (`0.84` sur PNJ, `2.5` / `1.6` en `BattleScene` → entiers `1.0` et `2`), filtrage `NEAREST` forcé, animations 4 frames branchées sur `Enemy`, ombres et marqueurs `!` harmonisés, `village_craft_atelier` dégagé de l'arbre `(25, 11)`.
+- **Tests** : **344 / 344 PASS** (+2 tests anti-régression `SK-30` & `SK-31`), **204 / 204** assets validés, **2 passes de QA visuelle Chrome live** (AVANT / APRÈS).
+
+---
+
 ## [2.1.0] — 2026-12-03 — Refonte ComfyUI-SpriteKiln (Packs 01–12), Scène Référence Village & Bande-Son RPG ACE-Step 1.5
 
 ### Synthèse Chiffrée
