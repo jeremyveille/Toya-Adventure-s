@@ -1552,6 +1552,10 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const HUDScene = new Function(hudSceneSource + '; return HUDScene;')();
     global.HUDScene = HUDScene;
 
+    const showcaseSceneSource = fs.readFileSync(path.join(rootDir, 'src/scenes/CharacterShowcaseScene.js'), 'utf8');
+    const CharacterShowcaseScene = new Function(showcaseSceneSource + '; return CharacterShowcaseScene;')();
+    global.CharacterShowcaseScene = CharacterShowcaseScene;
+
     // 3. Initialize Shared Game State
     window.gameState = new GameManager(GameConfig);
 
@@ -1563,8 +1567,9 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         const hudScene = new HUDScene();
         const battleScene = new BattleScene();
         const uiScene = new UIScene();
+        const showcaseScene = new CharacterShowcaseScene();
 
-        const scenes = [worldScene, hudScene, battleScene, uiScene];
+        const scenes = [worldScene, hudScene, battleScene, uiScene, showcaseScene];
         for (const s of scenes) {
             s.scene = new ScenePlugin(s, registry);
             registry.register(s.key, s);
@@ -1575,6 +1580,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
             hudScene,
             battleScene,
             uiScene,
+            showcaseScene,
             registry,
             step(deltaMs = 16) {
                 for (const s of scenes) {
@@ -1622,6 +1628,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         BattleScene,
         UIScene,
         HUDScene,
+        CharacterShowcaseScene,
         registry,
         createSceneHarness,
         audioManager: global.audioManager,

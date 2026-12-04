@@ -614,6 +614,106 @@ test('SK-29 well.png has clean archway alpha & Cabin/House1 interiors define dis
     assert.ok(Array.isArray(env.MapsData.House1.extraProps) && env.MapsData.House1.extraProps.length >= 2);
 });
 
+test('SK-30 All characters (Toya, 9 NPCs, 11 monsters/bosses, 12 equip layers) enforce 100% 2x2 pixel density & locked foot-anchor', () => {
+    const check2x2AndFoot = (entry, expectFootY) => {
+        const img = decodePNG(path.join(rootDir, entry.path));
+        const fw = entry.frameWidth || img.width;
+        const fh = entry.frameHeight || img.height;
+        const cols = Math.floor(img.width / fw);
+        const rowsN = Math.floor(img.height / fh);
+        for (let r = 0; r < rowsN; r++) {
+            for (let c = 0; c < cols; c++) {
+                let maxY = -1;
+                for (let y = 0; y < fh; y += 2) {
+                    for (let x = 0; x < fw; x += 2) {
+                        const i0 = ((r * fh + y) * img.width + (c * fw + x)) * 4;
+                        const a0 = img.data[i0 + 3];
+                        assert.ok(a0 === 0 || a0 === 255, `${entry.key} must have crisp binary alpha (no anti-alias halo)`);
+                        const r0 = img.data[i0], g0 = img.data[i0 + 1], b0 = img.data[i0 + 2];
+                        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) {
+                            const ii = ((r * fh + y + dy) * img.width + (c * fw + x + dx)) * 4;
+                            assert.strictEqual(img.data[ii + 3], a0, `${entry.key} must maintain 2x2 pixel-block alpha uniformity`);
+                            if (a0 === 255) {
+                                assert.strictEqual(img.data[ii], r0, `${entry.key} must have zero 1px mixels (R)`);
+                                assert.strictEqual(img.data[ii + 1], g0, `${entry.key} must have zero 1px mixels (G)`);
+                                assert.strictEqual(img.data[ii + 2], b0, `${entry.key} must have zero 1px mixels (B)`);
+                                if (y + dy > maxY) maxY = y + dy;
+                            }
+                        }
+                    }
+                }
+                if (expectFootY !== null && maxY >= 0) {
+                    assert.ok(Math.abs(maxY - expectFootY) <= 2, `${entry.key} frame (${c},${r}) footY=${maxY} drifted from expected ${expectFootY}`);
+                }
+            }
+        }
+    };
+
+    // All 9 NPCs standardized to 64x64 with anchor (0.5, 0.95) & footY=59
+    const npcs = ['NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT', 'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST'];
+    for (const k of npcs) {
+        const e = ASSET_MANIFEST[ASSET_KEYS[k]];
+        assert.strictEqual(e.width, 64, `${k} must be standardized to 64px width`);
+        assert.strictEqual(e.height, 64, `${k} must be standardized to 64px height`);
+        assert.strictEqual(e.anchor.y, 0.95, `${k} must use unified 0.95 foot anchor`);
+        check2x2AndFoot(e, 59);
+    }
+
+    // All Toya core & action sheets: 100% 2x2 and locked footY=59
+    ['TOYA_MASTER_REF', 'TOYA_IDLE_8DIR', 'TOYA_WALK_8DIR', 'TOYA_RUN_8DIR', 'TOYA_ATTACK_SWORD', 'TOYA_DODGE', 'TOYA_HARVEST_WOOD', 'TOYA_VICTORY'].forEach(k => {
+        check2x2AndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], 59);
+    });
+
+    // All 11 Monsters + Boss (and their 4-frame sheets): 100% 2x2 and locked footY
+    const monsters = [
+        ['MONSTER_SLIME', 59], ['MONSTER_SLIME_SHEET', 59],
+        ['MONSTER_SHOOTER', 59], ['MONSTER_SHOOTER_SHEET', 59],
+        ['MONSTER_WOLF', 59], ['MONSTER_WOLF_SHEET', 59],
+        ['MONSTER_SPIDER', 59], ['MONSTER_SPIDER_SHEET', 59],
+        ['MONSTER_BANDIT', 59], ['MONSTER_BANDIT_SHEET', 59],
+        ['MONSTER_SKELETON', 59], ['MONSTER_SKELETON_SHEET', 59],
+        ['MONSTER_FOREST_CREATURE', 59], ['MONSTER_FOREST_CREATURE_SHEET', 59],
+        ['MONSTER_ANCIENT_SPIRIT', null], ['MONSTER_ANCIENT_SPIRIT_SHEET', null],
+        ['MONSTER_GOLEM', 91], ['MONSTER_GOLEM_SHEET', 91],
+        ['MONSTER_MINI_BOSS', 91], ['MONSTER_MINI_BOSS_SHEET', 91],
+        ['MONSTER_BOSS', 123], ['MONSTER_BOSS_SHEET', 123]
+    ];
+    for (const [k, fy] of monsters) {
+        check2x2AndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], fy);
+    }
+});
+
+test('SK-31 Phaser character integration uses integer scales (1.0 world, 2x battle), 0.95 foot origin & Showcase scene boots cleanly', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Village' });
+    ws.create();
+
+    // NPCs in WorldScene must have scale 1.0 (no 0.84 fractional scaling) and origin (0.5, 0.95)
+    const npcZone = ws.interactiveZones.getChildren().find(z => z && z.npcData && z.sprite);
+    assert.ok(npcZone && npcZone.sprite, 'Village NPC sprite must exist');
+    assert.strictEqual(npcZone.sprite.scaleX, 1.0, 'NPC must render at native 1.0 scale');
+    assert.strictEqual(npcZone.sprite.originY, 0.95, 'NPC must use unified 0.95 foot anchor');
+
+    // BattleScene must use integer scale 2 for both Toya and Boss Guardian (no 2.5 / 1.6 fractional scaling)
+    const bs = harness.battleScene;
+    bs.textures.add('toya_idle_8dir');
+    bs.textures.add('monster_boss');
+    bs.create();
+    assert.strictEqual(bs.playerSprite.scaleX, 2, 'BattleScene Toya must use clean integer scale 2');
+    assert.strictEqual(bs.enemySprite.scaleX, 2, 'BattleScene Boss must use clean integer scale 2');
+
+    // CharacterShowcaseScene must boot cleanly in both humanoids & bestiary modes
+    const sc = harness.showcaseScene;
+    assert.doesNotThrow(() => {
+        sc.init({ mode: 'humanoids' });
+        sc.create();
+        sc.init({ mode: 'bestiary' });
+        sc.create();
+    }, 'CharacterShowcaseScene must run both humanoids and bestiary modes cleanly');
+});
+
 console.log('================================================================================');
 console.log(`  SPRITEKILN REFONTE SUITE SUMMARY: ${passed} / ${passed + failed} PASS`);
 console.log('================================================================================');

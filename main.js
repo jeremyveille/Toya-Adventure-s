@@ -10,8 +10,10 @@ const config = {
             debug: false // Mettre à true pour voir les boites de collision
         }
     },
-    // Le jeu démarre avec WorldScene
-    scene: [ WorldScene, BattleScene, UIScene, HUDScene ],
+    // Le jeu démarre avec WorldScene (ou CharacterShowcaseScene si ?showcase=characters|bestiary)
+    scene: (typeof window !== 'undefined' && window.location && /[?&]showcase=(characters|bestiary)/.test(window.location.search))
+        ? [ CharacterShowcaseScene, WorldScene, BattleScene, UIScene, HUDScene ]
+        : [ WorldScene, BattleScene, UIScene, HUDScene, CharacterShowcaseScene ],
     input: {
         gamepad: true
     },
