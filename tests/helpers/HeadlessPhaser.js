@@ -679,8 +679,23 @@ class Graphics extends GameObject {
         return this;
     }
 
+    moveTo(x, y) {
+        this.commands.push({ op: 'moveTo', x, y });
+        return this;
+    }
+
     lineTo(x, y) {
         this.commands.push({ op: 'lineTo', x, y });
+        return this;
+    }
+
+    closePath() {
+        this.commands.push({ op: 'closePath' });
+        return this;
+    }
+
+    slice(x, y, radius, startAngle, endAngle, anticlockwise = false) {
+        this.commands.push({ op: 'slice', x, y, radius, startAngle, endAngle, anticlockwise });
         return this;
     }
 
@@ -711,6 +726,11 @@ class Text extends GameObject {
 
     setColor(c) {
         this.style.color = c;
+        return this;
+    }
+
+    setFontSize(sz) {
+        this.style.fontSize = sz;
         return this;
     }
 
@@ -1071,6 +1091,14 @@ class CameraMock {
     }
     setDeadzone(width, height) { this.deadzone = { width, height }; return this; }
     setZoom(z) { this.zoom = z; return this; }
+    setLerp(lx, ly = lx) { this.lerp = { x: lx, y: ly }; return this; }
+    getWorldPoint(x, y) {
+        const z = this.zoom || 1;
+        return {
+            x: (x - 400) / z + this.scrollX + 400,
+            y: (y - 300) / z + this.scrollY + 300
+        };
+    }
     fadeIn(duration = 500, r = 255, g = 255, b = 255) { return this; }
     fadeOut(duration = 500, r = 0, g = 0, b = 0) { return this; }
     shake(duration = 100, intensity = 0.01) { this.shaking = true; return this; }
@@ -1495,6 +1523,12 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const { TerrainRenderer } = require(path.join(rootDir, 'src/systems/TerrainRenderer.js'));
     const { InteractionManager, Interactable } = require(path.join(rootDir, 'src/systems/InteractionManager.js'));
     const AmbientLifeSystem = require(path.join(rootDir, 'src/systems/AmbientLifeSystem.js'));
+    const { ThemeManager, TOYA_PALETTE, themeManager } = require(path.join(rootDir, 'src/ui/ThemeManager.js'));
+    const { CursorManager, CURSOR_TYPES, PIXEL_CURSORS, cursorManager } = require(path.join(rootDir, 'src/ui/CursorManager.js'));
+    const { TooltipManager, tooltipManager } = require(path.join(rootDir, 'src/ui/TooltipManager.js'));
+    const { NotificationManager, NOTIF_STYLES, notificationManager } = require(path.join(rootDir, 'src/ui/NotificationManager.js'));
+    const { ContextMenuManager, contextMenuManager } = require(path.join(rootDir, 'src/ui/ContextMenuManager.js'));
+    const { UIManager, uiManager } = require(path.join(rootDir, 'src/ui/UIManager.js'));
     const ResourceNode = require(path.join(rootDir, 'src/objects/ResourceNode.js'));
     const Pickup = require(path.join(rootDir, 'src/objects/Pickup.js'));
     global.GameConfig = GameConfig;
@@ -1516,6 +1550,22 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     global.InteractionManager = InteractionManager;
     global.Interactable = Interactable;
     global.AmbientLifeSystem = AmbientLifeSystem;
+    global.ThemeManager = ThemeManager;
+    global.TOYA_PALETTE = TOYA_PALETTE;
+    global.themeManager = themeManager;
+    global.CursorManager = CursorManager;
+    global.CURSOR_TYPES = CURSOR_TYPES;
+    global.PIXEL_CURSORS = PIXEL_CURSORS;
+    global.cursorManager = cursorManager;
+    global.TooltipManager = TooltipManager;
+    global.tooltipManager = tooltipManager;
+    global.NotificationManager = NotificationManager;
+    global.NOTIF_STYLES = NOTIF_STYLES;
+    global.notificationManager = notificationManager;
+    global.ContextMenuManager = ContextMenuManager;
+    global.contextMenuManager = contextMenuManager;
+    global.UIManager = UIManager;
+    global.uiManager = uiManager;
     global.ResourceNode = ResourceNode;
     global.Pickup = Pickup;
     global.inputManager = new InputManager();
@@ -1618,6 +1668,22 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         InteractionManager,
         Interactable,
         AmbientLifeSystem,
+        ThemeManager,
+        TOYA_PALETTE,
+        themeManager,
+        CursorManager,
+        CURSOR_TYPES,
+        PIXEL_CURSORS,
+        cursorManager,
+        TooltipManager,
+        tooltipManager,
+        NotificationManager,
+        NOTIF_STYLES,
+        notificationManager,
+        ContextMenuManager,
+        contextMenuManager,
+        UIManager,
+        uiManager,
         ResourceNode,
         Pickup,
         MapsData,
