@@ -288,14 +288,15 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 spr.setOrigin(0.5, 0.95);
                 this.equipmentLayers[slot] = spr;
             }
-            spr.setPosition(this.x, this.y);
+            spr.setPosition(Math.round(this.x), Math.round(this.y));
             spr.setScale(this.scaleX, this.scaleY);
             if (typeof spr.setFrame === 'function') spr.setFrame(frameIdx);
             const isBackLayer = (slot === 'back' || slot === 'bag');
             const depthDelta = isBackLayer
                 ? (this.facing === 'up' ? 0.15 : -0.15)
                 : (slot === 'weapon' || slot === 'tool' ? 0.35 : 0.25);
-            spr.setDepth(this.depth + depthDelta);
+            const baseDepth = Math.floor(this.y);
+            spr.setDepth(baseDepth + depthDelta);
             spr.setVisible(this.visible && this.active);
         });
     }

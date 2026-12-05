@@ -474,37 +474,64 @@ class TerrainRenderer {
         const isEastEdge = x < width - 1 && layout[y][x + 1] === 'W';
         const isNorthEntry = y > 0 && layout[y - 1][x] !== 'B';
         const isSouthExit = y < height - 1 && layout[y + 1][x] !== 'B';
-        const baseDepth = Math.floor(cy + ts * 0.5);
+        const railDepth = Math.floor(cy + ts * 0.45);
+
+        const drawTimberRail = (rx, isEast) => {
+            const gRail = this.scene.add.graphics();
+            // Poutre principale avec biseau pixel-art chêne (lumière haut-gauche)
+            gRail.fillStyle(0x1a1418, 1);
+            gRail.fillRect(rx - 1, py, 10, ts);
+            gRail.fillStyle(0x522d1b, 1);
+            gRail.fillRect(rx, py, 8, ts);
+            gRail.fillStyle(0xa36838, 1);
+            gRail.fillRect(rx + 1, py, 5, ts);
+            gRail.fillStyle(0xe0ae72, 1);
+            gRail.fillRect(rx + 1, py, 2, ts);
+            // Balustres intermédiaires + clous en fer
+            for (let by = 10; by < ts - 6; by += 18) {
+                gRail.fillStyle(0x331b14, 1);
+                gRail.fillRect(rx, py + by, 8, 4);
+                gRail.fillStyle(0x7f91a3, 1);
+                gRail.fillRect(rx + 3, py + by + 1, 2, 2);
+            }
+            gRail.setDepth(railDepth);
+
+            // Poteaux sculptés aux extrémités Nord/Sud avec profondeur 2.5D indépendante
+            if (isNorthEntry) {
+                const gPostN = this.scene.add.graphics();
+                const postX = isEast ? (rx - 2) : rx;
+                gPostN.fillStyle(0x1a1418, 1);
+                gPostN.fillRect(postX - 1, py - 12, 12, 18);
+                gPostN.fillStyle(0x7a4826, 1);
+                gPostN.fillRect(postX, py - 11, 10, 16);
+                gPostN.fillStyle(0xc4884d, 1);
+                gPostN.fillRect(postX + 1, py - 10, 6, 12);
+                gPostN.fillStyle(0xffe37d, 1);
+                gPostN.fillRect(postX + 2, py - 9, 6, 4);
+                gPostN.setDepth(Math.floor(py + 6));
+            }
+            if (isSouthExit) {
+                const gPostS = this.scene.add.graphics();
+                const postX = isEast ? (rx - 2) : rx;
+                gPostS.fillStyle(0x1a1418, 1);
+                gPostS.fillRect(postX - 1, py + ts - 12, 12, 18);
+                gPostS.fillStyle(0x7a4826, 1);
+                gPostS.fillRect(postX, py + ts - 11, 10, 16);
+                gPostS.fillStyle(0xc4884d, 1);
+                gPostS.fillRect(postX + 1, py + ts - 10, 6, 12);
+                gPostS.fillStyle(0xffbd42, 1);
+                gPostS.fillRect(postX + 2, py + ts - 9, 6, 4);
+                gPostS.setDepth(Math.floor(py + ts + 4));
+            }
+        };
 
         if (isWestEdge) {
-            const gRailingW = this.scene.add.graphics();
-            gRailingW.fillStyle(0x4a2e1b);
-            gRailingW.fillRect(px + 2, py + 4, 6, ts - 8);
-            gRailingW.fillStyle(0x8a6235);
-            gRailingW.fillRect(px + 1, py + 2, 8, 4);
-            if (isNorthEntry || isSouthExit) {
-                gRailingW.fillStyle(0x3e2723);
-                gRailingW.fillRect(px, py - 8, 10, 14);
-                gRailingW.fillStyle(isSouthExit ? 0xff9800 : 0xffe082);
-                gRailingW.fillRect(px + 2, py - 6, 6, 6);
-            }
-            gRailingW.setDepth(baseDepth);
-            createWallFn(px + 4, cy, 8, ts);
+            drawTimberRail(px + 1, false);
+            createWallFn(px + 5, cy, 10, ts);
         }
         if (isEastEdge) {
-            const gRailingE = this.scene.add.graphics();
-            gRailingE.fillStyle(0x4a2e1b);
-            gRailingE.fillRect(px + ts - 8, py + 4, 6, ts - 8);
-            gRailingE.fillStyle(0x8a6235);
-            gRailingE.fillRect(px + ts - 9, py + 2, 8, 4);
-            if (isNorthEntry || isSouthExit) {
-                gRailingE.fillStyle(0x3e2723);
-                gRailingE.fillRect(px + ts - 10, py - 8, 10, 14);
-                gRailingE.fillStyle(isSouthExit ? 0xff9800 : 0xffe082);
-                gRailingE.fillRect(px + ts - 8, py - 6, 6, 6);
-            }
-            gRailingE.setDepth(baseDepth);
-            createWallFn(px + ts - 4, cy, 8, ts);
+            drawTimberRail(px + ts - 9, true);
+            createWallFn(px + ts - 5, cy, 10, ts);
         }
     }
 

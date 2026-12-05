@@ -138,6 +138,7 @@ const ASSET_KEYS = {
     PROP_CHAIR: 'prop_chair',
     PROP_BOOKSHELF: 'prop_bookshelf',
     PROP_RUG: 'prop_rug',
+    PROP_WATERFALL_SHEET: 'prop_waterfall_sheet',
 
     // Characters & NPCs
     HERO: 'hero',
@@ -1170,6 +1171,17 @@ const ASSET_MANIFEST = {
         height: 64,
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0
+    },
+    [ASSET_KEYS.PROP_WATERFALL_SHEET]: {
+        key: ASSET_KEYS.PROP_WATERFALL_SHEET,
+        path: 'assets/props/waterfall_sheet.png',
+        category: 'prop',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.85 },
+        scale: 1.0,
+        name: 'Cascade Animée 4-frames 2.5D'
     },
     [ASSET_KEYS.PROP_SIGN]: {
         key: ASSET_KEYS.PROP_SIGN,

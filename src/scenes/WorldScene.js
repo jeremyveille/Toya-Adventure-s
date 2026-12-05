@@ -1247,16 +1247,17 @@ class WorldScene extends Phaser.Scene {
 
         const sprite = this.add.sprite(cx, baseY, texKey);
         sprite.setOrigin(0.5, 1.0);
-        const shadow = this.add.sprite(cx, baseY - 4, 'tex_shadow');
-        shadow.setScale((w / 32) * 0.9, 1.8);
+        const shadow = this.add.sprite(cx, baseY - 3, 'tex_shadow');
+        shadow.setScale(w / 38, 1.15);
+        if (typeof shadow.setAlpha === 'function') shadow.setAlpha(0.6);
         this._applyDepth(sprite, 0, { baseY, shadow });
 
         if (bld.occlude && this.occlusionManager) {
             this.occlusionManager.register(
                 sprite,
-                { minX: cx - w / 2, maxX: cx + w / 2, minY: baseY - h, maxY: baseY - fpH },
+                { minX: cx - w / 2, maxX: cx + w / 2, minY: baseY - h, maxY: baseY - Math.round(fpH * 0.4) },
                 0.38,
-                baseY - fpH
+                baseY
             );
         }
         return sprite;
@@ -1290,19 +1291,39 @@ class WorldScene extends Phaser.Scene {
     }
 
     createWaterfall(wf, ts) {
-        if (!wf || !this.add || typeof this.add.graphics !== 'function') return null;
+        if (!wf || !this.add) return null;
         const cx = wf.tileX * ts + ts / 2;
         const topY = wf.tileY * ts;
-        const w = wf.width || 56;
-        const h = wf.height || 92;
+        const w = wf.width || 64;
+        const h = wf.height || 96;
         const x0 = Math.round(cx - w / 2);
         const y0 = Math.round(topY);
 
         // Collision rocheuse sur la paroi de cascade
         this.createWall(cx, y0 + h * 0.35, w, h * 0.65);
 
+        const depth = Math.floor(y0 + h * 0.72);
+        const hasSheet = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_waterfall_sheet'));
+        if (hasSheet && typeof this.add.sprite === 'function') {
+            const spr = this.add.sprite(cx, y0 + h * 0.5, 'prop_waterfall_sheet', 0);
+            if (typeof spr.setDepth === 'function') spr.setDepth(depth);
+            const reduced = Boolean(typeof window !== 'undefined' && window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+            if (!reduced && this.anims && typeof this.anims.exists === 'function' && typeof spr.play === 'function') {
+                if (!this.anims.exists('vfx-waterfall-flow') && typeof this.anims.create === 'function') {
+                    this.anims.create({
+                        key: 'vfx-waterfall-flow',
+                        frames: this.anims.generateFrameNumbers('prop_waterfall_sheet', { start: 0, end: 3 }),
+                        frameRate: 6,
+                        repeat: -1
+                    });
+                }
+                if (this.anims.exists('vfx-waterfall-flow')) spr.play('vfx-waterfall-flow');
+            }
+            return spr;
+        }
+        if (typeof this.add.graphics !== 'function') return null;
+
         const g = this.add.graphics();
-        const depth = Math.floor(y0 + h * 0.6);
         if (typeof g.setDepth === 'function') g.setDepth(depth);
 
         const drawFrame = (phase) => {
@@ -1674,19 +1695,23 @@ class WorldScene extends Phaser.Scene {
         let cx = minX * ts + width / 2;
         let baseY = (maxY + 1) * ts;
 
-        // Collision 2.5D : mur uniquement sur la ligne de fondation (row maxY), toit libre de passage
+        // Collision 2.5D : fondation solide sur row maxY (porte ouverte au centre) + paroi arrière anti-intrusion,
+        // tout en laissant le nord du toit praticable pour l'occlusion 2.5D
         let foundationY = maxY * ts + ts * 0.75;
         let foundationH = ts * 0.5;
         // Mur gauche
         this.createWall(minX * ts + width * 0.22, foundationY, width * 0.38, foundationH);
         // Mur droit (porte libre au centre)
         this.createWall(minX * ts + width * 0.78, foundationY, width * 0.38, foundationH);
+        // Paroi arrière de la façade (empêche Toya de marcher à l'intérieur des murs, sans bloquer derrière le toit)
+        this.createWall(cx, maxY * ts + ts * 0.18, width * 0.86, ts * 0.36);
 
         // Sprite volumétrique du chalet 2.5D
         let houseSprite = this.add.sprite(cx, baseY, 'tex_house');
         houseSprite.setOrigin(0.5, 1.0);
-        let houseShadow = this.add.sprite(cx, baseY - 5, 'tex_shadow');
-        houseShadow.setScale(width / 32 * 0.95, 2.5);
+        let houseShadow = this.add.sprite(cx, baseY - 3, 'tex_shadow');
+        houseShadow.setScale(width / 38, 1.15);
+        if (typeof houseShadow.setAlpha === 'function') houseShadow.setAlpha(0.6);
         this._applyDepth(houseSprite, 0, { baseY, shadow: houseShadow });
 
         // Enregistrement du toit dans l'OcclusionManager
