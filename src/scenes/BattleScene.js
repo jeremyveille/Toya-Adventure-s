@@ -15,6 +15,20 @@ class BattleScene extends Phaser.Scene {
         if (!this.textures || !this.textures.exists || !this.textures.exists('toya_cast')) {
             this.load.spritesheet('toya_cast', 'assets/characters/toya_actions/toya_cast.png', { frameWidth: 64, frameHeight: 96 });
         }
+        if (!this.textures || !this.textures.exists || !this.textures.exists('toya_block')) {
+            this.load.spritesheet('toya_block', 'assets/characters/toya_actions/toya_block.png', { frameWidth: 64, frameHeight: 96 });
+        }
+        [
+            ['vfx_slash', 'assets/effects/vfx_slash.png'],
+            ['vfx_impact', 'assets/effects/vfx_impact.png'],
+            ['vfx_magic', 'assets/effects/vfx_magic.png'],
+            ['vfx_heal', 'assets/effects/vfx_heal.png'],
+            ['vfx_fire', 'assets/effects/vfx_fire.png']
+        ].forEach(([k, p]) => {
+            if (!this.textures || !this.textures.exists || !this.textures.exists(k)) {
+                this.load.spritesheet(k, p, { frameWidth: 64, frameHeight: 64 });
+            }
+        });
         if (!this.textures || !this.textures.exists || !this.textures.exists('hero')) {
             this.load.spritesheet('hero', 'assets/hero_spritesheet.png', { frameWidth: 341, frameHeight: 256 });
         }
@@ -27,7 +41,7 @@ class BattleScene extends Phaser.Scene {
         }
         // Filtrage nearest-neighbor strict pour tous les sprites de combat
         if (this.textures && this.textures.list && typeof Phaser !== 'undefined' && Phaser.Textures && Phaser.Textures.FilterMode) {
-            ['battle_bg', 'monster_boss', 'toya_idle_8dir', 'toya_attack_sword'].forEach(k => {
+            ['battle_bg', 'monster_boss', 'toya_idle_8dir', 'toya_attack_sword', 'toya_cast', 'toya_block', 'vfx_slash', 'vfx_impact', 'vfx_magic', 'vfx_heal', 'vfx_fire'].forEach(k => {
                 const t = this.textures.list[k];
                 if (t && typeof t.setFilter === 'function') t.setFilter(Phaser.Textures.FilterMode.NEAREST);
             });
@@ -91,6 +105,10 @@ class BattleScene extends Phaser.Scene {
         this.enemyHp = 200;
         this.enemyMaxHp = 200;
         this.isDefending = false;
+        this.bossPhase = 1;
+        this.bossTurnCount = 0;
+        this.bossCharged = false;
+        this.bossIntent = '';
 
         // Émission initiale des stats vers l'UI
         this.time.delayedCall(10, () => {
@@ -132,6 +150,46 @@ class BattleScene extends Phaser.Scene {
         }
     }
 
+    _spawnBattleVfx(texKey, x, y, scale = 1.6, durationMs = 360) {
+        if (!this.add || !this.textures || typeof this.textures.exists !== 'function' || !this.textures.exists(texKey)) {
+            return false;
+        }
+        const spr = this.add.sprite(x, y, texKey, 0);
+        if (typeof spr.setScale === 'function') spr.setScale(scale);
+        if (typeof spr.setDepth === 'function') spr.setDepth(20);
+        const animKey = `battle-vfx-${texKey}`;
+        if (this.anims && typeof this.anims.exists === 'function' && typeof spr.play === 'function') {
+            if (!this.anims.exists(animKey) && typeof this.anims.create === 'function') {
+                this.anims.create({
+                    key: animKey,
+                    frames: this.anims.generateFrameNumbers(texKey, { start: 0, end: 3 }),
+                    frameRate: 14,
+                    repeat: 0
+                });
+            }
+            if (this.anims.exists(animKey)) spr.play(animKey);
+        }
+        if (this.time && typeof this.time.delayedCall === 'function') {
+            this.time.delayedCall(durationMs, () => {
+                if (spr && typeof spr.destroy === 'function') spr.destroy();
+            });
+        }
+        return true;
+    }
+
+    _restoreBossVisualTint() {
+        if (!this.enemySprite) return;
+        if (!this.isBossSliced) {
+            this.enemySprite.setTint(0xff00ff);
+        } else if (this.bossCharged) {
+            this.enemySprite.setTint(0xffcc66);
+        } else if (this.bossPhase >= 2) {
+            this.enemySprite.setTint(0xc8e6ff);
+        } else {
+            this.enemySprite.clearTint();
+        }
+    }
+
     updateUIBars() {
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const potionQty = (gs && typeof gs.getItemCount === 'function') ? gs.getItemCount('potion') : 0;
@@ -139,7 +197,10 @@ class BattleScene extends Phaser.Scene {
             php: this.playerHp, pmax: this.playerMaxHp,
             pmp: this.playerMp, pmaxMp: this.playerMaxMp || 50,
             ehp: this.enemyHp, emax: this.enemyMaxHp,
-            potionQty
+            potionQty,
+            bossPhase: this.bossPhase || 1,
+            bossCharged: Boolean(this.bossCharged),
+            bossIntent: this.bossIntent || ''
         });
     }
 
@@ -165,23 +226,31 @@ class BattleScene extends Phaser.Scene {
                 duration: 200,
                 yoyo: true, // Revient à sa place
                 onYoyo: () => {
-                    // Au moment d'impacter
-                    this.enemySprite.setTint(0xff0000);
-                    this._shakeCamera(100, 0.01);
+                    // Au moment d'impacter : flash blanc hitstop + VFX slash/impact pixel-art
+                    if (typeof this.enemySprite.setTintFill === 'function') {
+                        this.enemySprite.setTintFill(0xffffff);
+                    } else {
+                        this.enemySprite.setTint(0xff0000);
+                    }
+                    this._spawnBattleVfx('vfx_slash', this.enemySprite.x - 42, this.enemySprite.y - 16, 2.0, 260);
+                    this._spawnBattleVfx('vfx_impact', this.enemySprite.x - 18, this.enemySprite.y - 24, 1.8, 280);
+                    this._shakeCamera(110, 0.011);
+                    if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                        window.audioManager.play('heavy_hit');
+                    }
                     const baseDmg = (window.gameState && typeof window.gameState.getEffectiveDamage === 'function')
                         ? window.gameState.getEffectiveDamage()
                         : ((window.gameState && window.gameState.player) ? window.gameState.player.damage : 20);
-                    let dmg = baseDmg + Phaser.Math.Between(-5, 5);
-                    this.enemyHp -= dmg;
-                    this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0xffffff);
+                    let dmg = baseDmg + Phaser.Math.Between(-4, 6);
+                    this.enemyHp = Math.max(0, this.enemyHp - dmg);
+                    this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0xffe37d);
                     this.updateUIBars();
-                    
-                    this.time.delayedCall(200, () => {
-                        if (this.isBossSliced) {
-                            this.enemySprite.clearTint();
-                        } else {
-                            this.enemySprite.setTint(0xff00ff);
-                        }
+
+                    this.time.delayedCall(90, () => {
+                        if (this.enemySprite) this.enemySprite.setTint(0xff4444);
+                    });
+                    this.time.delayedCall(220, () => {
+                        this._restoreBossVisualTint();
                     });
                 },
                 onComplete: () => {
@@ -200,32 +269,53 @@ class BattleScene extends Phaser.Scene {
                 this.playerMp -= 15;
                 this.updateUIBars();
                 this.events.emit('Message', `Magie Explosive !`);
-                
-                // Effet visuel simple avec des formes géométriques
-                for(let i=0; i<10; i++){
-                    let spark = this.add.circle(650, 350, 20, 0x00ffff);
-                    this.tweens.add({
-                        targets: spark, x: 650 + Phaser.Math.Between(-100,100), y: 350 + Phaser.Math.Between(-100,100),
-                        alpha: 0, scale: 0.1, duration: 800, onComplete: () => spark.destroy()
-                    });
+
+                // Animation d'incantation Toya V3 (ligne 2 = Est, 8 frames)
+                const hasCastTex = this.useToyaBattleSprite && this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_cast');
+                if (hasCastTex && typeof this.playerSprite.setTexture === 'function') {
+                    this.playerSprite.setTexture('toya_cast', 16);
+                    if (this.anims && typeof this.anims.exists === 'function' && typeof this.playerSprite.play === 'function') {
+                        if (!this.anims.exists('battle-toya-cast-E') && typeof this.anims.create === 'function') {
+                            this.anims.create({ key: 'battle-toya-cast-E', frames: this.anims.generateFrameNumbers('toya_cast', { start: 16, end: 23 }), frameRate: 14, repeat: 0 });
+                        }
+                        if (this.anims.exists('battle-toya-cast-E')) this.playerSprite.play('battle-toya-cast-E');
+                    }
+                }
+
+                // Effet pixel-art vfx_magic (fallback cercles si texture absente)
+                const usedPixelMagic = this._spawnBattleVfx('vfx_magic', 640, 325, 2.4, 480);
+                if (!usedPixelMagic) {
+                    for (let i = 0; i < 8; i++) {
+                        let spark = this.add.circle(650, 350, 14, 0x00ffff);
+                        this.tweens.add({
+                            targets: spark, x: 650 + Phaser.Math.Between(-90, 90), y: 350 + Phaser.Math.Between(-90, 90),
+                            alpha: 0, scale: 0.1, duration: 700, onComplete: () => spark.destroy()
+                        });
+                    }
                 }
 
                 this.time.delayedCall(400, () => {
-                     let dmg = 60 + Phaser.Math.Between(-10, 10);
-                     this.enemyHp -= dmg;
-                     this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0x00ffff);
-                     this.updateUIBars();
-                     this.enemySprite.setTintFill(0xffffff);
-                     this._shakeCamera(300, 0.02);
-                     this.time.delayedCall(200, () => {
-                         if (this.isBossSliced) {
-                             this.enemySprite.clearTint();
-                         } else {
-                             this.enemySprite.setTint(0xff00ff);
-                         }
-                     });
-                     
-                     this.time.delayedCall(1000, this.enemyTurn, [], this);
+                    let dmg = 58 + Phaser.Math.Between(-8, 10);
+                    this.enemyHp = Math.max(0, this.enemyHp - dmg);
+                    this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 50, `-${dmg}`, 0x8be3f7);
+                    this._spawnBattleVfx('vfx_impact', 645, 340, 2.0, 300);
+                    this.updateUIBars();
+                    if (typeof this.enemySprite.setTintFill === 'function') this.enemySprite.setTintFill(0xffffff);
+                    this._shakeCamera(240, 0.016);
+                    if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                        window.audioManager.play('heavy_hit');
+                    }
+                    this.time.delayedCall(220, () => {
+                        this._restoreBossVisualTint();
+                        if (hasCastTex && this.playerSprite && typeof this.playerSprite.setTexture === 'function') {
+                            this.playerSprite.setTexture('toya_idle_8dir', 24);
+                            if (this.anims && this.anims.exists && this.anims.exists('battle-toya-idle-E') && typeof this.playerSprite.play === 'function') {
+                                this.playerSprite.play('battle-toya-idle-E');
+                            }
+                        }
+                    });
+
+                    this.time.delayedCall(900, this.enemyTurn, [], this);
                 });
             } else {
                 this.events.emit('Message', `Plus assez de Magie !`);
@@ -234,30 +324,41 @@ class BattleScene extends Phaser.Scene {
         } else if (action === 'heal') {
             if (this.playerMp >= 10) {
                 this.playerMp -= 10;
-                let healAmount = 40;
+                let healAmount = 42;
                 this.playerHp = Phaser.Math.Clamp(this.playerHp + healAmount, 0, this.playerMaxHp);
                 this.updateUIBars();
-                
-                this.events.emit('Message', `Soin de Lumière !`);
-                
-                // Effet visuel de soin
-                for(let i=0; i<15; i++){
-                    let spark = this.add.circle(150 + Phaser.Math.Between(-30,30), 350 + Phaser.Math.Between(0, 50), 10, 0x00ff00);
-                    this.tweens.add({
-                        targets: spark, y: spark.y - 100, alpha: 0, scale: 0.1, duration: 1000, onComplete: () => spark.destroy()
-                    });
-                }
-                this.showFloatingText(150, 350, `+${healAmount}`, 0x00ff00);
 
-                this.time.delayedCall(1500, this.enemyTurn, [], this);
+                this.events.emit('Message', `Soin de Lumière (+${healAmount} PV) !`);
+                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                    window.audioManager.play('collect');
+                }
+                const usedHeal = this._spawnBattleVfx('vfx_heal', 150, 355, 2.0, 520);
+                if (!usedHeal) {
+                    for (let i = 0; i < 10; i++) {
+                        let spark = this.add.circle(150 + Phaser.Math.Between(-30, 30), 350 + Phaser.Math.Between(0, 50), 8, 0x8ae645);
+                        this.tweens.add({
+                            targets: spark, y: spark.y - 90, alpha: 0, scale: 0.1, duration: 850, onComplete: () => spark.destroy()
+                        });
+                    }
+                }
+                this.showFloatingText(150, 340, `+${healAmount}`, 0x8ae645);
+
+                this.time.delayedCall(1100, this.enemyTurn, [], this);
             } else {
                 this.events.emit('Message', `Plus assez de Magie !`);
                 this.events.emit('EnableMenu');
             }
         } else if (action === 'defend') {
             this.isDefending = true;
-            this.events.emit('Message', `Posture défensive !`);
-            this.time.delayedCall(1000, this.enemyTurn, [], this);
+            this.playerMp = Math.min(this.playerMaxMp || 50, this.playerMp + 6);
+            this.updateUIBars();
+            if (this.useToyaBattleSprite && this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_block') && typeof this.playerSprite.setTexture === 'function') {
+                this.playerSprite.setTexture('toya_block', 8); // Garde vers l'Est
+            }
+            this.events.emit('Message', this.bossCharged
+                ? `Garde parfaite préparée (+6 PM) ! Prêt à contrer !`
+                : `Posture défensive (+6 PM) !`);
+            this.time.delayedCall(850, this.enemyTurn, [], this);
         } else if (action === 'item' || action === 'potion') {
             if (window.gameState && typeof window.gameState.useItem === 'function') {
                 const used = window.gameState.useItem('potion');
@@ -265,14 +366,20 @@ class BattleScene extends Phaser.Scene {
                     this.playerHp = window.gameState.player.hp;
                     this.updateUIBars();
                     this.events.emit('Message', `Potion utilisée (+30 PV) !`);
-                    for (let i = 0; i < 15; i++) {
-                        let spark = this.add.circle(150 + Phaser.Math.Between(-30, 30), 350 + Phaser.Math.Between(0, 50), 10, 0x00ff00);
-                        this.tweens.add({
-                            targets: spark, y: spark.y - 100, alpha: 0, scale: 0.1, duration: 1000, onComplete: () => spark.destroy()
-                        });
+                    if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                        window.audioManager.play('collect');
                     }
-                    this.showFloatingText(150, 350, `+30`, 0x00ff00);
-                    this.time.delayedCall(1500, this.enemyTurn, [], this);
+                    const usedHeal = this._spawnBattleVfx('vfx_heal', 150, 355, 1.8, 480);
+                    if (!usedHeal) {
+                        for (let i = 0; i < 10; i++) {
+                            let spark = this.add.circle(150 + Phaser.Math.Between(-30, 30), 350 + Phaser.Math.Between(0, 50), 8, 0x8ae645);
+                            this.tweens.add({
+                                targets: spark, y: spark.y - 90, alpha: 0, scale: 0.1, duration: 850, onComplete: () => spark.destroy()
+                            });
+                        }
+                    }
+                    this.showFloatingText(150, 340, `+30`, 0x8ae645);
+                    this.time.delayedCall(1100, this.enemyTurn, [], this);
                 } else {
                     this.events.emit('Message', `Aucune Potion dans l'inventaire !`);
                     this.events.emit('EnableMenu');
@@ -309,7 +416,7 @@ class BattleScene extends Phaser.Scene {
     }
 
     enemyTurn() {
-        if(this.enemyHp <= 0) {
+        if (this.enemyHp <= 0) {
             this._battleVictory = true;
             if (!this._victoryMusicPlayed) {
                 this._victoryMusicPlayed = true;
@@ -318,7 +425,7 @@ class BattleScene extends Phaser.Scene {
                 }
             }
             this.events.emit('Message', `Le Gardien est vaincu !`);
-            
+
             // Animation de mort du boss
             this.tweens.add({
                 targets: this.enemySprite, alpha: 0, y: 400, duration: 1000,
@@ -327,29 +434,106 @@ class BattleScene extends Phaser.Scene {
             return;
         }
 
-        this.events.emit('Message', `Le Gardien riposte !`);
-        
-        // Le boss attaque (grosse boule rouge)
-        let nrg = this.add.circle(650, 350, 30, 0xff0000);
-        this.tweens.add({
-            targets: nrg, x: 150, duration: 400,
-            onComplete: () => {
-                nrg.destroy();
-                this._shakeCamera(200, 0.02);
-                this.playerSprite.setTint(0xff0000);
-                this.time.delayedCall(200, () => this.playerSprite.clearTint());
+        // Passage en Phase 2 (Éveil du Gardien sous 50% PV)
+        if (this.bossPhase === 1 && this.enemyHp <= this.enemyMaxHp * 0.5) {
+            this.bossPhase = 2;
+            this.bossCharged = true;
+            this.bossIntent = 'CHARGE : Lame Sismique !';
+            this.isDefending = false;
+            this._restoreBossVisualTint();
+            this._shakeCamera(220, 0.015);
+            this._spawnBattleVfx('vfx_magic', 650, 330, 2.5, 500);
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('boss_charge');
+            }
+            this.updateUIBars();
+            this.events.emit('Message', `PHASE 2 — Le Gardien brise son sceau et charge Lame Sismique ! [Défendre] conseillé !`);
+            this.time.delayedCall(1400, () => this.events.emit('EnableMenu'));
+            return;
+        }
 
+        this.bossTurnCount = (this.bossTurnCount || 0) + 1;
+
+        // Pattern tactique : tous les 2 tours (hors charge en cours), le Gardien télégraphe une Lame Sismique
+        if (!this.bossCharged && this.bossTurnCount % 2 === 0) {
+            this.bossCharged = true;
+            this.bossIntent = 'CHARGE : Lame Sismique !';
+            this.isDefending = false;
+            this._restoreBossVisualTint();
+            this._spawnBattleVfx('vfx_magic', 645, 335, 2.0, 420);
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('boss_charge');
+            }
+            this.updateUIBars();
+            this.events.emit('Message', `Le Gardien concentre une Lame Sismique ! Choisissez [Défendre] pour parer et contrer !`);
+            this.time.delayedCall(1200, () => this.events.emit('EnableMenu'));
+            return;
+        }
+
+        const wasCharged = Boolean(this.bossCharged);
+        this.bossCharged = false;
+        this.bossIntent = this.bossPhase >= 2 ? 'Phase 2 : Furie Runique' : '';
+        this._restoreBossVisualTint();
+
+        const attackLabel = wasCharged
+            ? 'Le Gardien déchaîne LAME SISMIQUE !'
+            : (this.bossPhase >= 2 ? 'Le Gardien lance Onde Tellurique !' : 'Le Gardien lance Frappe Runique !');
+        this.events.emit('Message', attackLabel);
+
+        const projTex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists(wasCharged ? 'vfx_fire' : 'vfx_magic'))
+            ? (wasCharged ? 'vfx_fire' : 'vfx_magic')
+            : null;
+        let nrg = projTex
+            ? this.add.sprite(610, 345, projTex, 0).setScale(wasCharged ? 2.2 : 1.5)
+            : this.add.circle(610, 345, wasCharged ? 28 : 20, wasCharged ? 0xff7043 : 0x58c2e0);
+
+        this.tweens.add({
+            targets: nrg, x: 165, duration: wasCharged ? 360 : 420,
+            onComplete: () => {
+                if (nrg && typeof nrg.destroy === 'function') nrg.destroy();
                 const effDef = (window.gameState && typeof window.gameState.getEffectiveDefense === 'function')
                     ? window.gameState.getEffectiveDefense()
                     : 0;
-                let baseDmg = Math.max(1, 30 - effDef + Phaser.Math.Between(-5, 5));
-                let dmg = this.isDefending ? Math.floor(baseDmg / 2) : baseDmg;
+                const rawPower = wasCharged ? (this.bossPhase >= 2 ? 54 : 46) : (this.bossPhase >= 2 ? 34 : 28);
+                let baseDmg = Math.max(1, rawPower - effDef + Phaser.Math.Between(-4, 4));
+                const parriedHeavy = Boolean(wasCharged && this.isDefending);
+                let dmg = parriedHeavy
+                    ? Math.max(1, Math.floor(baseDmg * 0.3))
+                    : (this.isDefending ? Math.max(1, Math.floor(baseDmg * 0.5)) : baseDmg);
                 this.isDefending = false;
-                this.playerHp -= dmg;
-                this.showFloatingText(this.playerSprite.x, this.playerSprite.y - 50, `-${dmg}`, 0xff0000);
+
+                if (this.useToyaBattleSprite && this.playerSprite && typeof this.playerSprite.setTexture === 'function') {
+                    this.playerSprite.setTexture('toya_idle_8dir', 24);
+                    if (this.anims && this.anims.exists && this.anims.exists('battle-toya-idle-E') && typeof this.playerSprite.play === 'function') {
+                        this.playerSprite.play('battle-toya-idle-E');
+                    }
+                }
+
+                this._shakeCamera(parriedHeavy ? 110 : (wasCharged ? 240 : 160), parriedHeavy ? 0.008 : (wasCharged ? 0.02 : 0.014));
+                this._spawnBattleVfx('vfx_impact', 155, 350, parriedHeavy ? 1.4 : 1.9, 280);
+                this.playerSprite.setTint(parriedHeavy ? 0xffe37d : 0xff0000);
+                this.time.delayedCall(200, () => this.playerSprite.clearTint());
+
+                this.playerHp = Math.max(0, this.playerHp - dmg);
+                this.showFloatingText(this.playerSprite.x, this.playerSprite.y - 50, `-${dmg}`, parriedHeavy ? 0xffe37d : 0xff5252);
+
+                if (parriedHeavy && this.playerHp > 0) {
+                    // Parade parfaite : récupère +12 PM et riposte automatiquement sur le Gardien !
+                    const counterDmg = 22;
+                    this.playerMp = Math.min(this.playerMaxMp || 50, this.playerMp + 12);
+                    this.enemyHp = Math.max(0, this.enemyHp - counterDmg);
+                    this._spawnBattleVfx('vfx_slash', this.enemySprite.x - 36, this.enemySprite.y - 16, 2.0, 280);
+                    this.showFloatingText(this.enemySprite.x, this.enemySprite.y - 60, `CONTRE -${counterDmg}!`, 0x8be3f7);
+                    if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                        window.audioManager.play('parry');
+                    }
+                    this.events.emit('Message', `PARADE PARFAITE ! +12 PM et Contre-Éclair (-${counterDmg} PV au Gardien) !`);
+                } else if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                    window.audioManager.play('hurt');
+                }
                 this.updateUIBars();
 
-                if(this.playerHp <= 0) {
+                if (this.playerHp <= 0) {
                     this.playerHp = 0;
                     this.updateUIBars();
                     this.events.emit('Message', `Vous êtes vaincu... Retour au village !`);
@@ -358,9 +542,11 @@ class BattleScene extends Phaser.Scene {
                         this.playerMp = Math.max(0, this.playerMaxMp || 50);
                         this.endBattle({ victory: false, defeated: true });
                     });
+                } else if (this.enemyHp <= 0) {
+                    this.time.delayedCall(850, this.enemyTurn, [], this);
                 } else {
                     // Redonne la main au joueur
-                    this.time.delayedCall(1000, () => this.events.emit('EnableMenu'));
+                    this.time.delayedCall(950, () => this.events.emit('EnableMenu'));
                 }
             }
         });
@@ -387,6 +573,9 @@ class BattleScene extends Phaser.Scene {
             }
             if (!gs.storyFlags) gs.storyFlags = {};
             gs.storyFlags.boss_guardian_defeated = true;
+            if (typeof gs.completeQuestGoal === 'function') {
+                gs.completeQuestGoal('defeat', 'boss_guardian');
+            }
             if (gs.player) {
                 gs.player.xp = (gs.player.xp || 0) + 150;
                 gs.player.gold = (gs.player.gold || 0) + 80;

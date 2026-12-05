@@ -205,16 +205,30 @@ class UIScene extends Phaser.Scene {
             this.potionMenuItem.setText(`▸ Potion (${stats.potionQty})`);
         }
 
-        // Boss PV centré en haut dans son cartouche doré
-        const bossTitle = this.add.text(230, 18, "GARDIEN DES LIEUX", {
+        // Boss PV centré en haut dans son cartouche doré (+ badge Phase 2 / Intention télégraphiée)
+        const phaseTag = (stats.bossPhase && stats.bossPhase >= 2) ? ' [PH.2]' : '';
+        const bossTitle = this.add.text(230, 18, `GARDIEN DES LIEUX${phaseTag}`, {
             fontSize: '9px',
             fontFamily: '"Press Start 2P", monospace',
-            color: '#ffd54f',
+            color: (stats.bossPhase && stats.bossPhase >= 2) ? '#8be3f7' : '#ffd54f',
             stroke: '#000',
             strokeThickness: 2
         });
         this.barTexts.push(bossTitle);
         drawBar(230, 34, 224, 14, stats.ehp, stats.emax, 0xe53935, 0xff7961, "PV", 464, 37);
+
+        if (stats.bossIntent) {
+            const intentTxt = this.add.text(400, 68, stats.bossIntent, {
+                fontSize: '8px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: stats.bossCharged ? '#ffeb3b' : '#8be3f7',
+                backgroundColor: '#161018dd',
+                padding: { x: 8, y: 4 },
+                stroke: '#000',
+                strokeThickness: 2
+            }).setOrigin(0.5, 0);
+            this.barTexts.push(intentTxt);
+        }
     }
 
     updateMessage(text) {
