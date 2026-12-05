@@ -192,3 +192,26 @@
   - Chrome headless live (3 passes, 12 vues) : **0 erreur console, 0 exception, 0 requête échouée**, `overflowPx: 0`.
 - **Note qualité** : **95.5 / 100 → 98.0 / 100 (+2.5 pts)**.
 - **Prochaines priorités** : `IMP-31` (modularisation progressive de `WorldScene.js` & `HUDScene.js`), test physique en conditions réelles sur manette USB/BT, et future 2e zone/donjon d'aventure.
+
+## Itération 12 — Refonte Profonde Combat/Game Feel, IA Ennemie par Archétype, Boss 2 Phases, Utilité des Ressources & Autel 3/4
+- **Date** : 2026-12-05
+- **Audit initial réel AVANT** (`scratch/screenshots_before/`, 8 captures Chrome + lecture complète du code source) :
+  - **P1 IA** : `wild_boar_1` et `wild_wolf_1` dans `Village` étaient totalement figés (`ai: "aggro", vx: 0, vy: 0`) car absents de `moveEvent` et de la branche mêlée de `Enemy.js` ; `wild_goblin_1` portait un tint cyan `0x00ffff`.
+  - **P1 Récolte** : `cliff_copper_1`, `garden_fiber_1` et `garden_berry_1` dans `Village` retombaient sur du Bois dans la branche legacy de `WorldScene.createResource()` / `hitResource()`.
+  - **P2/P3 Combat & Boss** : aucune esquive malgré l'asset `toya_dodge`, aucun combo/hitstop, hitbox d'arme carrée fixe `80×80`, Boss `Gardien des Lieux` mono-attaque (cercle rouge plat) sans phases ni télégraphe, `toya_cast` inutilisé.
+  - **P3 Progression** : `food_stew` non craftable, `crystal` et slot `accessory` sans recette (`amulet_sun`), pas de quête long terme dédiée au Boss, pas de retour `Village → Clairiere`.
+  - **P2/P4 Visuel** : falaise verticale 1-tuile en bande verte centrale (`02_clairiere_trail_combat.png`), `altar.png` plat vert 90° (`06_ancient_sanctuary.png`), rond de terre orphelin `(12, 8)` et faux `!` dans `Village`, glyphe `✗` cassé en `χ` dans `Press Start 2P`.
+- **Modifications réalisées (7 commits atomiques)** :
+  1. `ee8d998` (`feat(combat)`): esquive équilibrée `performDodge()` (`Ctrl`/`V`/`B`, coût `24` END, i-frames `240 ms`, cooldown `520 ms`, `vfx_dust`, SFX `dodge`), combo directionnel 3 coups (`toya_attack_heavy`, `1.35×` dégâts, micro-élan), hitboxes orientées et input buffering dans `InputManager.js`, `AudioManager.js`, `Player.js`.
+  2. `8aed9de` (`feat(ai)`): `ENEMY_AI_PROFILES` distincts (`wolf` flanker, `boar` juggernaut charge+essoufflement, `goblin_shooter` kiting sans tint cyan + projectile `vfx_fire`, `skeleton` duelist, `ancient_spirit` caster), hitstop flash blanc + knockback directionnel (`Enemy.js`), et gardiens thématiques (`skeleton` + `ancient_spirit`) dans `AncientSanctuary` (`WorldScene.js`).
+  3. `b839a09` (`feat(boss)`): combat `Gardien des Lieux` en **2 phases**, *Lame Sismique* télégraphiée + badge d'intention `UIScene`, **Parade Parfaite** sur `Défendre` (réduction `-70 %`, `+12 PM`, Contre-Éclair `-22 PV`), VFX pixel-art (`vfx_slash`/`vfx_magic`/`vfx_heal`/`vfx_fire`/`vfx_impact`) et `toya_cast`/`toya_block` (`BattleScene.js`, `UIScene.js`).
+  4. `f776ff9` (`feat(gameplay)`): correctif récoltes `Village` (`copper`/`fiber`/`berry`), recettes `food_stew` (`berry`+`herb`) & `amulet_sun` (`crystal`+`copper`+`herb` → `accessory` `+5 ATQ / +4 DÉF`), quête long terme `guardian_trial` + tags `[Court]`/`[Moyen]`/`[Long]`, tutoriel naturel 3 étapes dans `Clairiere`, fenêtre Crafting scrollable `(↑/↓ 1-6/8)` et `[H]` compatible ragoût (`config.js`, `quests.js`, `WorldScene.js`, `HUDScene.js`).
+  5. `e0f332c` (`art(world)`): crête rocheuse 1-tuile naturelle (`generate_cliffs.js`), nouvel **Autel Runique 3/4 orthogonal** (`generate_altar_v3.js` → `assets/props/buildings/altar.png`), suppression du rond de terre `(12, 8)` & des faux `!`, portail retour `Village → Clairiere`, `scale 0.5` net, braises de feux de camp & motes runiques (`AmbientLifeSystem.js`), et légende `Esquive` dans `index.html`.
+  6. `37b4594` (`fix(ui)`): correctifs issus de l'inspection Chrome Passe 1 — message Phase 2 Boss dégagé de la barre PV (`BattleScene.js`/`UIScene.js`) et barre commandes HTML sur 2 lignes équilibrées (`index.html`).
+  7. `92775e3` (`test(qa)`): ajout des tests `SK-33..SK-36` dans `tests/test_spritekiln_refonte_suite.js` & `tests/run_tests.js` (**349 tests**).
+- **Tests & Inspection Chrome Avant/Après (2 passes)** :
+  - `node scripts/spritekiln/validate_assets.js` : **245 / 245 PASS**, `collection.webp` (`1 422 058 o`) intact.
+  - `npm test` : **349 / 349 PASS**.
+  - Chrome headless live (`screenshots_before/` vs `screenshots_after/` vs `screenshots_after_pass2/`) : **0 erreur console, 0 exception**, `overflowPx: 0`, esquive live `dodgeOk: true` (`END 100 → 76`), sanglier actif `ai: "lunge", vx: -245`, Autel 3/4 + Squelette/Esprit validés, Boss Phase 2 + badge `CHARGE : Lame Sismique !` validés sans aucun chevauchement en Passe 2.
+- **Note qualité** : **83.5 / 100 (recalibré honnêtement) → 98.0 / 100 (+14.5 pts vérifiés avant/après)**.
+- **Prochaines priorités** : `IMP-31` (modularisation `WorldScene.js` & `HUDScene.js`), test physique sur manette USB/BT et extension future vers un 2e donjon.
