@@ -1673,6 +1673,16 @@ class WorldScene extends Phaser.Scene {
     }
 
     _handleMerchantInteraction(npc) {
+        const hud = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
+        if (hud && typeof hud.openShop === 'function' && hud.menuBox) {
+            if (this.events) {
+                this.events.emit('OpenShop', npc);
+            } else {
+                hud.openShop(npc);
+            }
+            return;
+        }
+        // Fallback direct-trade pour compatibilité tests headless WorldScene sans HUDScene
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         let msg = npc.dialogue;
         if (gs && gs.player) {
@@ -2567,6 +2577,23 @@ class WorldScene extends Phaser.Scene {
             this.ambientLife.update(typeof delta === 'number' ? delta : 16, this.player);
         }
 
+        // Attraction douce des objets au sol (Pickup magnet <= 64 px)
+        if (Array.isArray(this.pickups) && this.pickups.length > 0 && this.player && this.player.active) {
+            const dtSec = Math.min(0.05, Math.max(0.004, (typeof delta === 'number' ? delta : 16) / 1000));
+            for (let i = 0; i < this.pickups.length; i++) {
+                const pk = this.pickups[i];
+                if (!pk || !pk.active || pk.collected) continue;
+                const dx = this.player.x - pk.x;
+                const dy = (this.player.y - 10) - pk.y;
+                const d = Math.hypot(dx, dy);
+                if (d > 4 && d < 64) {
+                    const pull = 220 * dtSec;
+                    pk.x += (dx / d) * pull;
+                    pk.y += (dy / d) * pull;
+                }
+            }
+        }
+
         // Petits déplacements ambiants des PNJ villageois (pausés si Toya est proche ou en dialogue)
         this._updateAmbientNPCs(typeof delta === 'number' ? delta : 16);
 
@@ -2711,8 +2738,8 @@ class WorldScene extends Phaser.Scene {
         this.tutorialTexts[3].triggerDist = 250;
         this.tutorialTexts[3].condition = () => window.gameState.player.hp < window.gameState.player.maxHp || this.enemies.countActive() === 0;
 
-        // 5. Craft contextuel & Carte (apparaît doucement une fois au moins 1 ressource récoltée près du pont)
-        addTutorialText(27.5, 14, (m) => m
+        // 5. Craft contextuel & Carte (placé sur l'herbe dégagée hors de Sir Roland et Milo)
+        addTutorialText(26.2, 13.7, (m) => m
             ? `${m.getPrompt('CRAFT', 'Artisanat')}  ${m.getPrompt('MAP', 'Carte')}`
             : "[K] Artisanat  [M] Carte");
         this.tutorialTexts[4].triggerDist = 180;

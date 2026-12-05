@@ -479,10 +479,57 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.hp -= amount;
         this.isFlashing = true;
 
-        // Effet de dégat + frame recoil (frame 5 sur feuille 6 frames) + barre de vie au-dessus de la tête
+        // Effet de dégat + frame recoil (frame 5 sur feuille 6 frames) + barre de vie + nombre de dégâts + étincelle d'impact
         this.setTint(0xff0000);
         this._setActionFrame(5);
         this._syncHealthBar();
+        const gsDmg = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const reducedDmg = Boolean(gsDmg && gsDmg.accessibility && gsDmg.accessibility.reducedMotion === true);
+        if (this.scene && this.scene.add && typeof this.scene.add.text === 'function' && amount > 0) {
+            const dmgTxt = this.scene.add.text(this.x, this.y - Math.round((this.displayHeight || 64) * 0.72), `-${Math.round(amount)}`, {
+                fontSize: '12px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#ffe37d',
+                stroke: '#1a1418',
+                strokeThickness: 3
+            });
+            if (dmgTxt && typeof dmgTxt.setOrigin === 'function') dmgTxt.setOrigin(0.5);
+            if (dmgTxt && typeof dmgTxt.setDepth === 'function') dmgTxt.setDepth(9003);
+            if (!reducedDmg && this.scene.tweens && typeof this.scene.tweens.add === 'function') {
+                this.scene.tweens.add({
+                    targets: dmgTxt,
+                    y: dmgTxt.y - 26,
+                    alpha: 0,
+                    duration: 620,
+                    ease: 'Cubic.easeOut',
+                    onComplete: () => { if (dmgTxt && typeof dmgTxt.destroy === 'function') dmgTxt.destroy(); }
+                });
+            } else if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(450, () => { if (dmgTxt && typeof dmgTxt.destroy === 'function') dmgTxt.destroy(); });
+            } else if (dmgTxt && typeof dmgTxt.destroy === 'function') {
+                dmgTxt.destroy();
+            }
+        }
+        if (!reducedDmg && this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists('vfx_impact') && this.scene.add && typeof this.scene.add.sprite === 'function') {
+            if (this.scene.anims && typeof this.scene.anims.exists === 'function' && !this.scene.anims.exists('fx-impact-hit') && typeof this.scene.anims.create === 'function') {
+                this.scene.anims.create({
+                    key: 'fx-impact-hit',
+                    frames: this.scene.anims.generateFrameNumbers('vfx_impact', { start: 0, end: 3 }),
+                    frameRate: 24,
+                    repeat: 0
+                });
+            }
+            const spark = this.scene.add.sprite(this.x, this.y - Math.round((this.displayHeight || 48) * 0.45), 'vfx_impact', 0);
+            if (spark && typeof spark.setDepth === 'function') spark.setDepth(Math.floor(this.y) + 12);
+            if (spark && spark.anims && typeof spark.play === 'function' && this.scene.anims.exists('fx-impact-hit')) {
+                spark.play('fx-impact-hit');
+            }
+            if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(200, () => { if (spark && typeof spark.destroy === 'function') spark.destroy(); });
+            } else if (spark && typeof spark.destroy === 'function') {
+                spark.destroy();
+            }
+        }
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
             if (this._hurtTintTimer && typeof this._hurtTintTimer.remove === 'function') {
                 this._hurtTintTimer.remove();
