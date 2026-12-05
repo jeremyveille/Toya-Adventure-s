@@ -246,9 +246,9 @@ class WorldScene extends Phaser.Scene {
                 let cy = py + ts/2;
 
                 if (cell === 'T') {
-                    this.createTree(cx, cy, ts, false);
+                    this.createTree(cx, cy, ts, false, x, y, layout, width, height);
                 } else if (cell === 't') {
-                    this.createTree(cx, cy, ts, true);
+                    this.createTree(cx, cy, ts, true, x, y, layout, width, height);
                 } else if (cell === 'C') {
                     this.createCliff(cx, cy, ts, x, y, layout, width, height);
                 } else if (cell === 'H') {
@@ -320,16 +320,52 @@ class WorldScene extends Phaser.Scene {
             this.createAltar(this.currentMapData.altar, ts);
         }
 
-        // Détails floraux décoratifs (sans collision) pour enrichir la prairie / clairière
+        // Détails naturels déterministes au sol (fleurs, fougères, racines, champignons — zéro répétition aléatoire)
         if (!this.isIndoorMap && (this.targetMapName === "Village" || this.targetMapName === "Clairiere") &&
-            this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_flower_patch')) {
+            this.textures && typeof this.textures.exists === 'function') {
+            const hasTex = (k) => this.textures.exists(k);
             for (let y = 1; y < height - 1; y++) {
                 for (let x = 1; x < width - 1; x++) {
-                    if (layout[y][x] === '.' && ((x * 29 + y * 17) % 37 === 0)) {
-                        const fl = this.add.sprite(x * ts + ts / 2, y * ts + ts * 0.65, 'prop_flower_patch');
+                    if (layout[y][x] !== '.') continue;
+                    // Éviter l'encombrement directement autour du spawn, des bâtiments ou des chemins
+                    const nearPathOrBld = layout[y - 1][x] === 'H' || layout[y + 1][x] === 'H' ||
+                        layout[y][x - 1] === 'S' || layout[y][x + 1] === 'S' || layout[y - 1][x] === 'S';
+                    if (nearPathOrBld) continue;
+
+                    const adjTree = layout[y - 1][x] === 'T' || layout[y + 1][x] === 'T' ||
+                        layout[y][x - 1] === 'T' || layout[y][x + 1] === 'T' ||
+                        layout[y - 1][x] === 't' || layout[y + 1][x] === 't';
+                    const h = Math.abs((x * 73 + y * 139 + x * y * 19)) % 97;
+                    const ox = ((x * 23 + y * 11) % 21) - 10;
+                    const oy = ((x * 13 + y * 29) % 17) - 8;
+                    const dx = x * ts + ts / 2 + ox;
+                    const dy = y * ts + ts * 0.65 + oy;
+
+                    if (adjTree && h < 8 && hasTex('prop_fern')) {
+                        const fn = this.add.sprite(dx, dy, 'prop_fern');
+                        fn.setOrigin(0.5, 0.85);
+                        fn.setScale(0.55);
+                        fn.setDepth(2.4);
+                    } else if (adjTree && h >= 8 && h < 13 && hasTex('prop_mushroom_patch')) {
+                        const ms = this.add.sprite(dx, dy, 'prop_mushroom_patch');
+                        ms.setOrigin(0.5, 0.85);
+                        ms.setScale(0.52);
+                        ms.setDepth(2.4);
+                    } else if (adjTree && h === 14 && hasTex('prop_roots')) {
+                        const rt = this.add.sprite(dx, dy, 'prop_roots');
+                        rt.setOrigin(0.5, 0.85);
+                        rt.setScale(0.6);
+                        rt.setDepth(2.3);
+                    } else if (!adjTree && h >= 20 && h < 24 && hasTex('prop_flower_patch')) {
+                        const fl = this.add.sprite(dx, dy, 'prop_flower_patch');
                         fl.setOrigin(0.5, 0.85);
-                        fl.setScale(0.55);
-                        fl.setDepth(2.5);
+                        fl.setScale(0.52);
+                        fl.setDepth(2.4);
+                    } else if (!adjTree && h === 31 && hasTex('prop_flower_wild')) {
+                        const fw = this.add.sprite(dx, dy, 'prop_flower_wild');
+                        fw.setOrigin(0.5, 0.85);
+                        fw.setScale(0.52);
+                        fw.setDepth(2.4);
                     }
                 }
             }
@@ -749,28 +785,48 @@ class WorldScene extends Phaser.Scene {
         return sprite;
     }
 
-    createTree(cx, cy, ts, isSmall) {
-        if (!isSmall) {
-            // Grand Arbre Volumétrique 2.5D (variantes chênes / pins cohérentes SpriteKiln)
-            let trunkBaseY = cy + ts * 0.35;
-            // Collider restreint strictement au tronc au sol (~36x18 px)
-            this.createWall(cx, trunkBaseY, 36, 18);
+    createTree(cx, cy, ts, isSmall, tx = null, ty = null, layout = null, width = 0, height = 0) {
+        const gridX = (tx !== null) ? tx : Math.floor(cx / ts);
+        const gridY = (ty !== null) ? ty : Math.floor(cy / ts);
+        const isBorder = Boolean(layout && width > 0 && height > 0 && (gridX === 0 || gridX === width - 1 || gridY === 0 || gridY === height - 1));
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
 
-            const largePool = ['tex_tree', 'prop_tree_oak_var1', 'prop_tree_oak_var2', 'prop_tree_pine', 'prop_tree_pine_var1']
-                .filter(k => this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+        // Micro-décalage organique déterministe pour briser l'effet « grille » sans altérer les couloirs étroits
+        const nearInteractive = Boolean(layout && gridX > 0 && gridX < width - 1 && gridY > 0 && gridY < height - 1 && (
+            layout[gridY][gridX - 1] === 'd' || layout[gridY][gridX + 1] === 'd' ||
+            layout[gridY - 1][gridX] === 'd' || layout[gridY + 1][gridX] === 'd' ||
+            layout[gridY][gridX - 1] === 'H' || layout[gridY][gridX + 1] === 'H'
+        ));
+        const hashVal = Math.abs(Math.imul(gridX + 3, 73856093) ^ Math.imul(gridY + 7, 19349663));
+        const jx = nearInteractive ? 0 : (((hashVal % 19) - 9) * (isBorder ? 1.1 : 0.9));
+        const jy = nearInteractive ? 0 : ((((hashVal >> 4) % 15) - 7) * (isBorder ? 1.15 : 0.85));
+        const txPos = Math.round(cx + jx);
+        const tyPos = Math.round(cy + jy);
+
+        const isWildArea = (this.targetMapName === 'Village' && gridY >= 17) ||
+            (this.targetMapName === 'Clairiere' && gridX >= 19);
+
+        if (!isSmall) {
+            // Grand Arbre Volumétrique 2.5D (variété naturelle non-périodique chêne / érable / pin / arbre mort)
+            const trunkBaseY = Math.round(tyPos + ts * 0.35);
+            this.createWall(txPos, trunkBaseY, 36, 18);
+
+            const basePool = isWildArea
+                ? ['prop_tree_pine', 'prop_tree_pine_var1', 'tex_tree', 'prop_tree_oak_var1', 'prop_tree_oak_var2', 'prop_tree_dead']
+                : ['tex_tree', 'prop_tree_oak_var1', 'prop_tree_oak_var2', 'prop_tree_pine', 'prop_tree_pine_var1'];
+            const largePool = basePool.filter(hasTex);
             const variantKey = largePool.length > 0
-                ? largePool[Math.abs(Math.floor(cx / ts) * 7 + Math.floor(cy / ts) * 13) % largePool.length]
+                ? largePool[hashVal % largePool.length]
                 : 'tex_tree';
 
-            let tree = this.add.sprite(cx, trunkBaseY + 5, variantKey);
+            const tree = this.add.sprite(txPos, trunkBaseY + 5, variantKey);
             tree.setOrigin(0.5, 0.95);
-            const shadowKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_shadow_large'))
-                ? 'prop_shadow_large'
-                : 'tex_shadow';
-            let shadow = this.add.sprite(cx, trunkBaseY, shadowKey);
-            if (shadowKey === 'tex_shadow') shadow.setScale(1.6, 1.0);
-            else shadow.setScale(0.9, 0.75);
-            let baseDepth = (typeof DepthSortSystem !== 'undefined' && DepthSortSystem)
+            const shadowKey = hasTex('prop_shadow_large') ? 'prop_shadow_large' : 'tex_shadow';
+            const shadow = this.add.sprite(txPos, trunkBaseY, shadowKey);
+            if (shadowKey === 'tex_shadow') shadow.setScale(1.45, 0.9);
+            else shadow.setScale(0.85, 0.7);
+            if (typeof shadow.setAlpha === 'function') shadow.setAlpha(0.75);
+            const baseDepth = (typeof DepthSortSystem !== 'undefined' && DepthSortSystem)
                 ? DepthSortSystem.applyTrunkDepth(tree, trunkBaseY + 5, 0)
                 : this._applyDepth(tree);
             if (typeof DepthSortSystem !== 'undefined' && DepthSortSystem) {
@@ -784,8 +840,8 @@ class WorldScene extends Phaser.Scene {
                 this.occlusionManager.register(
                     tree,
                     {
-                        minX: cx - 64,
-                        maxX: cx + 64,
+                        minX: txPos - 64,
+                        maxX: txPos + 64,
                         minY: trunkBaseY - 150,
                         maxY: trunkBaseY - 20
                     },
@@ -793,22 +849,31 @@ class WorldScene extends Phaser.Scene {
                     baseDepth
                 );
             }
+
+            // Sur les bordures forestières, ajouter une seconde cime décalée (profondeur forêt continue, fin de l'effet mur droit)
+            if (isBorder && (hashVal % 3 === 0) && hasTex('prop_tree_small_var1')) {
+                const bgOffX = ((hashVal >> 8) % 2 === 0 ? -24 : 24);
+                const bgOffY = (gridY === 0) ? -14 : (gridY === height - 1 ? 14 : -10);
+                const subTree = this.add.sprite(txPos + bgOffX, trunkBaseY + bgOffY, 'prop_tree_small_var1');
+                subTree.setOrigin(0.5, 0.95);
+                this._applyDepth(subTree, 0, { baseY: trunkBaseY + bgOffY });
+            }
         } else {
             // Petit Arbre Volumétrique 2.5D
-            let trunkBaseY = cy + ts * 0.25;
-            this.createWall(cx, trunkBaseY, 24, 14);
+            const trunkBaseY = Math.round(tyPos + ts * 0.25);
+            this.createWall(txPos, trunkBaseY, 24, 14);
 
-            const smallPool = ['tex_tree_small', 'prop_tree_small_var1']
-                .filter(k => this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+            const smallPool = ['tex_tree_small', 'prop_tree_small_var1'].filter(hasTex);
             const smallKey = smallPool.length > 0
-                ? smallPool[Math.abs(Math.floor(cx / ts) * 5 + Math.floor(cy / ts) * 11) % smallPool.length]
+                ? smallPool[hashVal % smallPool.length]
                 : 'tex_tree_small';
 
-            let tree = this.add.sprite(cx, trunkBaseY + 4, smallKey);
+            const tree = this.add.sprite(txPos, trunkBaseY + 4, smallKey);
             tree.setOrigin(0.5, 0.95);
-            let shadow = this.add.sprite(cx, trunkBaseY, 'tex_shadow');
-            shadow.setScale(1.05, 0.75);
-            let baseDepth = (typeof DepthSortSystem !== 'undefined' && DepthSortSystem)
+            const shadow = this.add.sprite(txPos, trunkBaseY, 'tex_shadow');
+            shadow.setScale(0.95, 0.65);
+            if (typeof shadow.setAlpha === 'function') shadow.setAlpha(0.75);
+            const baseDepth = (typeof DepthSortSystem !== 'undefined' && DepthSortSystem)
                 ? DepthSortSystem.applyTrunkDepth(tree, trunkBaseY + 4, 0)
                 : this._applyDepth(tree);
             if (typeof DepthSortSystem !== 'undefined' && DepthSortSystem) {
@@ -821,8 +886,8 @@ class WorldScene extends Phaser.Scene {
                 this.occlusionManager.register(
                     tree,
                     {
-                        minX: cx - 32,
-                        maxX: cx + 32,
+                        minX: txPos - 32,
+                        maxX: txPos + 32,
                         minY: trunkBaseY - 90,
                         maxY: trunkBaseY - 15
                     },
