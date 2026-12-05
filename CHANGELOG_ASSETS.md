@@ -1,5 +1,17 @@
 # TOYA ADVENTURE'S — Journal des Changements Assets (`CHANGELOG_ASSETS.md`)
 
+## [3.0.0] — 2026-12-05 — Refonte Graphique Intégrale des Personnages HD 16/32-bit (SpriteKiln ComfyUI)
+
+### Synthèse Chiffrée
+- **241 / 241 assets graphiques actifs** validés (`validate_assets.js`, 0 erreur, 0 avertissement) + **6 pistes OST MP3** (`2,44 Mo`), verrou `assets/collection.webp` (`1 422 058 o`) intact.
+- **Toya V3 (`64×96` HD 1×1 natif)** : référence maîtresse `toya_master_ref.png` + turnaround 8 directions `SK_Rotate8Directions` (`assets/characters/toya_refs/dir_*.png`) + **21 feuilles d'animation fluides** (4 à 8 frames, dont nouvelles `toya_attack_heavy.png` 8f et `toya_cast.png` 8f, sans fente de taille) + **12 calques d'équipement `256×96`**.
+- **19 PNJ distincts (`64×96`) + 19 feuilles idle 4 frames (`*_sheet.png`)** : 9 PNJ canoniques refondus + **10 nouveaux archétypes** (`farmer`, `lumberjack`, `miner`, `fisher`, `child`, `healer`, `cook`, `warrior`, `rogue`, `druid`), avec 2 régénérations ciblées post-critique (`npc_merchant` & `npc_warrior`).
+- **14 Monstres & Boss originaux + 14 feuilles 6 frames (`*_sheet.png`)** : `48×48` (`slime_charger`, `spider`), `96×96` (`goblin_shooter`, `wolf`, nouveau `boar`, `skeleton`, `bandit`, `forest_creature`, nouveau `fire_elemental`, nouveau `whelp_dragon`, `ancient_spirit`), `128×128` (`golem`, `mini_boss_warden`), et **Boss Colossal `192×192`** (`boss_guardian`).
+- **Intégration Phaser 2.5D & Outil Studio** : `Player.js` (hitbox pieds `22×14`), `Enemy.js` (hitboxes multi-tailles, frame blessure `5`, barre PV pixel-art au-dessus des ennemis blessés, télégraphe `!` dégagé), `WorldScene.js` & `maps.js` (PNJ animés 4f + nouveaux habitants/monstres sauvages dans `Village`), `BattleScene.js` (`64×96 @2×` vs Boss `192×192 @2×`), et **`CharacterShowcaseScene` 4 modes** (`inspector`, `humanoids`, `bestiary`, `sandbox`).
+- **Tests & QA Live** : **344 / 344 tests PASS**, **2 passes de 10 captures Chrome live** (0 erreur console / 0 exception / 0 404).
+
+---
+
 ## [2.2.0] — 2026-12-04 — Refonte et Harmonisation Intégrale des Personnages & Intégration Phaser
 
 ### Synthèse Chiffrée

@@ -1,9 +1,29 @@
-# TOYA ADVENTURE'S V2.2 — Rapport d'Assurance Qualité Visuelle, Personnages & Audio (`VISUAL_QA.md`)
+# TOYA ADVENTURE'S V3.0 — Rapport d'Assurance Qualité Visuelle, Personnages & Audio (`VISUAL_QA.md`)
 
-> Vérification exécutée en **triple contrôle** (Itération 9 — Refonte et Harmonisation Intégrale des Personnages) :
-> 1. **QA Assets Automatisée** : `node scripts/spritekiln/validate_assets.js` (**204 / 204 assets validés, 0 erreur, 0 avertissement**).
-> 2. **Tests Automatisés Complets** : `npm test` (**344 / 344 tests PASS, 0 échec**, incluant `SK-30` verrouillant **100 % densité 2×2 / 0 mixel / 0 halo semi-transparent / ancrage pieds ±0–2 px** sur Toya, 9 PNJ, 11 ennemis/boss et 12 calques + `SK-31` vérifiant l'intégration Phaser et `CharacterShowcaseScene`).
-> 3. **Scène d'Étalonnage Dédiée + Inspection Chrome Live** : `CharacterShowcaseScene` (`?showcase=characters` / `?showcase=bestiary`), **6 captures AVANT** vs **2 passes de captures APRÈS** (12 captures live inspectées visuellement, 0 erreur console / 0 exception / 0 404).
+> Vérification exécutée en **triple contrôle** (Itération 10 — Refonte Graphique Intégrale des Personnages V3 HD 16/32-bit) :
+> 1. **QA Assets Automatisée** : `node scripts/spritekiln/validate_assets.js` (**241 / 241 assets validés, 0 erreur, 0 avertissement**, verrou `assets/collection.webp` = `1 422 058 o` intact).
+> 2. **Tests Automatisés Complets** : `npm test` (**344 / 344 tests PASS, 0 échec**, incluant `SK-08..SK-31` vérifiant Toya `64×96` 8 directions & 19 animations fluides, 12 calques équipement `64×96`, 19 PNJ + feuilles 4 frames, 14 monstres/boss `48..192 px` + feuilles 6 frames, alpha binaire strict, ancrage pieds verrouillé, barre de PV ennemis et `CharacterShowcaseScene` 4 modes).
+> 3. **Inspection Visuelle Réelle en 2 Passes (Planches SpriteKiln + 10 Captures Chrome Live)** : critique impitoyable des planches ComfyUI-SpriteKiln (`qa_toya_8dir_v3.png`, `qa_npcs_v3.png`, `qa_monsters_v3.png`) puis **2 passes de 10 captures Chrome headless live** (`char_v3_after/` → `char_v3_final/`, **0 erreur console / 0 exception / 0 404**).
+
+---
+
+## 0B. Synthèse Live V3.0 — Refonte Graphique Intégrale des Personnages HD 16/32-bit (Références Utilisateur)
+
+### Pipeline 100 % Local Open-Weight (ComfyUI + `ComfyUI-SpriteKiln` + `animate_sprite_hd.js`)
+- **Toya (`64×96`, 8 directions, 21 feuilles + 12 calques équipement)** : génération de la référence maîtresse `toya_master_ref.png` + turnaround `SK_Rotate8Directions` (`dir_S` à `dir_SE`) sur `Qwen Image 2.1 Turbo Int8` (Apache 2.0), puis animation squelettique 2D sans scintillement (`scripts/v3_chars/animate_sprite_hd.js`) produisant **19 animations fluides** (`Idle 4f×8`, `Walk 6f×8`, `Run 6f×8`, `Sword 6f×4`, `Heavy 8f×4`, `Cast 8f×4`, `Bow 6f×4`, `Wood/Mine/Herb/Fish 6f`, `Craft 6f`, `Dodge 6f`, `Interact/Block/Hurt/Potion 4f`, `Victory 6f`, `Death 8f`) et **12 calques modulaires `256×96`**.
+- **19 PNJ Distincts (`64×96` + 19 feuilles idle 4 frames)** : 9 PNJ canoniques (`guide`, `elder`, `villager`, `blacksmith`, `merchant`, `artisan`, `guard`, `explorer`, `alchemist`) + **10 nouveaux archétypes** (`farmer`, `lumberjack`, `miner`, `fisher`, `child`, `healer`, `cook`, `warrior`, `rogue`, `druid`).
+- **14 Monstres & Boss Originaux (`48×48` à `192×192` + 14 feuilles 6 frames)** : Petits `48×48` (`slime_charger`, `spider`), Standards `96×96` (`goblin_shooter`, `wolf`, `boar`, `skeleton`, `bandit`, `forest_creature`, `fire_elemental`, `whelp_dragon`, `ancient_spirit`), Grands `128×128` (`golem`, `mini_boss_warden`), et Boss Colossal `192×192` (`boss_guardian`).
+
+### Défauts Réels Détectés & Corrigés par Autocritique Visuelle (2 Passes)
+1. **Critique Planches SpriteKiln (`qa_npcs_v3.png`)** :
+   - `npc_merchant` ressemblait trop à `npc_alchemist` (chapeau de sorcière rouge + bâton identique) → régénéré en véritable marchand itinérant (béret turquoise à plume, manteau moutarde/fourrure, caisse en bois + lanterne en laiton).
+   - `npc_warrior` présentait une petite ombre ovale grise incrustée sous les bottes → régénéré proprement sans aucune ombre incrustée.
+2. **Critique 10 Captures Chrome Live (`char_v3_after/` → `char_v3_final/`)** :
+   - Micro-fente horizontale d'1 px à la taille de Toya en zoom `2×` sur les frames de bobbing (`01_showcase_inspector.png`) → pontage interne + chevauchement torse/hanches dans `articulateHumanoid`, recompilation des 21 feuilles Toya + 19 feuilles PNJ, re-vérifié 100 % étanche en live.
+   - Chevauchement mineur entre la barre de PV et le marqueur `!` de télégraphe sur les Slimes `48×48` (`08_live_village_wild_monsters.png`) → `markerOffsetY = Math.round((displayHeight || 64) * 0.90) + 22` dans `Enemy.js`, séparation nette re-vérifiée.
+   - Proximité entre `[E] Parler` et le marqueur `!` au-dessus du Guide `64×96` (`06_live_village_hub.png`) → prompt tutoriel remonté en `y = 5.85` dans `WorldScene.js`.
+   - Troncature de quelques libellés longs dans le `CharacterShowcaseScene` (`02`/`03`) → libellés français courts et complets.
+- **Scènes Live Validées (`char_v3_final/`)** : `01_showcase_inspector.png` (inspecteur interactif 34 sujets + 8-dir + hitbox/ancre/ombre), `02_showcase_humanoids_20.png` (alignement Toya + 19 PNJ), `03_showcase_bestiary_14.png` (bestiaire 48..192 px), `04_showcase_sandbox_25d.png` (sandbox profondeur/occlusion), `05_live_clairiere.png`, `06_live_village_hub.png` (Place vivante : Guide, Soigneuse, Marchand), `07_live_village_forge_inn.png` (Borin, Milo, Cuisinier), `08_live_village_wild_monsters.png` (Loup + Slime blessé avec barre PV & télégraphe `!`), `09_live_sanctuary.png`, et `10_live_battle_boss_192.png` (duel épique Toya `64×96 @2×` vs Boss Gardien `192×192 @2×` sans aucun clipping).
 
 ---
 

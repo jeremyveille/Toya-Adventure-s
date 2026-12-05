@@ -145,3 +145,20 @@
   - **Intégration Phaser** (`assets.js`, `WorldScene.js`, `Enemy.js`, `BattleScene.js`, `maps.js`) : `scale 1.0` natif + `origin (0.5, 0.95)`, filtrage `NEAREST`, ombres humanoïdes unifiées `(0.85, 0.55)`, `!` à `footY - 64` (PNJ) et dynamique (ennemis), animations 4 frames actives sur `Enemy`, échelles entières **`2×`** en `BattleScene` sur plan de sol commun `y = 427`, `village_craft_atelier` décalé hors de l'arbre `(25, 11)`.
   - **Scène d'étalonnage & Tests** : création de `src/scenes/CharacterShowcaseScene.js` (`?showcase=characters` / `?showcase=bestiary`), branchée dans `index.html`, `main.js` et `HeadlessPhaser.js` ; ajout des tests `SK-30` & `SK-31` (**344 / 344 tests PASS**, **204 / 204 assets PASS**, **0 erreur Chrome live**).
 - **Note qualité** : **93.5 / 100 → 94.5 / 100 (+1.0 pt)**.
+
+## Itération 10 — Refonte Graphique Intégrale des Personnages V3 HD 16/32-bit (SpriteKiln ComfyUI)
+- **Date** : 2026-12-05
+- **Objectif** : Reconstruire intégralement Toya, 19 PNJ et 14 monstres/boss en pixel-art HD 16/32-bit semi-chibi 3 têtes inspiré des deux planches de référence fournies par l'utilisateur, via **ComfyUI + `ComfyUI-SpriteKiln`** (`Qwen Image 2.1 Turbo Int8` + `SK_Rotate8Directions`, Apache 2.0, 0 €), avec intégration 2.5D complète et outil `CharacterShowcaseScene` 4 modes.
+- **Modifications réalisées** :
+  - **Toya V3 (`64×96`, 8 directions, 21 feuilles + 12 calques équipement)** : génération master + turnaround 8-dir ComfyUI-SpriteKiln, compilation de **19 animations fluides** (`Idle 4f`, `Walk 6f`, `Run 6f`, `Sword 6f`, `Heavy 8f`, `Cast 8f`, `Bow 6f`, récoltes/pêche/craft/esquive 6f, blocage/blessure/potion/interact 4f, victoire 6f, mort 8f) + 12 calques `256×96` via `scripts/v3_chars/pixel_rig_hd.js` et `animate_sprite_hd.js`.
+  - **19 PNJ (`64×96` + 19 feuilles idle 4 frames)** : 9 PNJ canoniques + 10 nouveaux archétypes (`farmer`, `lumberjack`, `miner`, `fisher`, `child`, `healer`, `cook`, `warrior`, `rogue`, `druid`).
+  - **14 Monstres & Boss (`48..192 px` + 14 feuilles 6 frames)** : ajout de `boar`, `fire_elemental`, `whelp_dragon` et Boss colossal `boss_guardian` `192×192`.
+  - **Phaser & Showcase** : `assets.js`, `Player.js` (hitbox `22×14`), `Enemy.js` (hitboxes multi-tailles, barre PV pixel-art, télégraphe `!` dégagé), `WorldScene.js` + `maps.js` (idle 4f PNJ, habitants/monstres sauvages dans `Village`), `BattleScene.js` (`64×96 @2×` vs Boss `192×192 @2×`), `CharacterShowcaseScene.js` (4 modes : Inspecteur 34 sujets, Alignement 20 Humanoïdes, Bestiaire 14 Créatures, Sandbox 2.5D).
+- **Autocritique visuelle réelle & itérations correctives** :
+  1. Planche `qa_npcs_v3.png` : `npc_merchant` trop proche de `npc_alchemist` et `npc_warrior` portant une ombre ovale sous les bottes → régénérés tous les deux proprement via SpriteKiln et re-validés.
+  2. Captures Chrome live (`char_v3_after/` → `char_v3_final/`, 10 vues) : micro-fente horizontale d'1 px à la taille de Toya en zoom `2×` corrigée dans `articulateHumanoid` (recompilation des 21 feuilles Toya + 19 feuilles PNJ), chevauchement barre PV / `!` télégraphe sur Slime `48×48` éliminé dans `Enemy.js`, prompt `[E] Parler` recalibré au-dessus du Guide `64×96`, et libellés français complets dans le Showcase.
+- **Tests & Validation** :
+  - `node scripts/spritekiln/validate_assets.js` : **241 / 241 PASS (0 erreur, 0 avertissement)**, `collection.webp` (`1 422 058 o`) intact.
+  - `npm test` : **344 / 344 PASS** (`SK-08..SK-31` actualisés pour le canon V3).
+  - Chrome headless live (10 vues) : **0 erreur console, 0 exception, 0 404**.
+- **Note qualité** : **94.5 / 100 → 95.5 / 100 (+1.0 pt)**.
