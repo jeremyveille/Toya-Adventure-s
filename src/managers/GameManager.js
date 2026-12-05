@@ -707,6 +707,8 @@ class GameManager {
         const tool = this.equipment && this.equipment.tool;
         if (tool && tool.id === 'hatchet' && (resourceId === 'wood' || resourceId === 'herb')) {
             base += (tool.harvestBonus || 1);
+        } else if (tool && tool.id === 'pickaxe_miner' && (resourceId === 'stone' || resourceId === 'copper' || resourceId === 'iron' || resourceId === 'crystal' || resourceId === 'rare_ore')) {
+            base += (tool.harvestBonus || 1);
         }
         return base;
     }
@@ -720,6 +722,17 @@ class GameManager {
         if (itemId === 'sword_upgrade') {
             if (this.removeItem('sword_upgrade', 1)) {
                 this.player.damage = (this.player.damage || 20) + 4;
+                this.save();
+                return true;
+            }
+            return false;
+        }
+        if (itemId === 'food_stew') {
+            if (this.removeItem('food_stew', 1)) {
+                this.player.hp = Math.min(this.player.maxHp, this.player.hp + 50);
+                if (typeof this.player.stamina === 'number') {
+                    this.player.stamina = Math.min(this.player.maxStamina || 100, this.player.stamina + 50);
+                }
                 this.save();
                 return true;
             }

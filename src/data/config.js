@@ -25,7 +25,7 @@ const GameConfig = {
         cameraShakeEnabled: true,
         reducedMotion: false
     },
-    initialUnlockedRecipes: ["bridge", "potion", "hatchet", "reinforced_staff"],
+    initialUnlockedRecipes: ["bridge", "potion", "hatchet", "reinforced_staff", "pickaxe_miner", "armor_leather"],
     resources: {
         "wood": { id: "wood", name: "Bois", category: "wood", rarity: "common", biome: "meadow", iconKey: "item_wood" },
         "stone": { id: "stone", name: "Pierre", category: "stone", rarity: "common", biome: "meadow", iconKey: "item_stone" },
@@ -50,6 +50,8 @@ const GameConfig = {
         "potion": { name: "Potion de Soin", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "potion", name: "Potion de Soin", qty: 1, iconKey: "item_potion"} },
         "hatchet": { name: "Hachette de Récolte", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}, {id: "herb", qty: 1}], result: {id: "hatchet", name: "Hachette de Récolte", qty: 1, iconKey: "item_hatchet", slot: "tool", harvestBonus: 1} },
         "reinforced_staff": { id: "reinforced_staff", name: "Bâton renforcé", cost: [{id: "wood", qty: 2}, {id: "stone", qty: 1}], result: {id: "reinforced_staff", name: "Bâton renforcé", qty: 1, iconKey: "item_reinforced_staff", slot: "weapon", damageBonus: 10} },
+        "pickaxe_miner": { id: "pickaxe_miner", name: "Pioche de Mineur", cost: [{id: "stone", qty: 2}, {id: "wood", qty: 2}], result: {id: "pickaxe_miner", name: "Pioche de Mineur", qty: 1, iconKey: "equip_icon_pickaxe_miner", slot: "tool", harvestBonus: 1} },
+        "armor_leather": { id: "armor_leather", name: "Armure de Cuir", cost: [{id: "fiber", qty: 3}, {id: "wood", qty: 2}], result: {id: "armor_leather", name: "Armure de Cuir", qty: 1, iconKey: "equip_icon_armor_leather", slot: "armor", defenseBonus: 5} },
         "sword_iron": { id: "sword_iron", name: "Épée de Fer", cost: [{id: "copper", qty: 2}, {id: "wood", qty: 1}], result: {id: "sword_iron", name: "Épée de Fer", qty: 1, iconKey: "equip_icon_sword_iron", slot: "weapon", damageBonus: 18} }
     }
 };
