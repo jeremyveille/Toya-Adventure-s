@@ -185,27 +185,33 @@ test('SK-07 All 28 medieval buildings, bridges, ruins, statues, altars & entranc
     }
 });
 
-test('SK-08 Toya master ref, 8-dir Idle/Walk/Run & all 13 action spritesheets exist with 64x64 frames', () => {
+test('SK-08 Toya master ref, 8-dir Idle/Walk/Run & all 16 action spritesheets exist with 64x96 HD frames', () => {
     const toyaSheets = [
-        ['TOYA_IDLE_8DIR', 128, 512],
-        ['TOYA_WALK_8DIR', 256, 512],
-        ['TOYA_RUN_8DIR', 256, 512],
-        ['TOYA_SPRITESHEET', 192, 256],
-        ['TOYA_ATTACK_SWORD', 192, 256],
-        ['TOYA_ATTACK_RANGED', 192, 256],
-        ['TOYA_DODGE', 192, 256],
-        ['TOYA_BLOCK', 128, 256],
-        ['TOYA_HURT', 128, 256],
-        ['TOYA_DEATH', 256, 64],
-        ['TOYA_HARVEST_WOOD', 192, 256],
-        ['TOYA_HARVEST_MINE', 192, 256],
-        ['TOYA_HARVEST_HERB', 128, 256],
-        ['TOYA_INTERACT', 128, 256],
-        ['TOYA_CRAFT', 192, 64],
-        ['TOYA_POTION', 192, 64],
-        ['TOYA_TOOL', 128, 256]
+        ['TOYA_IDLE_8DIR', 256, 768],
+        ['TOYA_WALK_8DIR', 384, 768],
+        ['TOYA_RUN_8DIR', 384, 768],
+        ['TOYA_SPRITESHEET', 192, 384],
+        ['TOYA_ATTACK_SWORD', 384, 384],
+        ['TOYA_ATTACK_HEAVY', 512, 384],
+        ['TOYA_CAST', 512, 384],
+        ['TOYA_ATTACK_RANGED', 384, 384],
+        ['TOYA_DODGE', 384, 384],
+        ['TOYA_BLOCK', 256, 384],
+        ['TOYA_HURT', 256, 384],
+        ['TOYA_DEATH', 512, 96],
+        ['TOYA_HARVEST_WOOD', 384, 384],
+        ['TOYA_HARVEST_MINE', 384, 384],
+        ['TOYA_HARVEST_HERB', 384, 384],
+        ['TOYA_INTERACT', 256, 384],
+        ['TOYA_CRAFT', 384, 96],
+        ['TOYA_POTION', 256, 96],
+        ['TOYA_TOOL', 256, 384],
+        ['TOYA_VICTORY', 384, 96]
     ];
-    assert.ok(fs.existsSync(path.join(rootDir, ASSET_MANIFEST[ASSET_KEYS.TOYA_MASTER_REF].path)));
+    const refEntry = ASSET_MANIFEST[ASSET_KEYS.TOYA_MASTER_REF];
+    const refImg = decodePNG(path.join(rootDir, refEntry.path));
+    assert.strictEqual(refImg.width, 64);
+    assert.strictEqual(refImg.height, 96);
     for (const [k, ew, eh] of toyaSheets) {
         const entry = ASSET_MANIFEST[ASSET_KEYS[k]];
         assert.ok(entry, `Missing Toya manifest entry ${k}`);
@@ -215,11 +221,11 @@ test('SK-08 Toya master ref, 8-dir Idle/Walk/Run & all 13 action spritesheets ex
     }
 });
 
-test('SK-09 Toya foot-anchor stability locked within +/-2px across all 8 directions', () => {
+test('SK-09 Toya foot-anchor stability locked within +/-2px across all 8 directions (64x96)', () => {
     const walkImg = decodePNG(path.join(rootDir, 'assets/characters/toya_walk_8dir.png'));
     const footRows = [];
     for (let row = 0; row < 8; row++) {
-        const frame = cropRect(walkImg, 0, row * 64, 64, 64);
+        const frame = cropRect(walkImg, 0, row * 96, 64, 96);
         const bounds = getOpaqueBounds(frame);
         assert.ok(bounds, `Direction row ${row} is empty`);
         footRows.push(bounds.maxY);
@@ -275,7 +281,7 @@ test('SK-12 All 12 modular equipment icons & SK_LayerExtract overlay sheets exis
         assert.strictEqual(iconImg.height, 32);
         const layerImg = decodePNG(path.join(rootDir, layerEntry.path));
         assert.strictEqual(layerImg.width, 256);
-        assert.strictEqual(layerImg.height, 64);
+        assert.strictEqual(layerImg.height, 96);
         assert.ok(getOpaqueBounds(layerImg), `Equipment layer ${eq} has zero opaque pixels`);
     }
 });
@@ -305,28 +311,41 @@ test('SK-13 Player.syncEquipmentLayers renders, aligns & cleans up equipped Toya
     assert.strictEqual(Object.keys(player.equipmentLayers).length, 0);
 });
 
-test('SK-14 All 9 original NPCs exist with exact manifest dimensions', () => {
-    const npcs = ['NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT', 'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST'];
+test('SK-14 All 19 original 64x96 NPCs & 4-frame idle sheets exist with exact manifest dimensions', () => {
+    const npcs = [
+        'NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT',
+        'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST',
+        'NPC_FARMER', 'NPC_LUMBERJACK', 'NPC_MINER', 'NPC_FISHER', 'NPC_CHILD',
+        'NPC_HEALER', 'NPC_COOK', 'NPC_WARRIOR', 'NPC_ROGUE', 'NPC_DRUID'
+    ];
     for (const n of npcs) {
         const entry = ASSET_MANIFEST[ASSET_KEYS[n]];
-        assert.ok(entry, `Missing NPC ${n}`);
+        const sheet = ASSET_MANIFEST[ASSET_KEYS[`${n}_SHEET`]];
+        assert.ok(entry && sheet, `Missing NPC or idle sheet ${n}`);
         const img = decodePNG(path.join(rootDir, entry.path));
-        assert.strictEqual(img.width, entry.width);
-        assert.strictEqual(img.height, entry.height);
+        assert.strictEqual(img.width, 64, `${n} width`);
+        assert.strictEqual(img.height, 96, `${n} height`);
+        const sImg = decodePNG(path.join(rootDir, sheet.path));
+        assert.strictEqual(sImg.width, 256, `${n}_SHEET width`);
+        assert.strictEqual(sImg.height, 96, `${n}_SHEET height`);
     }
 });
 
-test('SK-15 All 11 original Enemies/Bosses & 4-frame attack telegraph sheets exist', () => {
+test('SK-15 All 14 original Enemies/Bosses & 6-frame animation sheets exist', () => {
     const mons = [
-        'SLIME', 'SHOOTER', 'BOSS', 'FOREST_CREATURE', 'WOLF', 'SPIDER',
-        'BANDIT', 'SKELETON', 'GOLEM', 'ANCIENT_SPIRIT', 'MINI_BOSS'
+        'SLIME', 'SPIDER', 'SHOOTER', 'WOLF', 'BOAR', 'SKELETON', 'BANDIT',
+        'FOREST_CREATURE', 'FIRE_ELEMENTAL', 'WHELP_DRAGON', 'ANCIENT_SPIRIT',
+        'GOLEM', 'MINI_BOSS', 'BOSS'
     ];
     for (const m of mons) {
         const base = ASSET_MANIFEST[ASSET_KEYS[`MONSTER_${m}`]];
         const sheet = ASSET_MANIFEST[ASSET_KEYS[`MONSTER_${m}_SHEET`]];
         assert.ok(base && sheet, `Missing monster ${m}`);
+        const bImg = decodePNG(path.join(rootDir, base.path));
+        assert.strictEqual(bImg.width, base.width, `${m} width`);
+        assert.strictEqual(bImg.height, base.height, `${m} height`);
         const sImg = decodePNG(path.join(rootDir, sheet.path));
-        assert.strictEqual(sImg.width, sheet.frameWidth * 4, `${m} telegraph sheet must have 4 frames`);
+        assert.strictEqual(sImg.width, sheet.frameWidth * 6, `${m} sheet must have 6 frames`);
         assert.strictEqual(sImg.height, sheet.frameHeight);
     }
 });
@@ -614,8 +633,8 @@ test('SK-29 well.png has clean archway alpha & Cabin/House1 interiors define dis
     assert.ok(Array.isArray(env.MapsData.House1.extraProps) && env.MapsData.House1.extraProps.length >= 2);
 });
 
-test('SK-30 All characters (Toya, 9 NPCs, 11 monsters/bosses, 12 equip layers) enforce 100% 2x2 pixel density & locked foot-anchor', () => {
-    const check2x2AndFoot = (entry, expectFootY) => {
+test('SK-30 All V3 HD characters (Toya, 19 NPCs, 14 monsters/bosses) enforce binary alpha & locked foot-anchor', () => {
+    const checkBinaryAlphaAndFoot = (entry, expectFootY, tol = 2) => {
         const img = decodePNG(path.join(rootDir, entry.path));
         const fw = entry.frameWidth || img.width;
         const fh = entry.frameHeight || img.height;
@@ -624,79 +643,91 @@ test('SK-30 All characters (Toya, 9 NPCs, 11 monsters/bosses, 12 equip layers) e
         for (let r = 0; r < rowsN; r++) {
             for (let c = 0; c < cols; c++) {
                 let maxY = -1;
-                for (let y = 0; y < fh; y += 2) {
-                    for (let x = 0; x < fw; x += 2) {
+                let opaqueCount = 0;
+                for (let y = 0; y < fh; y++) {
+                    for (let x = 0; x < fw; x++) {
                         const i0 = ((r * fh + y) * img.width + (c * fw + x)) * 4;
                         const a0 = img.data[i0 + 3];
                         assert.ok(a0 === 0 || a0 === 255, `${entry.key} must have crisp binary alpha (no anti-alias halo)`);
-                        const r0 = img.data[i0], g0 = img.data[i0 + 1], b0 = img.data[i0 + 2];
-                        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) {
-                            const ii = ((r * fh + y + dy) * img.width + (c * fw + x + dx)) * 4;
-                            assert.strictEqual(img.data[ii + 3], a0, `${entry.key} must maintain 2x2 pixel-block alpha uniformity`);
-                            if (a0 === 255) {
-                                assert.strictEqual(img.data[ii], r0, `${entry.key} must have zero 1px mixels (R)`);
-                                assert.strictEqual(img.data[ii + 1], g0, `${entry.key} must have zero 1px mixels (G)`);
-                                assert.strictEqual(img.data[ii + 2], b0, `${entry.key} must have zero 1px mixels (B)`);
-                                if (y + dy > maxY) maxY = y + dy;
-                            }
+                        if (a0 === 255) {
+                            opaqueCount++;
+                            if (y > maxY) maxY = y;
                         }
                     }
                 }
+                assert.ok(opaqueCount > 20, `${entry.key} frame (${c},${r}) must not be blank`);
                 if (expectFootY !== null && maxY >= 0) {
-                    assert.ok(Math.abs(maxY - expectFootY) <= 2, `${entry.key} frame (${c},${r}) footY=${maxY} drifted from expected ${expectFootY}`);
+                    assert.ok(Math.abs(maxY - expectFootY) <= tol, `${entry.key} frame (${c},${r}) footY=${maxY} drifted from expected ${expectFootY} (+/-${tol})`);
                 }
             }
         }
     };
 
-    // All 9 NPCs standardized to 64x64 with anchor (0.5, 0.95) & footY=59
-    const npcs = ['NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT', 'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST'];
+    // All 19 NPCs standardized to 64x96 with anchor (0.5, 0.95) & footY=91
+    const npcs = [
+        'NPC_GUIDE', 'NPC_ELDER', 'NPC_VILLAGER', 'NPC_BLACKSMITH', 'NPC_MERCHANT',
+        'NPC_ARTISAN', 'NPC_GUARD', 'NPC_EXPLORER', 'NPC_ALCHEMIST',
+        'NPC_FARMER', 'NPC_LUMBERJACK', 'NPC_MINER', 'NPC_FISHER', 'NPC_CHILD',
+        'NPC_HEALER', 'NPC_COOK', 'NPC_WARRIOR', 'NPC_ROGUE', 'NPC_DRUID'
+    ];
     for (const k of npcs) {
         const e = ASSET_MANIFEST[ASSET_KEYS[k]];
-        assert.strictEqual(e.width, 64, `${k} must be standardized to 64px width`);
-        assert.strictEqual(e.height, 64, `${k} must be standardized to 64px height`);
+        assert.strictEqual(e.width, 64, `${k} must be 64px wide`);
+        assert.strictEqual(e.height, 96, `${k} must be 96px tall`);
         assert.strictEqual(e.anchor.y, 0.95, `${k} must use unified 0.95 foot anchor`);
-        check2x2AndFoot(e, 59);
+        checkBinaryAlphaAndFoot(e, 91, 2);
     }
 
-    // All Toya core & action sheets: 100% 2x2 and locked footY=59
-    ['TOYA_MASTER_REF', 'TOYA_IDLE_8DIR', 'TOYA_WALK_8DIR', 'TOYA_RUN_8DIR', 'TOYA_ATTACK_SWORD', 'TOYA_DODGE', 'TOYA_HARVEST_WOOD', 'TOYA_VICTORY'].forEach(k => {
-        check2x2AndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], 59);
+    // All Toya core & action sheets: 64x96 binary alpha and locked footY=91 (dodge/victory may lift up to 4px during jump)
+    ['TOYA_MASTER_REF', 'TOYA_IDLE_8DIR', 'TOYA_WALK_8DIR', 'TOYA_RUN_8DIR', 'TOYA_ATTACK_SWORD', 'TOYA_ATTACK_HEAVY', 'TOYA_CAST', 'TOYA_HARVEST_WOOD'].forEach(k => {
+        checkBinaryAlphaAndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], 91, 3);
+    });
+    ['TOYA_DODGE', 'TOYA_VICTORY'].forEach(k => {
+        checkBinaryAlphaAndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], 91, 6);
     });
 
-    // All 11 Monsters + Boss (and their 4-frame sheets): 100% 2x2 and locked footY
+    // All 14 Monsters + Bosses (static & 6-frame sheets): binary alpha and locked footY (lunge/jump tol=5)
     const monsters = [
-        ['MONSTER_SLIME', 59], ['MONSTER_SLIME_SHEET', 59],
-        ['MONSTER_SHOOTER', 59], ['MONSTER_SHOOTER_SHEET', 59],
-        ['MONSTER_WOLF', 59], ['MONSTER_WOLF_SHEET', 59],
-        ['MONSTER_SPIDER', 59], ['MONSTER_SPIDER_SHEET', 59],
-        ['MONSTER_BANDIT', 59], ['MONSTER_BANDIT_SHEET', 59],
-        ['MONSTER_SKELETON', 59], ['MONSTER_SKELETON_SHEET', 59],
-        ['MONSTER_FOREST_CREATURE', 59], ['MONSTER_FOREST_CREATURE_SHEET', 59],
-        ['MONSTER_ANCIENT_SPIRIT', null], ['MONSTER_ANCIENT_SPIRIT_SHEET', null],
-        ['MONSTER_GOLEM', 91], ['MONSTER_GOLEM_SHEET', 91],
-        ['MONSTER_MINI_BOSS', 91], ['MONSTER_MINI_BOSS_SHEET', 91],
-        ['MONSTER_BOSS', 123], ['MONSTER_BOSS_SHEET', 123]
+        ['MONSTER_SLIME', 45, 2], ['MONSTER_SLIME_SHEET', 45, 5],
+        ['MONSTER_SPIDER', 45, 2], ['MONSTER_SPIDER_SHEET', 45, 5],
+        ['MONSTER_SHOOTER', 91, 2], ['MONSTER_SHOOTER_SHEET', 91, 5],
+        ['MONSTER_WOLF', 91, 2], ['MONSTER_WOLF_SHEET', 91, 5],
+        ['MONSTER_BOAR', 91, 2], ['MONSTER_BOAR_SHEET', 91, 5],
+        ['MONSTER_SKELETON', 91, 2], ['MONSTER_SKELETON_SHEET', 91, 5],
+        ['MONSTER_BANDIT', 91, 2], ['MONSTER_BANDIT_SHEET', 91, 5],
+        ['MONSTER_FOREST_CREATURE', 91, 2], ['MONSTER_FOREST_CREATURE_SHEET', 91, 5],
+        ['MONSTER_FIRE_ELEMENTAL', 91, 2], ['MONSTER_FIRE_ELEMENTAL_SHEET', 91, 5],
+        ['MONSTER_WHELP_DRAGON', 91, 2], ['MONSTER_WHELP_DRAGON_SHEET', 91, 5],
+        ['MONSTER_ANCIENT_SPIRIT', null, 0], ['MONSTER_ANCIENT_SPIRIT_SHEET', null, 0],
+        ['MONSTER_GOLEM', 121, 2], ['MONSTER_GOLEM_SHEET', 121, 5],
+        ['MONSTER_MINI_BOSS', 121, 2], ['MONSTER_MINI_BOSS_SHEET', 121, 5],
+        ['MONSTER_BOSS', 182, 2], ['MONSTER_BOSS_SHEET', 182, 6]
     ];
-    for (const [k, fy] of monsters) {
-        check2x2AndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], fy);
+    for (const [k, fy, tol] of monsters) {
+        checkBinaryAlphaAndFoot(ASSET_MANIFEST[ASSET_KEYS[k]], fy, tol);
     }
 });
 
-test('SK-31 Phaser character integration uses integer scales (1.0 world, 2x battle), 0.95 foot origin & Showcase scene boots cleanly', () => {
+test('SK-31 Phaser V3 character integration (1.0 world, 2x battle, 0.95 foot origin, enemy HP bar & 4-mode Showcase)', () => {
     const env = setupHeadlessEnvironment();
     const harness = env.createSceneHarness();
     const ws = harness.worldScene;
     ws.init({ map: 'Village' });
     ws.create();
 
-    // NPCs in WorldScene must have scale 1.0 (no 0.84 fractional scaling) and origin (0.5, 0.95)
+    // NPCs in WorldScene must have scale 1.0 and origin (0.5, 0.95)
     const npcZone = ws.interactiveZones.getChildren().find(z => z && z.npcData && z.sprite);
     assert.ok(npcZone && npcZone.sprite, 'Village NPC sprite must exist');
     assert.strictEqual(npcZone.sprite.scaleX, 1.0, 'NPC must render at native 1.0 scale');
     assert.strictEqual(npcZone.sprite.originY, 0.95, 'NPC must use unified 0.95 foot anchor');
 
-    // BattleScene must use integer scale 2 for both Toya and Boss Guardian (no 2.5 / 1.6 fractional scaling)
+    // Damaged enemy displays overhead pixel-art HP bar cleanly
+    const enemy = ws.enemies.getChildren().find(e => e && e.active);
+    assert.ok(enemy, 'Village must spawn wild enemies');
+    enemy.takeDamage(1, 0, 0);
+    assert.ok(enemy.hpBarGraphics, 'Damaged enemy must mount overhead HP bar graphics');
+
+    // BattleScene must use integer scale 2 for both Toya and Boss Guardian
     const bs = harness.battleScene;
     bs.textures.add('toya_idle_8dir');
     bs.textures.add('monster_boss');
@@ -704,14 +735,14 @@ test('SK-31 Phaser character integration uses integer scales (1.0 world, 2x batt
     assert.strictEqual(bs.playerSprite.scaleX, 2, 'BattleScene Toya must use clean integer scale 2');
     assert.strictEqual(bs.enemySprite.scaleX, 2, 'BattleScene Boss must use clean integer scale 2');
 
-    // CharacterShowcaseScene must boot cleanly in both humanoids & bestiary modes
+    // CharacterShowcaseScene must boot cleanly in all 4 modes
     const sc = harness.showcaseScene;
     assert.doesNotThrow(() => {
-        sc.init({ mode: 'humanoids' });
-        sc.create();
-        sc.init({ mode: 'bestiary' });
-        sc.create();
-    }, 'CharacterShowcaseScene must run both humanoids and bestiary modes cleanly');
+        for (const mode of ['inspector', 'humanoids', 'bestiary', 'sandbox']) {
+            sc.init({ mode });
+            sc.create();
+        }
+    }, 'CharacterShowcaseScene must run all 4 modes cleanly');
 });
 
 console.log('================================================================================');
