@@ -742,7 +742,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
      */
     performDodge(inputX = 0, inputY = 0) {
         if (!this.active || this.isDodging || !this.canDodge) return false;
-        if (this.stamina < this.dodgeCost) return false;
+        const gsDodge = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const effectiveDodgeCost = (gsDodge && typeof gsDodge.hasSkill === 'function' && gsDodge.hasSkill('light_step'))
+            ? Math.max(8, this.dodgeCost - 8)
+            : this.dodgeCost;
+        if (this.stamina < effectiveDodgeCost) return false;
 
         // Annule proprement une attaque en cours pour un game feel ultra-réactif
         if (this.isAttacking) {
@@ -774,7 +778,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
         this.facing8 = Player.resolveFacing8(dx, dy, Player.facing4To8(this.facing));
 
-        this.stamina = Math.max(0, this.stamina - this.dodgeCost);
+        this.stamina = Math.max(0, this.stamina - effectiveDodgeCost);
         if (this.stamina <= 0.5) this._staminaExhausted = true;
         if (typeof window !== 'undefined' && window.gameState && window.gameState.player) {
             window.gameState.player.stamina = Math.round(this.stamina);

@@ -618,6 +618,9 @@ class WorldScene extends Phaser.Scene {
         this.pendingAction = null;
         this.selectedTarget = null;
         this.activeTargetingSkill = null;
+        this.skillCooldowns = {};
+        this.hasUsedSkill = false;
+        this._mpRegenAccumMs = 0;
         this._isHoldingMove = false;
         this._lastGroundClickAt = 0;
         this._lastGroundClickPos = { x: 0, y: 0 };
@@ -2679,6 +2682,19 @@ class WorldScene extends Phaser.Scene {
         // Click-to-Move continu (clic maintenu), actions intelligentes en attente & marqueurs souris
         this._updateMouseNavigationAndActions(time, typeof delta === 'number' ? delta : 16);
 
+        // Régénération douce des PM en exploration (+2 PM/s) pour permettre l'usage régulier des compétences
+        if (window.gameState && window.gameState.player && this.player && this.player.active) {
+            const p = window.gameState.player;
+            if (p.mp < (p.maxMp || 50)) {
+                this._mpRegenAccumMs = (this._mpRegenAccumMs || 0) + (typeof delta === 'number' ? delta : 16);
+                if (this._mpRegenAccumMs >= 500) {
+                    this._mpRegenAccumMs -= 500;
+                    p.mp = Math.min(p.maxMp || 50, (p.mp || 0) + 1);
+                    this.player.mp = p.mp;
+                }
+            }
+        }
+
         // Attraction douce des objets au sol (Pickup magnet <= 64 px)
         if (Array.isArray(this.pickups) && this.pickups.length > 0 && this.player && this.player.active) {
             const dtSec = Math.min(0.05, Math.max(0.004, (typeof delta === 'number' ? delta : 16) / 1000));
@@ -3761,6 +3777,294 @@ class WorldScene extends Phaser.Scene {
                     this._destMarkerGraphics.fillRect(m.x - 2, cy, 4, 4);
                 }
             }
+        }
+
+        // 6. Maintenir l'aperçu de portée/zone AoE centré sur Toya quand une compétence AoE est armée
+        if (this.activeTargetingSkill && this._lastPointerScreen) {
+            const wp = this._screenToWorld(this._lastPointerScreen);
+            this._renderSkillTargetingPreview(wp.x, wp.y);
+        }
+    }
+
+    // =========================================================================
+    // COMPÉTENCES ACTIVES, CIBLAGE AoE & TEMPS DE RECHARGE (100 % SOURIS)
+    // =========================================================================
+
+    _getNowMs() {
+        return (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
+    }
+
+    getSkillCooldownState(skillId) {
+        const entry = this.skillCooldowns && this.skillCooldowns[skillId];
+        if (!entry) return { remainingMs: 0, durationMs: 0, ratio: 0 };
+        const now = this._getNowMs();
+        const remainingMs = Math.max(0, entry.readyAt - now);
+        const ratio = entry.durationMs > 0 ? Math.min(1, remainingMs / entry.durationMs) : 0;
+        return { remainingMs, durationMs: entry.durationMs, ratio };
+    }
+
+    _startSkillCooldown(skillId, durationMs) {
+        if (!this.skillCooldowns) this.skillCooldowns = {};
+        const now = this._getNowMs();
+        this.skillCooldowns[skillId] = {
+            readyAt: now + Math.max(0, durationMs),
+            durationMs: Math.max(1, durationMs)
+        };
+    }
+
+    triggerSkill(skillId) {
+        if (!this.player || !this.player.active || this.isDead) return false;
+        const skillsCfg = (typeof GameConfig !== 'undefined' && GameConfig.skills) ? GameConfig.skills : {};
+        const cfg = skillsCfg[skillId];
+        if (!cfg) return false;
+
+        // Re-cliquer sur la compétence AoE déjà armée l'annule proprement
+        if (this.activeTargetingSkill && this.activeTargetingSkill.id === skillId) {
+            this.cancelSkillTargeting(true);
+            return false;
+        }
+
+        const cd = this.getSkillCooldownState(skillId);
+        if (cd.remainingMs > 0) {
+            if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show(`${cfg.name} en recharge (${(cd.remainingMs / 1000).toFixed(1)}s).`, 'warn', 1300);
+            }
+            return false;
+        }
+
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        let mpCost = cfg.mpCost || 0;
+        if (skillId === 'runic_wave' && gs && typeof gs.hasSkill === 'function' && gs.hasSkill('runic_power')) {
+            mpCost = Math.max(4, mpCost - 3);
+        }
+        if (mpCost > 0 && gs && gs.player && (gs.player.mp || 0) < mpCost) {
+            if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show(`PM insuffisants pour ${cfg.name} (${mpCost} PM requis).`, 'error', 1500);
+            }
+            return false;
+        }
+
+        if (skillId === 'slash') {
+            this.cancelSkillTargeting(false);
+            if (this.selectedTarget && this.selectedTarget.active && !this.selectedTarget.isDead) {
+                return this.startSmartInteraction({
+                    kind: 'enemy',
+                    target: this.selectedTarget,
+                    x: this.selectedTarget.x,
+                    y: this.selectedTarget.y,
+                    interactRange: 64
+                });
+            }
+            const wp = this._screenToWorld(this._lastPointerScreen || { x: 400, y: 300 });
+            const dx = wp.x - this.player.x;
+            const dy = wp.y - this.player.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const ok = this.player.performActionAttack({
+                x: dx / len,
+                y: dy / len,
+                facing: Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up'),
+                source: 'mouse'
+            });
+            if (ok) this._startSkillCooldown('slash', cfg.cooldownMs || 360);
+            return ok;
+        }
+
+        if (skillId === 'dodge') {
+            this.cancelSkillTargeting(false);
+            const wp = this._screenToWorld(this._lastPointerScreen || { x: 400, y: 300 });
+            const dx = wp.x - this.player.x;
+            const dy = wp.y - this.player.y;
+            this.cancelPendingAction('dodge');
+            this.player.clearMovePath();
+            const ok = this.player.performDodge(dx, dy);
+            if (ok) {
+                this._startSkillCooldown('dodge', cfg.cooldownMs || 560);
+            } else if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show('Endurance insuffisante pour esquiver.', 'warn', 1400);
+            }
+            return ok;
+        }
+
+        if (skillId === 'whirlwind') {
+            this.cancelSkillTargeting(false);
+            if (gs && gs.player) {
+                gs.player.mp = Math.max(0, (gs.player.mp || 0) - mpCost);
+                this.player.mp = gs.player.mp;
+            }
+            this._startSkillCooldown('whirlwind', cfg.cooldownMs || 4000);
+            this.hasUsedSkill = true;
+
+            const hasWide = Boolean(gs && typeof gs.hasSkill === 'function' && gs.hasSkill('whirlwind_wide'));
+            const radius = (cfg.radius || 92) + (hasWide ? 28 : 0);
+            const mult = (cfg.damageMult || 1.45) + (hasWide ? 0.15 : 0);
+            const baseDmg = (gs && typeof gs.getEffectiveDamage === 'function') ? gs.getEffectiveDamage() : 20;
+            const dmg = Math.max(1, Math.round(baseDmg * mult));
+
+            if (typeof this.player.playActionAnimation === 'function') {
+                this.player.playActionAnimation('attack_heavy', 320);
+            }
+            if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('heavy_hit');
+            this._shakeCamera(110, 0.008);
+            this._spawnSkillRingVfx(this.player.x, this.player.y - 8, radius, 0xffe37d);
+
+            let hits = 0;
+            const enemies = (this.enemies && typeof this.enemies.getChildren === 'function') ? this.enemies.getChildren() : [];
+            enemies.forEach(e => {
+                if (!e || !e.active || e.isDead || (typeof e.hp === 'number' && e.hp <= 0)) return;
+                const d = Math.hypot(e.x - this.player.x, e.y - this.player.y);
+                if (d <= radius) {
+                    const nx = d > 1 ? (e.x - this.player.x) / d : 1;
+                    const ny = d > 1 ? (e.y - this.player.y) / d : 0;
+                    e.takeDamage(dmg, { heavy: true, dirX: nx, dirY: ny, hitstopMs: 55 });
+                    hits++;
+                }
+            });
+            if (this.events) this.events.emit('HudDirty');
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show(hits > 0 ? `Tourbillon ! ${hits} cible(s) touchée(s)` : 'Tourbillon déclenché !', 'success', 1400);
+            }
+            return true;
+        }
+
+        if (skillId === 'runic_wave') {
+            this.activeTargetingSkill = {
+                id: 'runic_wave',
+                name: cfg.name,
+                mode: 'aoe',
+                mpCost,
+                cooldownMs: cfg.cooldownMs || 6000,
+                range: cfg.range || 240,
+                radius: cfg.radius || 74,
+                damageMult: (cfg.damageMult || 1.7) + (gs && gs.hasSkill && gs.hasSkill('runic_power') ? 0.3 : 0)
+            };
+            if (typeof window !== 'undefined' && window.cursorManager) {
+                window.cursorManager.setCursor('aoe');
+                window.cursorManager.setHoverTarget(this, null);
+            }
+            const wp = this._screenToWorld(this._lastPointerScreen || { x: 400, y: 300 });
+            this._renderSkillTargetingPreview(wp.x, wp.y);
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show('Onde Runique : Clic G pour lancer, Clic D pour annuler.', 'info', 2000);
+            }
+            return true;
+        }
+
+        return false;
+    }
+
+    _renderSkillTargetingPreview(worldX, worldY) {
+        if (!this._aoePreviewGraphics || !this.activeTargetingSkill || !this.player) return;
+        const sk = this.activeTargetingSkill;
+        const dx = worldX - this.player.x;
+        const dy = worldY - this.player.y;
+        const dist = Math.hypot(dx, dy);
+        const inRange = dist <= sk.range;
+        const clampedX = inRange ? worldX : (this.player.x + (dx / (dist || 1)) * sk.range);
+        const clampedY = inRange ? worldY : (this.player.y + (dy / (dist || 1)) * sk.range);
+
+        this._aoePreviewGraphics.clear();
+        // Indicateur de portée autour de Toya
+        this._aoePreviewGraphics.lineStyle(1, 0xd4a438, 0.55);
+        this._aoePreviewGraphics.strokeCircle(Math.round(this.player.x), Math.round(this.player.y), sk.range);
+        // Zone d'effet (AoE) prévisualisée au curseur
+        const col = inRange ? 0x8be3f7 : 0xffb74d;
+        this._aoePreviewGraphics.fillStyle(col, 0.22);
+        this._aoePreviewGraphics.fillCircle(Math.round(clampedX), Math.round(clampedY), sk.radius);
+        this._aoePreviewGraphics.lineStyle(2, col, 0.92);
+        this._aoePreviewGraphics.strokeCircle(Math.round(clampedX), Math.round(clampedY), sk.radius);
+    }
+
+    confirmSkillTargeting(worldX, worldY) {
+        const sk = this.activeTargetingSkill;
+        if (!sk || !this.player || !this.player.active) return false;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (sk.mpCost > 0 && gs && gs.player && (gs.player.mp || 0) < sk.mpCost) {
+            this.cancelSkillTargeting(false);
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show('PM insuffisants !', 'error', 1400);
+            }
+            return false;
+        }
+
+        const dx = worldX - this.player.x;
+        const dy = worldY - this.player.y;
+        const dist = Math.hypot(dx, dy);
+        const tx = dist <= sk.range ? worldX : (this.player.x + (dx / (dist || 1)) * sk.range);
+        const ty = dist <= sk.range ? worldY : (this.player.y + (dy / (dist || 1)) * sk.range);
+
+        if (gs && gs.player) {
+            gs.player.mp = Math.max(0, (gs.player.mp || 0) - (sk.mpCost || 0));
+            this.player.mp = gs.player.mp;
+        }
+        this._startSkillCooldown(sk.id, sk.cooldownMs || 6000);
+        this.hasUsedSkill = true;
+        this.player.faceToward(tx, ty);
+        if (typeof this.player.playActionAnimation === 'function') {
+            this.player.playActionAnimation('cast', 340);
+        }
+        if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('magic');
+        this._shakeCamera(120, 0.009);
+        this._spawnSkillRingVfx(tx, ty, sk.radius, 0x8be3f7);
+
+        const baseDmg = (gs && typeof gs.getEffectiveDamage === 'function') ? gs.getEffectiveDamage() : 20;
+        const dmg = Math.max(1, Math.round(baseDmg * (sk.damageMult || 1.7)));
+        let hits = 0;
+        const enemies = (this.enemies && typeof this.enemies.getChildren === 'function') ? this.enemies.getChildren() : [];
+        enemies.forEach(e => {
+            if (!e || !e.active || e.isDead || (typeof e.hp === 'number' && e.hp <= 0)) return;
+            const d = Math.hypot(e.x - tx, e.y - ty);
+            if (d <= sk.radius + 16) {
+                const nx = d > 1 ? (e.x - tx) / d : 0;
+                const ny = d > 1 ? (e.y - ty) / d : 1;
+                e.takeDamage(dmg, { heavy: true, dirX: nx, dirY: ny, hitstopMs: 60 });
+                hits++;
+            }
+        });
+
+        this.cancelSkillTargeting(false);
+        if (this.events) this.events.emit('HudDirty');
+        if (typeof window !== 'undefined' && window.notificationManager) {
+            window.notificationManager.show(hits > 0 ? `Onde Runique ! ${hits} ennemi(s) frappé(s)` : 'Onde Runique lancée !', 'success', 1600);
+        }
+        return true;
+    }
+
+    cancelSkillTargeting(notify = false) {
+        const had = Boolean(this.activeTargetingSkill);
+        this.activeTargetingSkill = null;
+        if (this._aoePreviewGraphics && typeof this._aoePreviewGraphics.clear === 'function') {
+            this._aoePreviewGraphics.clear();
+        }
+        if (typeof window !== 'undefined' && window.cursorManager) {
+            window.cursorManager.setCursor('normal');
+        }
+        if (had && notify && typeof window !== 'undefined' && window.notificationManager) {
+            window.notificationManager.show('Ciblage de compétence annulé.', 'info', 1200);
+        }
+        return had;
+    }
+
+    _spawnSkillRingVfx(x, y, radius, color) {
+        const reduced = Boolean(window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+        if (!this.add) return;
+        const ring = this.add.graphics().setDepth(8940);
+        ring.fillStyle(color, 0.28);
+        ring.fillCircle(Math.round(x), Math.round(y), radius);
+        ring.lineStyle(3, color, 0.95);
+        ring.strokeCircle(Math.round(x), Math.round(y), radius);
+        if (!reduced && this.tweens && typeof this.tweens.add === 'function') {
+            this.tweens.add({
+                targets: ring,
+                alpha: 0,
+                duration: 320,
+                onComplete: () => { if (ring && typeof ring.destroy === 'function') ring.destroy(); }
+            });
+        } else if (this.time && typeof this.time.delayedCall === 'function') {
+            this.time.delayedCall(220, () => { if (ring && typeof ring.destroy === 'function') ring.destroy(); });
+        } else if (typeof ring.destroy === 'function') {
+            ring.destroy();
         }
     }
 }

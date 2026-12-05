@@ -23,8 +23,84 @@ const GameConfig = {
     },
     initialAccessibility: {
         cameraShakeEnabled: true,
-        reducedMotion: false
+        reducedMotion: false,
+        uiScale: 1.0,
+        textScale: 1.0,
+        cameraZoom: 1.0,
+        cameraSpeed: 0.14,
+        musicVolume: 0.55,
+        sfxVolume: 0.85
     },
+    skills: {
+        slash: {
+            id: 'slash',
+            name: 'Frappe',
+            shortLabel: 'ATQ',
+            iconKey: 'ui_skill_slash',
+            mode: 'instant',
+            mpCost: 0,
+            staminaCost: 0,
+            cooldownMs: 360,
+            desc: 'Frappe de mêlée (combo 3 coups). Clic ennemi pour engager.'
+        },
+        whirlwind: {
+            id: 'whirlwind',
+            name: 'Tourbillon',
+            shortLabel: 'TRB',
+            iconKey: 'ui_skill_shield',
+            mode: 'self_aoe',
+            mpCost: 10,
+            staminaCost: 0,
+            cooldownMs: 4000,
+            radius: 92,
+            damageMult: 1.45,
+            desc: 'Fauche tous les ennemis autour de Toya (1.45x ATQ + recul).'
+        },
+        runic_wave: {
+            id: 'runic_wave',
+            name: 'Onde Runique',
+            shortLabel: 'AoE',
+            iconKey: 'ui_skill_bow',
+            mode: 'aoe',
+            mpCost: 15,
+            staminaCost: 0,
+            cooldownMs: 6000,
+            range: 240,
+            radius: 74,
+            damageMult: 1.7,
+            desc: 'Zone ciblée à la souris. Clic G : lancer, Clic D : annuler.'
+        },
+        dodge: {
+            id: 'dodge',
+            name: 'Esquive',
+            shortLabel: 'ESQ',
+            iconKey: 'ui_skill_dodge',
+            mode: 'dodge',
+            mpCost: 0,
+            staminaCost: 24,
+            cooldownMs: 560,
+            desc: 'Roulade invincible vers le curseur (aussi sur Clic Droit).'
+        },
+        heal: {
+            id: 'heal',
+            name: 'Soin',
+            shortLabel: 'SOIN',
+            iconKey: 'ui_skill_heal',
+            mode: 'consumable',
+            mpCost: 0,
+            staminaCost: 0,
+            cooldownMs: 800,
+            desc: 'Consomme Ragoût, Potion ou Baie pour restaurer vos PV.'
+        }
+    },
+    skillTree: [
+        { id: 'blade_mastery', name: 'Maîtrise Lame', cost: 1, requires: null, bonus: '+6 ATQ permanent', branch: 'combat' },
+        { id: 'whirlwind_wide', name: 'Tourbillon Étendu', cost: 1, requires: 'blade_mastery', bonus: '+28 px rayon & +15% dégâts', branch: 'combat' },
+        { id: 'runic_power', name: 'Puissance Runique', cost: 1, requires: null, bonus: '+30% Onde AoE & -3 PM', branch: 'magic' },
+        { id: 'light_step', name: 'Pas Léger', cost: 1, requires: null, bonus: '-8 END coût Esquive', branch: 'agility' },
+        { id: 'expert_gatherer', name: 'Récolteur Expert', cost: 1, requires: null, bonus: '+1 rendement récolte', branch: 'craft' },
+        { id: 'vitality', name: 'Vitalité', cost: 1, requires: null, bonus: '+25 PV max & soin', branch: 'survival' }
+    ],
     initialUnlockedRecipes: ["bridge", "potion", "hatchet", "reinforced_staff", "pickaxe_miner", "armor_leather", "food_stew"],
     resources: {
         "wood": { id: "wood", name: "Bois", category: "wood", rarity: "common", biome: "meadow", iconKey: "item_wood" },

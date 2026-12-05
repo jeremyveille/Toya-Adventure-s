@@ -66,8 +66,17 @@ class GameManager {
         this.storyFlags = {};
         this.accessibility = JSON.parse(JSON.stringify(this.config.initialAccessibility || {
             cameraShakeEnabled: true,
-            reducedMotion: false
+            reducedMotion: false,
+            uiScale: 1.0,
+            textScale: 1.0,
+            cameraZoom: 1.0,
+            cameraSpeed: 0.14,
+            musicVolume: 0.55,
+            sfxVolume: 0.85
         }));
+        this.skillPoints = 1;
+        this.unlockedSkills = [];
+        this.pinnedQuestId = null;
         this.currentMap = this.config.startMap || null;
         this.lastCraftResult = null;
     }
@@ -124,6 +133,9 @@ class GameManager {
             worldFlags: this.worldFlags,
             storyFlags: this.storyFlags,
             accessibility: this.accessibility,
+            skillPoints: this.skillPoints,
+            unlockedSkills: this.unlockedSkills,
+            pinnedQuestId: this.pinnedQuestId,
             currentMap: this.currentMap
         };
         try {
@@ -201,17 +213,35 @@ class GameManager {
                         this.storyFlags = Object.assign({}, data.storyFlags);
                     }
                     if (data.accessibility && typeof data.accessibility === 'object' && !Array.isArray(data.accessibility)) {
-                        this.accessibility = Object.assign(
-                            JSON.parse(JSON.stringify(this.config.initialAccessibility || { cameraShakeEnabled: true, reducedMotion: false })),
-                            {
-                                cameraShakeEnabled: typeof data.accessibility.cameraShakeEnabled === 'boolean'
-                                    ? data.accessibility.cameraShakeEnabled
-                                    : true,
-                                reducedMotion: typeof data.accessibility.reducedMotion === 'boolean'
-                                    ? data.accessibility.reducedMotion
-                                    : false
-                            }
-                        );
+                        const baseAcc = JSON.parse(JSON.stringify(this.config.initialAccessibility || {
+                            cameraShakeEnabled: true,
+                            reducedMotion: false,
+                            uiScale: 1.0,
+                            textScale: 1.0,
+                            cameraZoom: 1.0,
+                            cameraSpeed: 0.14,
+                            musicVolume: 0.55,
+                            sfxVolume: 0.85
+                        }));
+                        this.accessibility = Object.assign(baseAcc, {
+                            cameraShakeEnabled: typeof data.accessibility.cameraShakeEnabled === 'boolean' ? data.accessibility.cameraShakeEnabled : baseAcc.cameraShakeEnabled,
+                            reducedMotion: typeof data.accessibility.reducedMotion === 'boolean' ? data.accessibility.reducedMotion : baseAcc.reducedMotion,
+                            uiScale: typeof data.accessibility.uiScale === 'number' ? Math.max(0.85, Math.min(1.2, data.accessibility.uiScale)) : baseAcc.uiScale,
+                            textScale: typeof data.accessibility.textScale === 'number' ? Math.max(0.9, Math.min(1.25, data.accessibility.textScale)) : baseAcc.textScale,
+                            cameraZoom: typeof data.accessibility.cameraZoom === 'number' ? Math.max(1.0, Math.min(1.5, data.accessibility.cameraZoom)) : baseAcc.cameraZoom,
+                            cameraSpeed: typeof data.accessibility.cameraSpeed === 'number' ? Math.max(0.05, Math.min(0.45, data.accessibility.cameraSpeed)) : baseAcc.cameraSpeed,
+                            musicVolume: typeof data.accessibility.musicVolume === 'number' ? Math.max(0, Math.min(1, data.accessibility.musicVolume)) : baseAcc.musicVolume,
+                            sfxVolume: typeof data.accessibility.sfxVolume === 'number' ? Math.max(0, Math.min(1, data.accessibility.sfxVolume)) : baseAcc.sfxVolume
+                        });
+                    }
+                    if (typeof data.skillPoints === 'number' && Number.isFinite(data.skillPoints)) {
+                        this.skillPoints = Math.max(0, Math.floor(data.skillPoints));
+                    }
+                    if (Array.isArray(data.unlockedSkills)) {
+                        this.unlockedSkills = data.unlockedSkills.filter(s => typeof s === 'string');
+                    }
+                    if (typeof data.pinnedQuestId === 'string') {
+                        this.pinnedQuestId = data.pinnedQuestId;
                     }
                     if (typeof data.currentMap === 'string' && data.currentMap.length > 0) {
                         this.currentMap = data.currentMap;
@@ -540,9 +570,37 @@ class GameManager {
             this.player.maxHp += 20;
             this.player.hp = this.player.maxHp;
             this.player.damage += 5;
+            this.skillPoints = (typeof this.skillPoints === 'number' ? this.skillPoints : 0) + 1;
             return true;
         }
         return false;
+    }
+
+    hasSkill(skillId) {
+        return Array.isArray(this.unlockedSkills) && this.unlockedSkills.includes(skillId);
+    }
+
+    unlockSkill(skillId) {
+        if (!skillId) return { success: false, reason: 'invalid' };
+        if (this.hasSkill(skillId)) return { success: false, reason: 'already_unlocked' };
+        const tree = (this.config && Array.isArray(this.config.skillTree)) ? this.config.skillTree : [];
+        const node = tree.find(n => n.id === skillId);
+        if (!node) return { success: false, reason: 'unknown' };
+        if (node.requires && !this.hasSkill(node.requires)) {
+            return { success: false, reason: 'missing_prerequisite', requires: node.requires };
+        }
+        const cost = node.cost || 1;
+        if ((this.skillPoints || 0) < cost) {
+            return { success: false, reason: 'insufficient_points' };
+        }
+        this.skillPoints -= cost;
+        this.unlockedSkills.push(skillId);
+        if (skillId === 'vitality' && this.player) {
+            this.player.maxHp = (this.player.maxHp || 100) + 25;
+            this.player.hp = Math.min(this.player.maxHp, (this.player.hp || 100) + 25);
+        }
+        this.save();
+        return { success: true, node };
     }
 
     /**
@@ -685,7 +743,8 @@ class GameManager {
         const base = this.player ? toFinite(this.player.damage) : 0;
         const weaponBonus = (this.equipment && this.equipment.weapon) ? toFinite(this.equipment.weapon.damageBonus) : 0;
         const accBonus = (this.equipment && this.equipment.accessory) ? toFinite(this.equipment.accessory.damageBonus) : 0;
-        return base + weaponBonus + accBonus;
+        const skillBonus = this.hasSkill('blade_mastery') ? 6 : 0;
+        return base + weaponBonus + accBonus + skillBonus;
     }
 
     /**
@@ -709,6 +768,9 @@ class GameManager {
             base += (tool.harvestBonus || 1);
         } else if (tool && tool.id === 'pickaxe_miner' && (resourceId === 'stone' || resourceId === 'copper' || resourceId === 'iron' || resourceId === 'crystal' || resourceId === 'rare_ore')) {
             base += (tool.harvestBonus || 1);
+        }
+        if (this.hasSkill('expert_gatherer')) {
+            base += 1;
         }
         return base;
     }
