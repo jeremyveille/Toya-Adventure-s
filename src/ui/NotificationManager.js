@@ -91,8 +91,9 @@ class NotificationManager {
     }
 
     _layout() {
-        const baseY = 114;
-        const stepY = 26;
+        const modalOpen = Boolean(typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.hasActiveModal === 'function' && window.uiManager.hasActiveModal());
+        const baseY = modalOpen ? 18 : 96;
+        const stepY = 24;
         for (let i = 0; i < this.entries.length; i++) {
             const e = this.entries[i];
             const y = baseY + i * stepY;

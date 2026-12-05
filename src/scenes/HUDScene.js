@@ -273,7 +273,7 @@ class HUDScene extends Phaser.Scene {
         this._mouseTutorialMoved = false;
         this._mouseTutorialTalked = false;
         this._mouseTutorialDismissed = false;
-        this.discoveryBannerText = this.add.text(400, 74, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 12, y: 6 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(16);
+        this.discoveryBannerText = this.add.text(468, 66, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(16);
         this.discoveryBannerText.setVisible(false);
 
         // 3d. Indicateur audio discret en bas à droite (touche [N], 100% cliquable)
@@ -797,13 +797,16 @@ class HUDScene extends Phaser.Scene {
         const curHp = Math.max(0, Math.min(maxHp, Math.ceil(tgt.hp || 0)));
         const ratio = curHp / maxHp;
         const nameMap = {
+            minor: 'Slime Forestier',
             slime: 'Slime Forestier',
             wolf: 'Loup des Bois',
             boar: 'Sanglier Cuirassé',
             goblin: 'Gobelin',
+            shooter: 'Archer Gobelin',
             goblin_shooter: 'Archer Gobelin',
             skeleton: 'Squelette',
-            ancient_spirit: 'Esprit Ancien'
+            ancient_spirit: 'Esprit Ancien',
+            major: 'Gardien des Lieux'
         };
         const label = tgt.displayName || nameMap[tgt.enemyType] || 'Cible';
         this.targetNameText.setText(label.slice(0, 18));
@@ -1609,7 +1612,7 @@ class HUDScene extends Phaser.Scene {
 
         const icon = this.add.image(x, y, texKey);
         if (icon) {
-            if (typeof icon.setDepth === 'function') icon.setDepth(31);
+            if (typeof icon.setDepth === 'function') icon.setDepth(32.2);
             if (typeof icon.setOrigin === 'function') icon.setOrigin(0, 0);
             if (typeof icon.setDisplaySize === 'function') icon.setDisplaySize(32, 32);
             if (this.menuGroup && typeof this.menuGroup.add === 'function') {
@@ -1626,7 +1629,7 @@ class HUDScene extends Phaser.Scene {
         if (!texKey) return null;
         const icon = this.add.image(x, y, texKey);
         if (icon) {
-            if (typeof icon.setDepth === 'function') icon.setDepth(31);
+            if (typeof icon.setDepth === 'function') icon.setDepth(32.2);
             if (typeof icon.setOrigin === 'function') icon.setOrigin(0, 0);
             if (typeof icon.setDisplaySize === 'function') icon.setDisplaySize(28, 28);
             if (this.menuGroup && typeof this.menuGroup.add === 'function') {
@@ -2095,6 +2098,8 @@ class HUDScene extends Phaser.Scene {
                 tab.label,
                 () => {
                     if (this.activeMenuType !== tab.id) {
+                        this._craftFeedback = null;
+                        this._shopFeedback = null;
                         this.activeMenuType = tab.id;
                         this.menuSelectionIndex = 0;
                         this.refreshActiveMenu();
@@ -2259,8 +2264,12 @@ class HUDScene extends Phaser.Scene {
             const copperQty = getOwned('copper');
             const showCopper = copperQty > 0 || (Array.isArray(gs.unlockedRecipes) && gs.unlockedRecipes.includes('sword_iron'));
 
-            const resY = Math.min(468, rowBaseY + visibleRecipes.length * rowStep + 34);
-            content += "\nRessources disponibles :\n";
+            const resY = Math.min(486, rowBaseY + visibleRecipes.length * rowStep + 46);
+            content += "\nRessources disponibles :";
+            if (this._craftFeedback) {
+                content += `  >> ${this._craftFeedback}`;
+            }
+            content += "\n";
             const resItems = showCopper
                 ? [
                     { id: 'wood', label: `${woodQty} Bois`, x: 64 },
@@ -2289,9 +2298,6 @@ class HUDScene extends Phaser.Scene {
                 this._registerMenuWidget(lbl);
             });
 
-            if (this._craftFeedback) {
-                content += `\n\n>> ${this._craftFeedback}`;
-            }
             if (this._lastCraftedEquipCandidate) {
                 const candidate = this._lastCraftedEquipCandidate;
                 if (tm && typeof tm.createButton === 'function') {
@@ -3034,7 +3040,8 @@ class HUDScene extends Phaser.Scene {
                 color: '#f5ebd6',
                 wordWrap: { width: nw - 28 }
             }).setDepth(32);
-            const reqStr = node.requires ? `Prérequis : ${node.requires}` : 'Prérequis : Aucun';
+            const reqNode = node.requires ? tree.find(t => t.id === node.requires) : null;
+            const reqStr = node.requires ? `Prérequis : ${reqNode ? reqNode.name : node.requires}` : 'Prérequis : Aucun';
             const reqTxt = this.add.text(nx + 14, ny + 56, reqStr, {
                 fontSize: '6px',
                 fontFamily: '"Press Start 2P", monospace',

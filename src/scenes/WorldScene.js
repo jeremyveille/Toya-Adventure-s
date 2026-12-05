@@ -2899,10 +2899,10 @@ class WorldScene extends Phaser.Scene {
             return t;
         };
 
-        // 1. Déplacement naturel
+        // 1. Déplacement naturel (100 % souris ou clavier/manette)
         addTutorialText(5, 4.2, (m) => m && m.inputMode === 'gamepad'
             ? "Stick Gauche / D-Pad : Bouger"
-            : "ZQSD / Flèches : Bouger");
+            : "Clic gauche : marcher  (ZQSD optionnel)");
         this.tutorialTexts[0].condition = () => this.player.body.velocity.length() > 0;
         this.tutorialTexts[0].active = true;
         this.tutorialTexts[0].obj.setAlpha(1);
@@ -3934,6 +3934,7 @@ class WorldScene extends Phaser.Scene {
                 if (d <= radius) {
                     const nx = d > 1 ? (e.x - this.player.x) / d : 1;
                     const ny = d > 1 ? (e.y - this.player.y) / d : 0;
+                    e.isFlashing = false;
                     e.takeDamage(dmg, { heavy: true, dirX: nx, dirY: ny, hitstopMs: 55 });
                     hits++;
                 }
@@ -4035,6 +4036,7 @@ class WorldScene extends Phaser.Scene {
             if (d <= sk.radius + 16) {
                 const nx = d > 1 ? (e.x - tx) / d : 0;
                 const ny = d > 1 ? (e.y - ty) / d : 1;
+                e.isFlashing = false;
                 e.takeDamage(dmg, { heavy: true, dirX: nx, dirY: ny, hitstopMs: 60 });
                 hits++;
             }

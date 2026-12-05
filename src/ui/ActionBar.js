@@ -10,11 +10,11 @@
  */
 
 const ACTION_BAR_SLOTS = [
-    { id: 'slash', keyHint: '1', iconKey: 'ui_skill_slash', fallback: 'ATQ' },
-    { id: 'whirlwind', keyHint: '2', iconKey: 'ui_skill_shield', fallback: 'TRB' },
-    { id: 'runic_wave', keyHint: '3', iconKey: 'ui_skill_bow', fallback: 'AoE' },
-    { id: 'dodge', keyHint: '4', iconKey: 'ui_skill_dodge', fallback: 'ESQ' },
-    { id: 'heal', keyHint: '5', iconKey: 'ui_skill_heal', fallback: 'SOIN' }
+    { id: 'slash', keyHint: '1', iconKey: 'skill_slash', fallback: 'ATQ' },
+    { id: 'whirlwind', keyHint: '2', iconKey: 'skill_shield', fallback: 'TRB' },
+    { id: 'runic_wave', keyHint: '3', iconKey: 'skill_bow', fallback: 'AoE' },
+    { id: 'dodge', keyHint: '4', iconKey: 'skill_dodge', fallback: 'ESQ' },
+    { id: 'heal', keyHint: '5', iconKey: 'skill_heal', fallback: 'SOIN' }
 ];
 
 class ActionBar {

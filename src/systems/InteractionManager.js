@@ -342,13 +342,16 @@ class InteractionManager {
             }
             if (bestEnemy) {
                 const nameMap = {
+                    minor: 'Slime Forestier',
                     slime: 'Slime Forestier',
                     wolf: 'Loup des Bois',
                     boar: 'Sanglier Cuirassé',
                     goblin: 'Gobelin Éclaireur',
+                    shooter: 'Archer Gobelin',
                     goblin_shooter: 'Archer Gobelin',
                     skeleton: 'Sentinelle Squelette',
-                    ancient_spirit: 'Esprit Ancien'
+                    ancient_spirit: 'Esprit Ancien',
+                    major: 'Gardien des Lieux'
                 };
                 const label = bestEnemy.displayName || nameMap[bestEnemy.enemyType] || 'Ennemi';
                 return {
@@ -525,7 +528,7 @@ class InteractionManager {
             }
         }
         if (bestRes) {
-            const rawType = (bestRes.resData && (bestRes.resData.yields || bestRes.resData.type)) || bestRes.resourceType || 'wood';
+            const rawType = (bestRes.resData && (bestRes.resData.yields || bestRes.resData.type)) || bestRes.type || bestRes.resourceType || 'wood';
             let cursor = 'wood';
             let label = 'Couper Bois';
             if (rawType === 'stone' || rawType === 'rock') { cursor = 'mine'; label = 'Miner Pierre'; }
