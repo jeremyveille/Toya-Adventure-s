@@ -159,6 +159,8 @@ const ASSET_KEYS = {
     TOYA_TOOL: 'toya_tool',
     TOYA_FISH: 'toya_fish',
     TOYA_VICTORY: 'toya_victory',
+    TOYA_ATTACK_HEAVY: 'toya_attack_heavy',
+    TOYA_CAST: 'toya_cast',
     NPC_GUIDE: 'npc_guide',
     NPC_ELDER: 'npc_elder',
     NPC_VILLAGER: 'npc_villager',
@@ -168,8 +170,37 @@ const ASSET_KEYS = {
     NPC_GUARD: 'npc_guard',
     NPC_EXPLORER: 'npc_explorer',
     NPC_ALCHEMIST: 'npc_alchemist',
+    NPC_FARMER: 'npc_farmer',
+    NPC_LUMBERJACK: 'npc_lumberjack',
+    NPC_MINER: 'npc_miner',
+    NPC_FISHER: 'npc_fisher',
+    NPC_CHILD: 'npc_child',
+    NPC_HEALER: 'npc_healer',
+    NPC_COOK: 'npc_cook',
+    NPC_WARRIOR: 'npc_warrior',
+    NPC_ROGUE: 'npc_rogue',
+    NPC_DRUID: 'npc_druid',
+    NPC_GUIDE_SHEET: 'npc_guide_sheet',
+    NPC_ELDER_SHEET: 'npc_elder_sheet',
+    NPC_VILLAGER_SHEET: 'npc_villager_sheet',
+    NPC_BLACKSMITH_SHEET: 'npc_blacksmith_sheet',
+    NPC_MERCHANT_SHEET: 'npc_merchant_sheet',
+    NPC_ARTISAN_SHEET: 'npc_artisan_sheet',
+    NPC_GUARD_SHEET: 'npc_guard_sheet',
+    NPC_EXPLORER_SHEET: 'npc_explorer_sheet',
+    NPC_ALCHEMIST_SHEET: 'npc_alchemist_sheet',
+    NPC_FARMER_SHEET: 'npc_farmer_sheet',
+    NPC_LUMBERJACK_SHEET: 'npc_lumberjack_sheet',
+    NPC_MINER_SHEET: 'npc_miner_sheet',
+    NPC_FISHER_SHEET: 'npc_fisher_sheet',
+    NPC_CHILD_SHEET: 'npc_child_sheet',
+    NPC_HEALER_SHEET: 'npc_healer_sheet',
+    NPC_COOK_SHEET: 'npc_cook_sheet',
+    NPC_WARRIOR_SHEET: 'npc_warrior_sheet',
+    NPC_ROGUE_SHEET: 'npc_rogue_sheet',
+    NPC_DRUID_SHEET: 'npc_druid_sheet',
 
-    // Monsters & Bosses (+ 4-frame attack telegraph animation sheets)
+    // Monsters & Bosses (+ 6-frame animation sheets)
     MONSTER_SLIME: 'monster_slime',
     MONSTER_SLIME_SHEET: 'monster_slime_sheet',
     MONSTER_SHOOTER: 'monster_shooter',
@@ -180,12 +211,18 @@ const ASSET_KEYS = {
     MONSTER_FOREST_CREATURE_SHEET: 'monster_forest_creature_sheet',
     MONSTER_WOLF: 'monster_wolf',
     MONSTER_WOLF_SHEET: 'monster_wolf_sheet',
+    MONSTER_BOAR: 'monster_boar',
+    MONSTER_BOAR_SHEET: 'monster_boar_sheet',
     MONSTER_SPIDER: 'monster_spider',
     MONSTER_SPIDER_SHEET: 'monster_spider_sheet',
     MONSTER_BANDIT: 'monster_bandit',
     MONSTER_BANDIT_SHEET: 'monster_bandit_sheet',
     MONSTER_SKELETON: 'monster_skeleton',
     MONSTER_SKELETON_SHEET: 'monster_skeleton_sheet',
+    MONSTER_FIRE_ELEMENTAL: 'monster_fire_elemental',
+    MONSTER_FIRE_ELEMENTAL_SHEET: 'monster_fire_elemental_sheet',
+    MONSTER_WHELP_DRAGON: 'monster_whelp_dragon',
+    MONSTER_WHELP_DRAGON_SHEET: 'monster_whelp_dragon_sheet',
     MONSTER_GOLEM: 'monster_golem',
     MONSTER_GOLEM_SHEET: 'monster_golem_sheet',
     MONSTER_ANCIENT_SPIRIT: 'monster_ancient_spirit',
@@ -468,7 +505,7 @@ const ASSET_MANIFEST = {
             category: 'equipment',
             type: 'spritesheet',
             frameWidth: 64,
-            frameHeight: 64,
+            frameHeight: 96,
             anchor: { x: 0.5, y: 0.95 },
             scale: 1.0,
             slot,
@@ -1269,10 +1306,10 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'image',
         width: 64,
-        height: 64,
+        height: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
-        footprint: { width: 22, height: 12, offsetY: 0 }
+        footprint: { width: 22, height: 14, offsetY: 0 }
     },
     [ASSET_KEYS.TOYA_SPRITESHEET]: {
         key: ASSET_KEYS.TOYA_SPRITESHEET,
@@ -1280,10 +1317,10 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'spritesheet',
         frameWidth: 64,
-        frameHeight: 64,
+        frameHeight: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
-        footprint: { width: 22, height: 12, offsetY: 0 }
+        footprint: { width: 22, height: 14, offsetY: 0 }
     },
     [ASSET_KEYS.TOYA_IDLE_8DIR]: {
         key: ASSET_KEYS.TOYA_IDLE_8DIR,
@@ -1291,7 +1328,7 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'spritesheet',
         frameWidth: 64,
-        frameHeight: 64,
+        frameHeight: 96,
         directions: 8,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
@@ -1302,7 +1339,7 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'spritesheet',
         frameWidth: 64,
-        frameHeight: 64,
+        frameHeight: 96,
         directions: 8,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
@@ -1313,168 +1350,50 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'spritesheet',
         frameWidth: 64,
-        frameHeight: 64,
+        frameHeight: 96,
         directions: 8,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
     },
-    [ASSET_KEYS.TOYA_ATTACK_SWORD]: {
-        key: ASSET_KEYS.TOYA_ATTACK_SWORD,
-        path: 'assets/characters/toya_actions/toya_attack_sword.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_ATTACK_RANGED]: {
-        key: ASSET_KEYS.TOYA_ATTACK_RANGED,
-        path: 'assets/characters/toya_actions/toya_attack_ranged.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_DODGE]: {
-        key: ASSET_KEYS.TOYA_DODGE,
-        path: 'assets/characters/toya_actions/toya_dodge.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_BLOCK]: {
-        key: ASSET_KEYS.TOYA_BLOCK,
-        path: 'assets/characters/toya_actions/toya_block.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_HURT]: {
-        key: ASSET_KEYS.TOYA_HURT,
-        path: 'assets/characters/toya_actions/toya_hurt.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_DEATH]: {
-        key: ASSET_KEYS.TOYA_DEATH,
-        path: 'assets/characters/toya_actions/toya_death.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_HARVEST_WOOD]: {
-        key: ASSET_KEYS.TOYA_HARVEST_WOOD,
-        path: 'assets/characters/toya_actions/toya_harvest_wood.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_HARVEST_MINE]: {
-        key: ASSET_KEYS.TOYA_HARVEST_MINE,
-        path: 'assets/characters/toya_actions/toya_harvest_mine.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_HARVEST_HERB]: {
-        key: ASSET_KEYS.TOYA_HARVEST_HERB,
-        path: 'assets/characters/toya_actions/toya_harvest_herb.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_INTERACT]: {
-        key: ASSET_KEYS.TOYA_INTERACT,
-        path: 'assets/characters/toya_actions/toya_interact.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_CRAFT]: {
-        key: ASSET_KEYS.TOYA_CRAFT,
-        path: 'assets/characters/toya_actions/toya_craft.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_POTION]: {
-        key: ASSET_KEYS.TOYA_POTION,
-        path: 'assets/characters/toya_actions/toya_potion.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_TOOL]: {
-        key: ASSET_KEYS.TOYA_TOOL,
-        path: 'assets/characters/toya_actions/toya_tool.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_FISH]: {
-        key: ASSET_KEYS.TOYA_FISH,
-        path: 'assets/characters/toya_actions/toya_fish.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
-    [ASSET_KEYS.TOYA_VICTORY]: {
-        key: ASSET_KEYS.TOYA_VICTORY,
-        path: 'assets/characters/toya_actions/toya_victory.png',
-        category: 'character',
-        type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
-        anchor: { x: 0.5, y: 0.95 },
-        scale: 1.0
-    },
+    ...[
+        ['TOYA_ATTACK_SWORD', 'toya_attack_sword'],
+        ['TOYA_ATTACK_HEAVY', 'toya_attack_heavy'],
+        ['TOYA_CAST', 'toya_cast'],
+        ['TOYA_ATTACK_RANGED', 'toya_attack_ranged'],
+        ['TOYA_DODGE', 'toya_dodge'],
+        ['TOYA_BLOCK', 'toya_block'],
+        ['TOYA_HURT', 'toya_hurt'],
+        ['TOYA_DEATH', 'toya_death'],
+        ['TOYA_HARVEST_WOOD', 'toya_harvest_wood'],
+        ['TOYA_HARVEST_MINE', 'toya_harvest_mine'],
+        ['TOYA_HARVEST_HERB', 'toya_harvest_herb'],
+        ['TOYA_INTERACT', 'toya_interact'],
+        ['TOYA_CRAFT', 'toya_craft'],
+        ['TOYA_POTION', 'toya_potion'],
+        ['TOYA_TOOL', 'toya_tool'],
+        ['TOYA_FISH', 'toya_fish'],
+        ['TOYA_VICTORY', 'toya_victory']
+    ].reduce((acc, [constName, fileId]) => {
+        const key = ASSET_KEYS[constName];
+        acc[key] = {
+            key,
+            path: `assets/characters/toya_actions/${fileId}.png`,
+            category: 'character',
+            type: 'spritesheet',
+            frameWidth: 64,
+            frameHeight: 96,
+            anchor: { x: 0.5, y: 0.95 },
+            scale: 1.0
+        };
+        return acc;
+    }, {}),
     [ASSET_KEYS.NPC_GUIDE]: {
         key: ASSET_KEYS.NPC_GUIDE,
         path: 'assets/characters/npc_guide.png',
         category: 'character',
         type: 'image',
         width: 64,
-        height: 64,
+        height: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
         footprint: { width: 28, height: 20, offsetY: 0 }
@@ -1485,38 +1404,80 @@ const ASSET_MANIFEST = {
         category: 'character',
         type: 'image',
         width: 64,
-        height: 64,
+        height: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
         footprint: { width: 28, height: 20, offsetY: 0 }
     },
+    [ASSET_KEYS.NPC_GUIDE_SHEET]: {
+        key: ASSET_KEYS.NPC_GUIDE_SHEET,
+        path: 'assets/characters/npc_guide_sheet.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
+    [ASSET_KEYS.NPC_ELDER_SHEET]: {
+        key: ASSET_KEYS.NPC_ELDER_SHEET,
+        path: 'assets/characters/npc_elder_sheet.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0
+    },
     ...[
-        ['VILLAGER', 'npc_villager', 'Villageois'],
+        ['VILLAGER', 'npc_villager', 'Villageoise'],
         ['BLACKSMITH', 'npc_blacksmith', 'Forgeron'],
-        ['MERCHANT', 'npc_merchant', 'Marchand'],
+        ['MERCHANT', 'npc_merchant', 'Marchande'],
         ['ARTISAN', 'npc_artisan', 'Artisan'],
-        ['GUARD', 'npc_guard', 'Garde'],
-        ['EXPLORER', 'npc_explorer', 'Explorateur'],
-        ['ALCHEMIST', 'npc_alchemist', 'Alchimiste']
+        ['GUARD', 'npc_guard', 'Chevalier Garde'],
+        ['EXPLORER', 'npc_explorer', 'Archère Exploratrice'],
+        ['ALCHEMIST', 'npc_alchemist', 'Alchimiste'],
+        ['FARMER', 'npc_farmer', 'Fermier'],
+        ['LUMBERJACK', 'npc_lumberjack', 'Bûcheron'],
+        ['MINER', 'npc_miner', 'Mineur'],
+        ['FISHER', 'npc_fisher', 'Pêcheur'],
+        ['CHILD', 'npc_child', 'Enfant du Village'],
+        ['HEALER', 'npc_healer', 'Guérisseuse'],
+        ['COOK', 'npc_cook', 'Aubergiste Cuisinier'],
+        ['WARRIOR', 'npc_warrior', 'Guerrier Mercenaire'],
+        ['ROGUE', 'npc_rogue', 'Voleur Éclaireur'],
+        ['DRUID', 'npc_druid', 'Druide Sylvestre']
     ].reduce((acc, [suffix, fileId, label]) => {
         const key = ASSET_KEYS[`NPC_${suffix}`];
+        const sheetKey = ASSET_KEYS[`NPC_${suffix}_SHEET`];
         acc[key] = {
             key,
             path: `assets/characters/npcs/${fileId}.png`,
             category: 'character',
             type: 'image',
             width: 64,
-            height: 64,
+            height: 96,
             anchor: { x: 0.5, y: 0.95 },
             scale: 1.0,
             footprint: { width: 28, height: 20, offsetY: 0 },
             name: label
         };
+        acc[sheetKey] = {
+            key: sheetKey,
+            path: `assets/characters/npcs/${fileId}_sheet.png`,
+            category: 'character',
+            type: 'spritesheet',
+            frameWidth: 64,
+            frameHeight: 96,
+            anchor: { x: 0.5, y: 0.95 },
+            scale: 1.0,
+            name: `${label} (Idle)`
+        };
         return acc;
     }, {}),
 
     // ==========================================
-    // 4. MONSTERS & BOSSES (assets/monsters/)
+    // 4. MONSTERS & BOSSES (assets/monsters/ — 48px small, 96px standard, 128px large, 192px boss)
     // ==========================================
     [ASSET_KEYS.MONSTER_SLIME]: {
         key: ASSET_KEYS.MONSTER_SLIME,
@@ -1524,11 +1485,11 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'minor',
         type: 'image',
-        width: 64,
-        height: 64,
+        width: 48,
+        height: 48,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
-        footprint: { width: 36, height: 18, offsetY: 0 },
+        footprint: { width: 24, height: 12, offsetY: 0 },
         hp: 30
     },
     [ASSET_KEYS.MONSTER_SLIME_SHEET]: {
@@ -1537,8 +1498,8 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'minor',
         type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
+        frameWidth: 48,
+        frameHeight: 48,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
     },
@@ -1548,11 +1509,11 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'shooter',
         type: 'image',
-        width: 64,
-        height: 64,
+        width: 96,
+        height: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
-        footprint: { width: 36, height: 18, offsetY: 0 },
+        footprint: { width: 34, height: 16, offsetY: 0 },
         hp: 40
     },
     [ASSET_KEYS.MONSTER_SHOOTER_SHEET]: {
@@ -1561,8 +1522,8 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'shooter',
         type: 'spritesheet',
-        frameWidth: 64,
-        frameHeight: 64,
+        frameWidth: 96,
+        frameHeight: 96,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
     },
@@ -1572,11 +1533,11 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'major',
         type: 'image',
-        width: 128,
-        height: 128,
+        width: 192,
+        height: 192,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0,
-        footprint: { width: 72, height: 36, offsetY: 0 },
+        footprint: { width: 84, height: 38, offsetY: 0 },
         hp: 200
     },
     [ASSET_KEYS.MONSTER_BOSS_SHEET]: {
@@ -1585,20 +1546,23 @@ const ASSET_MANIFEST = {
         category: 'monster',
         subType: 'major',
         type: 'spritesheet',
-        frameWidth: 128,
-        frameHeight: 128,
+        frameWidth: 192,
+        frameHeight: 192,
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
     },
     ...[
-        ['FOREST_CREATURE', 'forest_creature', 64, 64, 35, 'minor', 'Créature Forestière'],
-        ['WOLF', 'wolf', 64, 64, 40, 'minor', 'Loup Sauvage'],
-        ['SPIDER', 'spider', 64, 64, 35, 'minor', 'Araignée des Bois'],
-        ['BANDIT', 'bandit', 64, 64, 50, 'minor', 'Bandit'],
-        ['SKELETON', 'skeleton', 64, 64, 45, 'minor', 'Squelette'],
-        ['GOLEM', 'golem', 96, 96, 90, 'minor', 'Golem de Pierre'],
-        ['ANCIENT_SPIRIT', 'ancient_spirit', 64, 64, 55, 'shooter', 'Esprit Ancien'],
-        ['MINI_BOSS', 'mini_boss_warden', 96, 96, 140, 'major', 'Gardien de Ronces (Mini-Boss)']
+        ['FOREST_CREATURE', 'forest_creature', 96, 96, 45, 'minor', 'Créature Forestière'],
+        ['WOLF', 'wolf', 96, 96, 40, 'minor', 'Loup Sauvage'],
+        ['BOAR', 'boar', 96, 96, 50, 'minor', 'Sanglier Sauvage'],
+        ['SPIDER', 'spider', 48, 48, 30, 'minor', 'Araignée des Cavernes'],
+        ['BANDIT', 'bandit', 96, 96, 55, 'minor', 'Bandit'],
+        ['SKELETON', 'skeleton', 96, 96, 45, 'minor', 'Squelette Guerrier'],
+        ['FIRE_ELEMENTAL', 'fire_elemental', 96, 96, 65, 'shooter', 'Élémentaire de Feu'],
+        ['WHELP_DRAGON', 'whelp_dragon', 96, 96, 75, 'shooter', 'Petit Dragon'],
+        ['GOLEM', 'golem', 128, 128, 110, 'minor', 'Golem de Pierre'],
+        ['ANCIENT_SPIRIT', 'ancient_spirit', 96, 96, 55, 'shooter', 'Esprit Ancien'],
+        ['MINI_BOSS', 'mini_boss_warden', 128, 128, 150, 'major', 'Gardien de Ronces (Mini-Boss)']
     ].reduce((acc, [suffix, fileId, w, h, hp, subType, label]) => {
         const key = ASSET_KEYS[`MONSTER_${suffix}`];
         const sheetKey = ASSET_KEYS[`MONSTER_${suffix}_SHEET`];

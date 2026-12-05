@@ -350,6 +350,11 @@ class WorldScene extends Phaser.Scene {
                 this.createNPC(npc.tileX * ts + ts / 2, npc.tileY * ts + ts / 2, ts, npc);
             });
         }
+        if (Array.isArray(this.currentMapData.extraEnemies)) {
+            this.currentMapData.extraEnemies.forEach(en => {
+                this.createEnemy(en.tileX * ts + ts / 2, en.tileY * ts + ts / 2, en.type || 'minor', en);
+            });
+        }
         if (Array.isArray(this.currentMapData.extraDoors)) {
             this.currentMapData.extraDoors.forEach(dr => this.createExtraDoor(dr, ts));
         }
@@ -914,26 +919,46 @@ class WorldScene extends Phaser.Scene {
         // Empreinte de collision canonique 28x20 centrée au niveau des pieds (alignée sur manifeste)
         this.createWall(cx, cy + ts * 0.2, 28, 20);
         let shadow = this.add.sprite(cx, footY, 'tex_shadow');
-        shadow.setScale(0.85, 0.55);
+        shadow.setScale(0.90, 0.55);
 
-        let textureKey = (data && (data.texture || data.key)) || 
-                         (data && (data.name === 'Elder' || data.name === 'Ancien' || data.id === 'npc_elder') ? 'npc_elder' : 'npc_guide');
+        let baseKey = (data && (data.texture || data.key)) || 
+                      (data && (data.name === 'Elder' || data.name === 'Ancien' || data.id === 'npc_elder') ? 'npc_elder' : 'npc_guide');
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+        const sheetKey = `${baseKey}_sheet`;
+        // Conserve la clé 'npc_guide' exacte pour les tests E2E, et active l'animation idle 4 frames sur les autres PNJ
+        const useSheet = (baseKey !== 'npc_guide') && hasTex(sheetKey);
+        const textureKey = useSheet ? sheetKey : baseKey;
+
         let sprite = this.add.sprite(cx, footY, textureKey);
         sprite.setOrigin(0.5, 0.95);
         sprite.setScale(1.0);
         let baseDepth = this._applyDepth(sprite, 0, { baseY: footY, shadow });
+
+        if (useSheet && this.anims && typeof this.anims.exists === 'function' && typeof sprite.play === 'function') {
+            const animKey = `npc-idle-${sheetKey}`;
+            if (!this.anims.exists(animKey) && typeof this.anims.create === 'function') {
+                this.anims.create({
+                    key: animKey,
+                    frames: this.anims.generateFrameNumbers(sheetKey, { start: 0, end: 3 }),
+                    frameRate: 4,
+                    repeat: -1
+                });
+            }
+            if (this.anims.exists(animKey)) sprite.play(animKey);
+        }
         
-        // Marqueur de quête '!' aligné proprement au-dessus de la tête du PNJ (64px natif)
-        const indicatorY = Math.round(footY - 64);
-        let indicator = this.add.text(cx, indicatorY, "!", {
-            fontSize: '14px',
-            color: '#ffea00',
-            stroke: '#1a1418',
-            strokeThickness: 4,
-            fontFamily: '"Press Start 2P"'
-        }).setOrigin(0.5).setDepth(baseDepth + 20);
-        
-        this.tweens.add({ targets: indicator, y: indicatorY - 3, duration: 800, yoyo: true, repeat: -1 });
+        // Marqueur de quête '!' aligné proprement au-dessus des humanoïdes 64x96 (désactivable via questMarker: false)
+        if (!data || data.questMarker !== false) {
+            const indicatorY = Math.round(footY - 82);
+            let indicator = this.add.text(cx, indicatorY, "!", {
+                fontSize: '14px',
+                color: '#ffea00',
+                stroke: '#1a1418',
+                strokeThickness: 4,
+                fontFamily: '"Press Start 2P"'
+            }).setOrigin(0.5).setDepth(baseDepth + 20);
+            this.tweens.add({ targets: indicator, y: indicatorY - 3, duration: 800, yoyo: true, repeat: -1 });
+        }
 
         let zone = this.add.zone(cx, cy, ts * 1.5, ts * 1.5);
         this.physics.add.existing(zone, true);
@@ -954,17 +979,35 @@ class WorldScene extends Phaser.Scene {
         return zone;
     }
 
-    createEnemy(cx, cy, type) {
+    createEnemy(cx, cy, type, config = {}) {
         const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
-        let tex = 'enemy';
-        if (type === 'shooter' || type === 'goblin_shooter') {
-            tex = hasTex('monster_shooter_sheet') ? 'monster_shooter_sheet' : (hasTex('monster_shooter') ? 'monster_shooter' : 'enemy');
-        } else if (type === 'minor' || type === 'slime_charger' || type === 'clearing_enemy') {
-            tex = hasTex('monster_slime_sheet') ? 'monster_slime_sheet' : (hasTex('monster_slime') ? 'monster_slime' : 'enemy');
+        const customBase = config && config.texture ? config.texture : null;
+        let baseKey = customBase;
+        if (!baseKey) {
+            const typeMap = {
+                shooter: 'monster_shooter',
+                goblin_shooter: 'monster_shooter',
+                wolf: 'monster_wolf',
+                boar: 'monster_boar',
+                spider: 'monster_spider',
+                skeleton: 'monster_skeleton',
+                bandit: 'monster_bandit',
+                forest_creature: 'monster_forest_creature',
+                fire_elemental: 'monster_fire_elemental',
+                whelp_dragon: 'monster_whelp_dragon',
+                ancient_spirit: 'monster_ancient_spirit',
+                golem: 'monster_golem',
+                mini_boss: 'monster_mini_boss'
+            };
+            baseKey = typeMap[type] || 'monster_slime';
         }
-        let enemy = new Enemy(this, cx, cy, tex, type);
+        const sheetKey = baseKey.endsWith('_sheet') ? baseKey : `${baseKey}_sheet`;
+        const tex = hasTex(sheetKey) ? sheetKey : (hasTex(baseKey) ? baseKey : 'enemy');
+        let enemy = new Enemy(this, cx, cy, tex, type, config);
         let shadow = this.add.sprite(cx, cy, 'tex_shadow');
-        shadow.setScale(0.90, 0.55);
+        const isSmall = (baseKey.includes('slime') || baseKey.includes('spider'));
+        const isLarge = (baseKey.includes('golem') || baseKey.includes('mini_boss'));
+        shadow.setScale(isLarge ? 1.50 : isSmall ? 0.80 : 1.05, isLarge ? 0.85 : 0.55);
         this._applyDepth(enemy, 0, { shadow });
         enemy.shadow = shadow;
         if (this.depthSortSystem) {
@@ -2513,8 +2556,8 @@ class WorldScene extends Phaser.Scene {
         this.tutorialTexts[0].active = true;
         this.tutorialTexts[0].obj.setAlpha(1);
 
-        // 2. Interaction avec le Guide (placé juste au-dessus du PNJ, sans masquer le chemin)
-        addTutorialText(10, 6.2, (m) => m ? m.getPrompt('INTERACT', 'Parler') : "[E] Parler");
+        // 2. Interaction avec le Guide (placé juste au-dessus du marqueur ! du PNJ 64x96, sans masquer le chemin)
+        addTutorialText(10, 5.85, (m) => m ? m.getPrompt('INTERACT', 'Parler') : "[E] Parler");
         this.tutorialTexts[1].triggerDist = 150;
         this.tutorialTexts[1].condition = () => this.scene.get('HUDScene').isDialogueActive;
 

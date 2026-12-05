@@ -31,10 +31,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.useSpriteKilnToya = hasSpriteKilnToya && (texture === 'hero' || texture === 'toya_walk_8dir' || !texture);
         if (this.useSpriteKilnToya) {
-            this.setScale(1.0); // Pixel-art natif 64x64 aligné 1:1 sur la grille orthogonale
-            this.setOrigin(0.5, 0.95); // Point d'ancrage verrouillé aux pieds
-            this.body.setSize(22, 12);
-            this.body.setOffset(21, 49);
+            this.setScale(1.0); // Pixel-art natif 64x96 aligné 1:1 sur la grille orthogonale
+            this.setOrigin(0.5, 0.95); // Point d'ancrage verrouillé aux pieds (y=91)
+            this.body.setSize(22, 14);
+            this.body.setOffset(21, 78);
         } else {
             this.setScale(0.21); // Proportions harmonisées avec les PNJ et décors 64px (~54px)
             this.setOrigin(0.5, 0.95); // Ancrage 2.5D au sol (aux pieds)
@@ -86,10 +86,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
         this.createAnimations();
         if (this.useSpriteKilnToya) {
-            // Démarre immédiatement sur le sprite Toya 64x64 dès la frame 0 (évite tout flash du spritesheet legacy 341px)
+            // Démarre immédiatement sur le sprite Toya 64x96 dès la frame 0 (évite tout flash du spritesheet legacy 341px)
             this._applyIdleFrame();
-            this.body.setSize(22, 12);
-            this.body.setOffset(21, 49);
+            this.body.setSize(22, 14);
+            this.body.setOffset(21, 78);
         }
     }
 
@@ -106,46 +106,48 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         const hasTex = (k) => Boolean(this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists(k));
 
         if (this.useSpriteKilnToya) {
-            // 8 directions : Idle (2 frames), Walk (4 frames), Run (4 frames)
+            // 8 directions : Idle (4 frames), Walk (6 frames), Run (6 frames)
             TOYA_DIRS_8.forEach((dir, row) => {
                 if (hasTex('toya_idle_8dir') && !anims.exists(`toya-idle-${dir}`)) {
                     anims.create({
                         key: `toya-idle-${dir}`,
-                        frames: anims.generateFrameNumbers('toya_idle_8dir', { start: row * 2, end: row * 2 + 1 }),
-                        frameRate: 3,
+                        frames: anims.generateFrameNumbers('toya_idle_8dir', { start: row * 4, end: row * 4 + 3 }),
+                        frameRate: 5,
                         repeat: -1
                     });
                 }
                 if (hasTex('toya_walk_8dir') && !anims.exists(`toya-walk-${dir}`)) {
                     anims.create({
                         key: `toya-walk-${dir}`,
-                        frames: anims.generateFrameNumbers('toya_walk_8dir', { start: row * 4, end: row * 4 + 3 }),
-                        frameRate: 8,
+                        frames: anims.generateFrameNumbers('toya_walk_8dir', { start: row * 6, end: row * 6 + 5 }),
+                        frameRate: 10,
                         repeat: -1
                     });
                 }
                 if (hasTex('toya_run_8dir') && !anims.exists(`toya-run-${dir}`)) {
                     anims.create({
                         key: `toya-run-${dir}`,
-                        frames: anims.generateFrameNumbers('toya_run_8dir', { start: row * 4, end: row * 4 + 3 }),
-                        frameRate: 12,
+                        frames: anims.generateFrameNumbers('toya_run_8dir', { start: row * 6, end: row * 6 + 5 }),
+                        frameRate: 14,
                         repeat: -1
                     });
                 }
             });
 
-            // 13 animations d'action SpriteKiln (4 directions ou séquence unique)
+            // 17 animations d'action fluides (4 directions ou séquence dédiée)
             const dirActions = [
-                { key: 'attack_sword', cols: 3, fps: 14 },
-                { key: 'attack_ranged', cols: 3, fps: 10 },
-                { key: 'dodge', cols: 3, fps: 14 },
-                { key: 'block', cols: 2, fps: 8 },
-                { key: 'hurt', cols: 2, fps: 10 },
-                { key: 'harvest_wood', cols: 3, fps: 12 },
-                { key: 'harvest_mine', cols: 3, fps: 12 },
-                { key: 'harvest_herb', cols: 2, fps: 8 },
-                { key: 'interact', cols: 2, fps: 8 },
-                { key: 'tool', cols: 2, fps: 10 }
+                { key: 'attack_sword', cols: 6, fps: 18 },
+                { key: 'attack_heavy', cols: 8, fps: 16 },
+                { key: 'cast', cols: 8, fps: 14 },
+                { key: 'attack_ranged', cols: 6, fps: 14 },
+                { key: 'dodge', cols: 6, fps: 16 },
+                { key: 'block', cols: 4, fps: 10 },
+                { key: 'hurt', cols: 4, fps: 12 },
+                { key: 'harvest_wood', cols: 6, fps: 14 },
+                { key: 'harvest_mine', cols: 6, fps: 14 },
+                { key: 'harvest_herb', cols: 6, fps: 12 },
+                { key: 'interact', cols: 4, fps: 10 },
+                { key: 'tool', cols: 4, fps: 12 }
             ];
             dirActions.forEach(({ key, cols, fps }) => {
                 const texKey = `toya_${key}`;
@@ -163,11 +165,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 });
             });
             [
-                { key: 'death', cols: 4, fps: 8 },
-                { key: 'craft', cols: 3, fps: 8 },
-                { key: 'potion', cols: 3, fps: 8 },
-                { key: 'fish', cols: 3, fps: 6 },
-                { key: 'victory', cols: 3, fps: 8 }
+                { key: 'death', cols: 8, fps: 10 },
+                { key: 'craft', cols: 6, fps: 12 },
+                { key: 'potion', cols: 4, fps: 10 },
+                { key: 'fish', cols: 6, fps: 8 },
+                { key: 'victory', cols: 6, fps: 10 }
             ].forEach(({ key, cols, fps }) => {
                 const texKey = `toya_${key}`;
                 if (hasTex(texKey) && !anims.exists(`toya-${key}`)) {
@@ -180,19 +182,19 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 }
             });
 
-            // Alias compatibles walk-*/attack-* pointant vers Toya SpriteKiln
+            // Alias compatibles walk-*/attack-* pointant vers Toya 64x96
             if (!anims.exists('walk-down')) {
-                anims.create({ key: 'walk-down', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
-                anims.create({ key: 'walk-left', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 8, end: 11 }), frameRate: 8, repeat: -1 });
-                anims.create({ key: 'walk-right', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 24, end: 27 }), frameRate: 8, repeat: -1 });
-                anims.create({ key: 'walk-up', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 16, end: 19 }), frameRate: 8, repeat: -1 });
+                anims.create({ key: 'walk-down', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 0, end: 5 }), frameRate: 10, repeat: -1 });
+                anims.create({ key: 'walk-left', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 12, end: 17 }), frameRate: 10, repeat: -1 });
+                anims.create({ key: 'walk-right', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 36, end: 41 }), frameRate: 10, repeat: -1 });
+                anims.create({ key: 'walk-up', frames: anims.generateFrameNumbers('toya_walk_8dir', { start: 24, end: 29 }), frameRate: 10, repeat: -1 });
             }
             if (!anims.exists('attack-down')) {
                 const atkTex = hasTex('toya_attack_sword') ? 'toya_attack_sword' : 'toya_walk_8dir';
-                const cols = atkTex === 'toya_attack_sword' ? 3 : 4;
+                const cols = 6;
                 Object.entries(TOYA_CARD4_TO_ROW).forEach(([card, row]) => {
-                    const start = atkTex === 'toya_attack_sword' ? row * cols : (card === 'down' ? 0 : card === 'left' ? 8 : card === 'right' ? 24 : 16);
-                    anims.create({ key: `attack-${card}`, frames: anims.generateFrameNumbers(atkTex, { start, end: start + cols - 1 }), frameRate: 14, repeat: 0 });
+                    const start = atkTex === 'toya_attack_sword' ? row * cols : (card === 'down' ? 0 : card === 'left' ? 12 : card === 'right' ? 36 : 24);
+                    anims.create({ key: `attack-${card}`, frames: anims.generateFrameNumbers(atkTex, { start, end: start + cols - 1 }), frameRate: 18, repeat: 0 });
                 });
             }
             return;

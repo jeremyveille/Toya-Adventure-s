@@ -90,7 +90,52 @@ const MapsData = {
                 tileX: 19.0,
                 tileY: 11.6,
                 dialogue: "Les herbes médicinales et baies sauvages poussent à merveille près de la cascade. N'hésite pas à en récolter avant de franchir le pont !"
+            },
+            {
+                id: "npc_healer_village",
+                name: "Sœur Clara la Guérisseuse",
+                role: "healer",
+                texture: "npc_healer",
+                questMarker: false,
+                tileX: 7.2,
+                tileY: 6.4,
+                dialogue: "Que la lumière veille sur tes pas, Toya. N'oublie pas de préparer des Potions de Soin [H] avant d'explorer les ruines du sud."
+            },
+            {
+                id: "npc_cook_inn",
+                name: "Gustave l'Aubergiste",
+                role: "cook",
+                texture: "npc_cook",
+                questMarker: false,
+                tileX: 31.2,
+                tileY: 7.4,
+                dialogue: "Bienvenue devant l'Auberge du Foyer Doré ! Le ragoût mijote doucement après une longue journée de récolte."
+            },
+            {
+                id: "npc_guard_bridge",
+                name: "Sir Roland le Garde",
+                role: "guard",
+                texture: "npc_guard",
+                questMarker: false,
+                tileX: 29.2,
+                tileY: 14.0,
+                dialogue: "Au-delà du Pont des Frontières s'étendent les Terres Sauvages : loups, sangliers et créatures anciennes y rôdent !"
+            },
+            {
+                id: "npc_fisher_river",
+                name: "Marius le Pêcheur",
+                role: "fisher",
+                texture: "npc_fisher",
+                questMarker: false,
+                tileX: 24.4,
+                tileY: 14.1,
+                dialogue: "L'eau turquoise au pied de la cascade regorge de truites argentées. Quel calme apaisant !"
             }
+        ],
+        extraEnemies: [
+            { id: "wild_wolf_1", type: "wolf", tileX: 8, tileY: 19, hp: 40 },
+            { id: "wild_boar_1", type: "boar", tileX: 23, tileY: 20, hp: 50 },
+            { id: "wild_goblin_1", type: "goblin_shooter", tileX: 29, tileY: 22, hp: 40 }
         ],
         extraDoors: [
             { id: "sanctuary_entrance_door", tileX: 13, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } }

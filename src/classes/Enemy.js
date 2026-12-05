@@ -16,18 +16,25 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             this.body.setSize(300, 150);
             this.body.setOffset(362, 850);
         } else if (texture === 'monster_boss' || texture === 'monster_boss_sheet' || type === 'major') {
+            // Boss 192x192 : empreinte au sol proportionnée aux pieds (y=182)
             this.setScale(1.0);
-            this.body.setSize(68, 32);
-            this.body.setOffset(30, 88);
+            this.body.setSize(84, 38);
+            this.body.setOffset(54, 144);
         } else if (texture === 'monster_golem' || texture === 'monster_golem_sheet' || texture === 'monster_mini_boss' || texture === 'monster_mini_boss_sheet') {
+            // Grands monstres 128x128 (y=121)
             this.setScale(1.0);
-            this.body.setSize(48, 22);
-            this.body.setOffset(24, 69);
+            this.body.setSize(54, 24);
+            this.body.setOffset(37, 98);
+        } else if (texture === 'monster_slime' || texture === 'monster_slime_sheet' || texture === 'monster_spider' || texture === 'monster_spider_sheet') {
+            // Petites créatures 48x48 (y=45)
+            this.setScale(1.0);
+            this.body.setSize(24, 12);
+            this.body.setOffset(12, 34);
         } else {
-            // Créatures standard 64x64 (empreinte compacte aux pieds, 1:1 sans redimensionnement fractionnaire)
+            // Monstres standards 96x96 (y=91)
             this.setScale(1.0);
-            this.body.setSize(28, 14);
-            this.body.setOffset(18, 47);
+            this.body.setSize(34, 16);
+            this.body.setOffset(31, 75);
         }
 
         this.setOrigin(0.5, 0.95); // Ancrage 2.5D unifié au sol (aux pieds)
@@ -56,6 +63,8 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.hp = (typeof cfg.hp === 'number' && Number.isFinite(cfg.hp))
             ? cfg.hp
             : ((type === 'minor' || type === 'slime_charger' || type === 'clearing_enemy') ? 30 : 100);
+        this.maxHp = Math.max(1, this.hp);
+        this.hpBarGraphics = null;
         this.isFlashing = false;
         this.isDead = false;
         this.isTelegraphing = false;
@@ -169,6 +178,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this.enemyType === 'major') return;
 
         const distFromHome = Math.hypot(this.x - this.homeX, this.y - this.homeY);
+        this._syncHealthBar();
         const player = this.scene && this.scene.player;
         const isPlayerAlive = Boolean(
             player && player.active !== false &&
@@ -261,7 +271,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
 
         // Marqueur visuel "!" positionné dynamiquement au-dessus de la tête de l'ennemi
         if (this.scene && this.scene.add && typeof this.scene.add.text === 'function') {
-            const markerOffsetY = Math.round((this.displayHeight || 64) * 0.92);
+            const markerOffsetY = Math.round((this.displayHeight || 64) * 0.90) + 22;
             this.telegraphMarker = this.scene.add.text(this.x, this.y - markerOffsetY, "!", {
                 fontSize: '16px',
                 fontFamily: '"Press Start 2P", monospace',
@@ -381,8 +391,9 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         // Depth sorting unifié 2.5D aux pieds
         this.setDepth(Math.floor(this.y));
         if (this.telegraphMarker && this.telegraphMarker.active) {
+            const markerOffsetY = Math.round((this.displayHeight || 64) * 0.90) + 22;
             this.telegraphMarker.x = this.x;
-            this.telegraphMarker.y = this.y - 54;
+            this.telegraphMarker.y = this.y - markerOffsetY;
             if (typeof this.telegraphMarker.setDepth === 'function') {
                 this.telegraphMarker.setDepth(Math.floor(this.y) + 20);
             }
@@ -468,8 +479,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.hp -= amount;
         this.isFlashing = true;
 
-        // Effet de dégat
+        // Effet de dégat + frame recoil (frame 5 sur feuille 6 frames) + barre de vie au-dessus de la tête
         this.setTint(0xff0000);
+        this._setActionFrame(5);
+        this._syncHealthBar();
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
             if (this._hurtTintTimer && typeof this._hurtTintTimer.remove === 'function') {
                 this._hurtTintTimer.remove();
@@ -482,6 +495,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                         this.setTint(0x00ffff);
                     }
                     this.isFlashing = false;
+                    if (!this.isTelegraphing && !this.isLunging) this._resumeIdleAnim();
                 }
             });
         } else {
@@ -531,6 +545,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this.shadow) {
             if (typeof this.shadow.destroy === 'function') this.shadow.destroy();
             this.shadow = null;
+        }
+        if (this.hpBarGraphics) {
+            if (typeof this.hpBarGraphics.destroy === 'function') this.hpBarGraphics.destroy();
+            this.hpBarGraphics = null;
         }
         if (this.scene && this.scene.events && typeof this.scene.events.emit === 'function') {
             this.scene.events.emit('EnemyDefeated', this, {
@@ -655,8 +673,40 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             if (!fromScene && typeof this.shadow.destroy === 'function') this.shadow.destroy();
             this.shadow = null;
         }
+        if (this.hpBarGraphics) {
+            if (!fromScene && typeof this.hpBarGraphics.destroy === 'function') this.hpBarGraphics.destroy();
+            this.hpBarGraphics = null;
+        }
         if (typeof super.destroy === 'function') {
             super.destroy(fromScene);
         }
+    }
+
+    _syncHealthBar() {
+        if (this.isDead || !this.active || this.enemyType === 'major' || this.hp >= this.maxHp || this.hp <= 0) {
+            if (this.hpBarGraphics && typeof this.hpBarGraphics.clear === 'function') {
+                this.hpBarGraphics.clear();
+            }
+            return;
+        }
+        if (!this.scene || !this.scene.add || typeof this.scene.add.graphics !== 'function') return;
+        if (!this.hpBarGraphics) {
+            this.hpBarGraphics = this.scene.add.graphics();
+        }
+        const g = this.hpBarGraphics;
+        if (!g || typeof g.fillStyle !== 'function' || typeof g.fillRect !== 'function') return;
+        if (typeof g.clear === 'function') g.clear();
+        const barW = Math.max(26, Math.min(56, Math.round((this.displayWidth || 64) * 0.45)));
+        const barH = 5;
+        const bx = Math.round(this.x - barW / 2);
+        const by = Math.round(this.y - (this.displayHeight || 64) * 0.88 - 8);
+        const ratio = Math.max(0, Math.min(1, this.hp / this.maxHp));
+        g.fillStyle(0x1a1418, 0.92);
+        g.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+        g.fillStyle(0x4a1c1c, 1);
+        g.fillRect(bx, by, barW, barH);
+        g.fillStyle(ratio > 0.45 ? 0x62c44d : 0xe6533c, 1);
+        g.fillRect(bx, by, Math.max(1, Math.round(barW * ratio)), barH);
+        if (typeof g.setDepth === 'function') g.setDepth(Math.floor(this.y) + 18);
     }
 }

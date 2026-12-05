@@ -7,10 +7,13 @@ class BattleScene extends Phaser.Scene {
         this.load.image('battle_bg', 'assets/ui/battle_bg.png');
         this.load.image('monster_boss', 'assets/monsters/boss_guardian.png');
         if (!this.textures || !this.textures.exists || !this.textures.exists('toya_idle_8dir')) {
-            this.load.spritesheet('toya_idle_8dir', 'assets/characters/toya_idle_8dir.png', { frameWidth: 64, frameHeight: 64 });
+            this.load.spritesheet('toya_idle_8dir', 'assets/characters/toya_idle_8dir.png', { frameWidth: 64, frameHeight: 96 });
         }
         if (!this.textures || !this.textures.exists || !this.textures.exists('toya_attack_sword')) {
-            this.load.spritesheet('toya_attack_sword', 'assets/characters/toya_attack_sword.png', { frameWidth: 64, frameHeight: 64 });
+            this.load.spritesheet('toya_attack_sword', 'assets/characters/toya_actions/toya_attack_sword.png', { frameWidth: 64, frameHeight: 96 });
+        }
+        if (!this.textures || !this.textures.exists || !this.textures.exists('toya_cast')) {
+            this.load.spritesheet('toya_cast', 'assets/characters/toya_actions/toya_cast.png', { frameWidth: 64, frameHeight: 96 });
         }
         if (!this.textures || !this.textures.exists || !this.textures.exists('hero')) {
             this.load.spritesheet('hero', 'assets/hero_spritesheet.png', { frameWidth: 341, frameHeight: 256 });
@@ -39,26 +42,32 @@ class BattleScene extends Phaser.Scene {
             this.add.ellipse(650, arenaFootY, 210, 40, 0x1a1418, 0.48);
         }
 
-        // Joueur : Toya SpriteKiln 64x64 (échelle entière 2x = 128x128, zéro mixel, pieds exacts sur y=427)
+        // Joueur : Toya 64x96 (direction Est = ligne 6 * 4 cols = frame 24, échelle entière 2x = 128x192, pieds exacts sur y=427)
         const hasToyaBattle = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_idle_8dir'));
         this.useToyaBattleSprite = hasToyaBattle;
         if (hasToyaBattle) {
-            this.playerSprite = this.add.sprite(150, 350, 'toya_idle_8dir', 12);
-            this.playerSprite.setOrigin(0.5, 0.35);
+            this.playerSprite = this.add.sprite(150, 350, 'toya_idle_8dir', 24);
+            this.playerSprite.setOrigin(0.5, 0.55);
             this.playerSprite.setScale(2);
+            if (this.anims && typeof this.anims.exists === 'function' && typeof this.playerSprite.play === 'function') {
+                if (!this.anims.exists('battle-toya-idle-E') && typeof this.anims.create === 'function') {
+                    this.anims.create({ key: 'battle-toya-idle-E', frames: this.anims.generateFrameNumbers('toya_idle_8dir', { start: 24, end: 27 }), frameRate: 5, repeat: -1 });
+                }
+                if (this.anims.exists('battle-toya-idle-E')) this.playerSprite.play('battle-toya-idle-E');
+            }
         } else {
             this.playerSprite = this.add.sprite(150, 350, 'hero', 7);
             this.playerSprite.setOrigin(0.5, 0.5);
             this.playerSprite.setScale(0.8);
         }
 
-        // Ennemi (Le boss) : 128x128 à échelle entière 2x = 256x256 (densité 4x4 identique à Toya, pieds exacts sur y=427)
+        // Ennemi (Le boss) : 192x192 à échelle entière 2x (ou 1x) — 2x offre la même densité de pixels 2x2 que Toya !
         const hasBossTex = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('monster_boss'));
         this.isBossSliced = hasBossTex;
         const bossTex = hasBossTex ? 'monster_boss' : 'enemy';
         this.enemySprite = this.add.sprite(650, 350, bossTex);
         if (hasBossTex) {
-            this.enemySprite.setOrigin(0.5, 0.65);
+            this.enemySprite.setOrigin(0.5, 0.75);
             this.enemySprite.setScale(2);
         } else {
             this.enemySprite.setOrigin(0.5, 0.5);
@@ -140,7 +149,13 @@ class BattleScene extends Phaser.Scene {
             this.events.emit('Message', `Attaque physique !`);
             const hasAttackTex = this.useToyaBattleSprite && this.textures && typeof this.textures.exists === 'function' && this.textures.exists('toya_attack_sword');
             if (hasAttackTex && typeof this.playerSprite.setTexture === 'function') {
-                this.playerSprite.setTexture('toya_attack_sword', 7); // Frappe vers la droite
+                this.playerSprite.setTexture('toya_attack_sword', 14); // Frappe vers la droite (ligne 2 * 6 cols + 2)
+                if (this.anims && typeof this.anims.exists === 'function' && typeof this.playerSprite.play === 'function') {
+                    if (!this.anims.exists('battle-toya-slash-E') && typeof this.anims.create === 'function') {
+                        this.anims.create({ key: 'battle-toya-slash-E', frames: this.anims.generateFrameNumbers('toya_attack_sword', { start: 12, end: 17 }), frameRate: 18, repeat: 0 });
+                    }
+                    if (this.anims.exists('battle-toya-slash-E')) this.playerSprite.play('battle-toya-slash-E');
+                }
             }
             
             // Tween d'attaque : le perso saute vers l'avant !
@@ -171,7 +186,10 @@ class BattleScene extends Phaser.Scene {
                 },
                 onComplete: () => {
                     if (hasAttackTex && this.playerSprite && typeof this.playerSprite.setTexture === 'function') {
-                        this.playerSprite.setTexture('toya_idle_8dir', 12);
+                        this.playerSprite.setTexture('toya_idle_8dir', 24);
+                        if (this.anims && this.anims.exists && this.anims.exists('battle-toya-idle-E') && typeof this.playerSprite.play === 'function') {
+                            this.playerSprite.play('battle-toya-idle-E');
+                        }
                     }
                     this.time.delayedCall(1000, this.enemyTurn, [], this);
                 }
