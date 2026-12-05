@@ -1,3 +1,41 @@
+const ENEMY_AI_PROFILES = {
+    slime: {
+        role: 'charger', moveSpeed: 75, chargeSpeed: 165, telegraphMs: 420, lungeMs: 450,
+        retreatMs: 300, retreatSpeed: 45, aggroRadius: 185, leashRadius: 280, chargeRadius: 180,
+        contactDamage: 10, xp: 20, gold: 5
+    },
+    wolf: {
+        role: 'flanker', moveSpeed: 118, chargeSpeed: 225, telegraphMs: 280, lungeMs: 320,
+        retreatMs: 360, retreatSpeed: 88, aggroRadius: 235, leashRadius: 340, chargeRadius: 155,
+        contactDamage: 12, xp: 28, gold: 8
+    },
+    boar: {
+        role: 'juggernaut', moveSpeed: 74, chargeSpeed: 245, telegraphMs: 580, lungeMs: 540,
+        retreatMs: 560, retreatSpeed: 0, aggroRadius: 220, leashRadius: 340, chargeRadius: 205,
+        contactDamage: 15, xp: 34, gold: 10
+    },
+    skeleton: {
+        role: 'duelist', moveSpeed: 92, chargeSpeed: 195, telegraphMs: 340, lungeMs: 340,
+        retreatMs: 400, retreatSpeed: 55, aggroRadius: 215, leashRadius: 300, chargeRadius: 138,
+        contactDamage: 14, xp: 35, gold: 12
+    },
+    golem: {
+        role: 'juggernaut', moveSpeed: 56, chargeSpeed: 185, telegraphMs: 650, lungeMs: 480,
+        retreatMs: 650, retreatSpeed: 0, aggroRadius: 200, leashRadius: 290, chargeRadius: 170,
+        contactDamage: 18, xp: 50, gold: 18
+    },
+    shooter: {
+        role: 'shooter', moveSpeed: 84, kiteRadius: 115, aggroRadius: 400, leashRadius: 450,
+        shootCooldownMs: 2600, telegraphMs: 360, projectileSpeed: 250, projectileDamage: 11,
+        contactDamage: 8, xp: 30, gold: 9
+    },
+    ancient_spirit: {
+        role: 'shooter', moveSpeed: 70, kiteRadius: 125, aggroRadius: 340, leashRadius: 380,
+        shootCooldownMs: 2700, telegraphMs: 400, projectileSpeed: 215, projectileDamage: 13,
+        contactDamage: 10, xp: 40, gold: 14
+    }
+};
+
 class Enemy extends Phaser.Physics.Arcade.Sprite {
     constructor(scene, x, y, texture, type = 'minor', config = {}) {
         super(scene, x, y, texture);
@@ -72,17 +110,29 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.isRetreating = false;
         this.telegraphMarker = null;
 
+        // Profil d'IA comportementale par archétype d'ennemi
+        const isShooter = (type === 'shooter' || type === 'goblin_shooter' || type === 'ancient_spirit');
+        const profileKey = (type === 'goblin_shooter' || type === 'shooter')
+            ? 'shooter'
+            : (ENEMY_AI_PROFILES[type] ? type : 'slime');
+        this.aiProfile = Object.assign({}, ENEMY_AI_PROFILES[profileKey]);
+        this.aiRole = this.aiProfile.role;
+
         // Bornes d'aggro et de laisse (bounded aggro / leash AI)
         this.homeX = (typeof cfg.homeX === 'number' && Number.isFinite(cfg.homeX)) ? cfg.homeX : x;
         this.homeY = (typeof cfg.homeY === 'number' && Number.isFinite(cfg.homeY)) ? cfg.homeY : y;
-        const isShooter = (type === 'shooter' || type === 'goblin_shooter');
-        this.aggroRadius = (typeof cfg.aggroRadius === 'number' && Number.isFinite(cfg.aggroRadius)) ? cfg.aggroRadius : (isShooter ? 400 : 180);
-        this.leashRadius = (typeof cfg.leashRadius === 'number' && Number.isFinite(cfg.leashRadius)) ? cfg.leashRadius : (isShooter ? 450 : 280);
-        this.chargeRadius = (typeof cfg.chargeRadius === 'number' && Number.isFinite(cfg.chargeRadius)) ? cfg.chargeRadius : 180;
+        this.aggroRadius = (typeof cfg.aggroRadius === 'number' && Number.isFinite(cfg.aggroRadius)) ? cfg.aggroRadius : this.aiProfile.aggroRadius;
+        this.leashRadius = (typeof cfg.leashRadius === 'number' && Number.isFinite(cfg.leashRadius)) ? cfg.leashRadius : this.aiProfile.leashRadius;
+        this.chargeRadius = (typeof cfg.chargeRadius === 'number' && Number.isFinite(cfg.chargeRadius)) ? cfg.chargeRadius : (this.aiProfile.chargeRadius || 180);
         this.aiState = 'idle';
+        this._flankSign = (Math.floor(x + y) % 2 === 0) ? 1 : -1;
+        this._hitstopTimer = null;
+        this._shootTelegraphTimer = null;
 
-        this.contactDamage = (typeof cfg.contactDamage === 'number' && Number.isFinite(cfg.contactDamage)) ? cfg.contactDamage : 10;
-        this.projectileDamage = (typeof cfg.projectileDamage === 'number' && Number.isFinite(cfg.projectileDamage)) ? cfg.projectileDamage : 10;
+        this.contactDamage = (typeof cfg.contactDamage === 'number' && Number.isFinite(cfg.contactDamage)) ? cfg.contactDamage : (this.aiProfile.contactDamage || 10);
+        this.projectileDamage = (typeof cfg.projectileDamage === 'number' && Number.isFinite(cfg.projectileDamage)) ? cfg.projectileDamage : (this.aiProfile.projectileDamage || 10);
+        this.xpReward = (typeof cfg.xp === 'number' && Number.isFinite(cfg.xp)) ? cfg.xp : (this.aiProfile.xp || 20);
+        this.goldReward = (typeof cfg.gold === 'number' && Number.isFinite(cfg.gold)) ? cfg.gold : (this.aiProfile.gold || 5);
         this.enemyId = cfg.id || null;
         this.questTarget = cfg.questTarget || ((type === 'clearing_enemy' || (scene && scene.targetMapName === 'Clairiere' && type !== 'major')) ? 'clearing_enemy' : type);
         this.lootConfig = cfg.loot !== undefined
@@ -95,21 +145,23 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this._hurtTintTimer = null;
         this._isDestroying = false;
 
-        // Mouvement aléatoire / IA charger
-        if (this.enemyType === 'minor' || this.enemyType === 'shooter' || this.enemyType === 'slime_charger' || this.enemyType === 'goblin_shooter' || this.enemyType === 'clearing_enemy') {
+        // Mouvement / patrouille active pour TOUS les ennemis non-boss (corrige l'IA figée des loups/sangliers)
+        if (this.enemyType !== 'major') {
             this.moveEvent = scene.time.addEvent({
-                delay: 2000,
+                delay: this.aiRole === 'flanker' ? 1400 : 2000,
                 callback: this.randomWander,
                 callbackScope: this,
                 loop: true
             });
         }
 
-        // Tir pour le shooter
+        // Tir à distance pour les tirailleurs & esprits (tint cyan uniquement sur texture legacy 'enemy')
         if (isShooter) {
-            this.setTint(0x00ffff); // Cyan
+            if (texture === 'enemy') {
+                this.setTint(0x00ffff);
+            }
             this.shootEvent = scene.time.addEvent({
-                delay: 3000,
+                delay: this.aiProfile.shootCooldownMs || 2800,
                 callback: this.shootAtPlayer,
                 callbackScope: this,
                 loop: true
@@ -125,13 +177,22 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             this.setVelocity(0, 0);
             return;
         }
-        this.setVelocity((dx / dist) * speed, (dy / dist) * speed);
+        const vx = (dx / dist) * speed;
+        const vy = (dy / dist) * speed;
+        this.setVelocity(vx, vy);
+        if (Math.abs(vx) > 8 && typeof this.setFlipX === 'function') {
+            this.setFlipX(vx < 0);
+        }
     }
 
     _cancelCombatAction(fromScene = false) {
         if (this._telegraphTimer && typeof this._telegraphTimer.remove === 'function') {
             this._telegraphTimer.remove();
             this._telegraphTimer = null;
+        }
+        if (this._shootTelegraphTimer && typeof this._shootTelegraphTimer.remove === 'function') {
+            this._shootTelegraphTimer.remove();
+            this._shootTelegraphTimer = null;
         }
         if (this._lungeTimer && typeof this._lungeTimer.remove === 'function') {
             this._lungeTimer.remove();
@@ -151,7 +212,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.isRetreating = false;
         if (!fromScene && this.active && !this.isDead && !this.isFlashing) {
             this.clearTint();
-            if (this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') {
+            if ((this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') && this.texture && this.texture.key === 'enemy') {
                 this.setTint(0x00ffff);
             }
             this._resumeIdleAnim();
@@ -214,22 +275,55 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             const dy = player.y - this.y;
             const distToPlayer = Math.hypot(dx, dy);
             if (distToPlayer <= this.aggroRadius) {
-                const isCharger = (this.enemyType === 'minor' || this.enemyType === 'slime_charger' || this.enemyType === 'clearing_enemy');
-                if (isCharger) {
-                    if (distToPlayer <= this.chargeRadius && distToPlayer > 0.001) {
-                        if (allowWander || this.aiState === 'idle' || this.aiState === 'approach') {
-                            this.startTelegraphedCharge(player.x, player.y);
-                            return;
-                        }
+                const role = this.aiRole || 'charger';
+                if (role === 'shooter') {
+                    // Tirailleur / Esprit : maintient ses distances (kiting) si Toya s'approche trop près
+                    const kiteRadius = (this.aiProfile && this.aiProfile.kiteRadius) || 115;
+                    if (distToPlayer < kiteRadius && distToPlayer > 0.001) {
+                        this.aiState = 'kite';
+                        const awayX = this.x - (dx / distToPlayer) * 80;
+                        const awayY = this.y - (dy / distToPlayer) * 80;
+                        this._steerToward(awayX, awayY, (this.aiProfile && this.aiProfile.moveSpeed) || 84);
                     } else {
-                        this.aiState = 'approach';
-                        this._steerToward(player.x, player.y, 75);
+                        this.aiState = 'aggro';
+                        if (Math.abs(dx) > 6 && typeof this.setFlipX === 'function') {
+                            this.setFlipX(dx < 0);
+                        }
+                        if (allowWander && distFromHome > 90) {
+                            this._steerToward(this.homeX, this.homeY, 52);
+                        } else if (allowWander) {
+                            // Petit pas latéral de strafe pour rester vivant
+                            const nx = -dy / Math.max(1, distToPlayer);
+                            const ny = dx / Math.max(1, distToPlayer);
+                            this.setVelocity(nx * 42 * this._flankSign, ny * 42 * this._flankSign);
+                            this._flankSign = -this._flankSign;
+                        }
+                    }
+                    return;
+                }
+
+                // Archétypes mêlée distincts : charger (Slime), flanker (Loup), juggernaut (Sanglier/Golem), duelist (Squelette)
+                if (distToPlayer <= this.chargeRadius && distToPlayer > 0.001) {
+                    if (allowWander || this.aiState === 'idle' || this.aiState === 'approach') {
+                        this.startTelegraphedCharge(player.x, player.y);
                         return;
                     }
                 } else {
-                    this.aiState = 'aggro';
-                    if (allowWander && distFromHome > 80) {
-                        this._steerToward(this.homeX, this.homeY, 50);
+                    this.aiState = 'approach';
+                    const moveSpd = (this.aiProfile && this.aiProfile.moveSpeed) || 75;
+                    if (role === 'flanker' && distToPlayer > 70) {
+                        // Le loup approche en arc latéral pour contourner Toya
+                        const nx = dx / distToPlayer;
+                        const ny = dy / distToPlayer;
+                        const perpX = -ny * this._flankSign * 0.42;
+                        const perpY = nx * this._flankSign * 0.42;
+                        const blendLen = Math.hypot(nx + perpX, ny + perpY) || 1;
+                        const vx = ((nx + perpX) / blendLen) * moveSpd;
+                        const vy = ((ny + perpY) / blendLen) * moveSpd;
+                        this.setVelocity(vx, vy);
+                        if (Math.abs(vx) > 8 && typeof this.setFlipX === 'function') this.setFlipX(vx < 0);
+                    } else {
+                        this._steerToward(player.x, player.y, moveSpd);
                     }
                     return;
                 }
@@ -261,21 +355,26 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
      */
     startTelegraphedCharge(targetX, targetY) {
         if (this.isDead || this.active === false || this.isTelegraphing) return;
+        const prof = this.aiProfile || ENEMY_AI_PROFILES.slime;
+        const isJuggernaut = this.aiRole === 'juggernaut';
         this.aiState = 'telegraph';
         this.isTelegraphing = true;
         this.isLunging = false;
         this.isRetreating = false;
         this.setVelocity(0, 0);
-        this.setTint(0xffb74d); // Lueur ambre d'anticipation
+        if (typeof this.setFlipX === 'function' && Math.abs(targetX - this.x) > 4) {
+            this.setFlipX(targetX < this.x);
+        }
+        this.setTint(isJuggernaut ? 0xff7043 : 0xffb74d); // Lueur ambre / rouge-braise d'anticipation
         this._setActionFrame(2); // Frame 2 = télégraphe / préparation d'attaque
 
-        // Marqueur visuel "!" positionné dynamiquement au-dessus de la tête de l'ennemi
+        // Marqueur visuel "!" (ou "!!" pour charge lourde Sanglier/Golem) positionné au-dessus de la tête
         if (this.scene && this.scene.add && typeof this.scene.add.text === 'function') {
             const markerOffsetY = Math.round((this.displayHeight || 64) * 0.90) + 22;
-            this.telegraphMarker = this.scene.add.text(this.x, this.y - markerOffsetY, "!", {
+            this.telegraphMarker = this.scene.add.text(this.x, this.y - markerOffsetY, isJuggernaut ? "!!" : "!", {
                 fontSize: '16px',
                 fontFamily: '"Press Start 2P", monospace',
-                color: '#ffeb3b',
+                color: isJuggernaut ? '#ff8a65' : '#ffeb3b',
                 stroke: '#b71c1c',
                 strokeThickness: 4
             });
@@ -284,6 +383,17 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             }
             if (this.telegraphMarker && typeof this.telegraphMarker.setDepth === 'function') {
                 this.telegraphMarker.setDepth(Math.floor(this.y) + 20);
+            }
+        }
+
+        // Nuage de poussière au sol pour le Sanglier / Golem qui gratte le sol avant sa charge
+        if (isJuggernaut && this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists('vfx_dust') && this.scene.add && typeof this.scene.add.sprite === 'function') {
+            const dust = this.scene.add.sprite(Math.round(this.x), Math.round(this.y - 4), 'vfx_dust', 0);
+            if (typeof dust.setDepth === 'function') dust.setDepth(Math.floor(this.y) + 2);
+            if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(260, () => { if (dust && typeof dust.destroy === 'function') dust.destroy(); });
+            } else if (typeof dust.destroy === 'function') {
+                dust.destroy();
             }
         }
 
@@ -297,7 +407,8 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             const dx = targetX - this.x;
             const dy = targetY - this.y;
             if (dx * dx + dy * dy > 0.001) {
-                const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(165);
+                const chargeSpd = prof.chargeSpeed || 165;
+                const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(chargeSpd);
                 this.setVelocity(vec.x, vec.y);
                 this.aiState = 'lunge';
                 this.isLunging = true;
@@ -308,24 +419,27 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                     if (!this.active || this.isDead) return;
                     this.aiState = 'retreat';
                     this.isRetreating = true;
+                    const retSpeed = (typeof prof.retreatSpeed === 'number') ? prof.retreatSpeed : 45;
                     if (!this.isFlashing) {
                         const player = this.scene && this.scene.player;
-                        if (player && player.active !== false) {
+                        if (retSpeed > 0 && player && player.active !== false) {
                             const rdx = this.x - player.x;
                             const rdy = this.y - player.y;
                             const rdist = Math.hypot(rdx, rdy);
                             if (rdist > 0.001) {
-                                this.setVelocity((rdx / rdist) * 45, (rdy / rdist) * 45);
+                                this.setVelocity((rdx / rdist) * retSpeed, (rdy / rdist) * retSpeed);
                             } else {
                                 this.setVelocity(0, 0);
                             }
                         } else {
+                            // Essoufflement vulnérable après une charge lourde (Sanglier / Golem)
                             this.setVelocity(0, 0);
                         }
                     }
                     const finishRetreat = () => {
                         this._retreatTimer = null;
                         this.isRetreating = false;
+                        this._flankSign = -this._flankSign;
                         if (this.active && !this.isDead) {
                             this.aiState = 'idle';
                             if (!this.isFlashing) this.setVelocity(0, 0);
@@ -333,13 +447,13 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                         }
                     };
                     if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
-                        this._retreatTimer = this.scene.time.delayedCall(300, finishRetreat);
+                        this._retreatTimer = this.scene.time.delayedCall(prof.retreatMs || 300, finishRetreat);
                     } else {
                         finishRetreat();
                     }
                 };
                 if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
-                    this._lungeTimer = this.scene.time.delayedCall(450, finishLunge);
+                    this._lungeTimer = this.scene.time.delayedCall(prof.lungeMs || 450, finishLunge);
                 } else {
                     finishLunge();
                 }
@@ -349,7 +463,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         };
 
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
-            this._telegraphTimer = this.scene.time.delayedCall(420, executeLunge);
+            this._telegraphTimer = this.scene.time.delayedCall(prof.telegraphMs || 420, executeLunge);
         } else {
             executeLunge();
         }
@@ -415,9 +529,41 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         // Tire seulement si dans le rayon d'aggro (400px par défaut)
         if (dx * dx + dy * dy > maxRange * maxRange) return;
 
-        const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(250);
-        const bullet = this.scene.add.circle(this.x, this.y - 20, 8, 0xff0000);
+        const projSpeed = (this.aiProfile && this.aiProfile.projectileSpeed) || 250;
+        const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(projSpeed);
+        if (Math.abs(dx) > 4 && typeof this.setFlipX === 'function') {
+            this.setFlipX(dx < 0);
+        }
+        const isSpirit = this.enemyType === 'ancient_spirit';
+        const hasFireVfx = Boolean(
+            this.scene.textures && typeof this.scene.textures.exists === 'function' &&
+            this.scene.textures.exists(isSpirit ? 'vfx_magic' : 'vfx_fire') &&
+            typeof this.scene.add.sprite === 'function'
+        );
+        let bullet;
+        if (hasFireVfx) {
+            const vfxKey = isSpirit ? 'vfx_magic' : 'vfx_fire';
+            bullet = this.scene.add.sprite(this.x, this.y - 24, vfxKey, 0);
+            if (typeof bullet.setScale === 'function') bullet.setScale(0.75);
+            if (this.scene.anims && typeof this.scene.anims.exists === 'function' && typeof bullet.play === 'function') {
+                const animKey = `proj-${vfxKey}`;
+                if (!this.scene.anims.exists(animKey) && typeof this.scene.anims.create === 'function') {
+                    this.scene.anims.create({
+                        key: animKey,
+                        frames: this.scene.anims.generateFrameNumbers(vfxKey, { start: 0, end: 3 }),
+                        frameRate: 14,
+                        repeat: -1
+                    });
+                }
+                if (this.scene.anims.exists(animKey)) bullet.play(animKey);
+            }
+        } else {
+            bullet = this.scene.add.circle(this.x, this.y - 20, 8, isSpirit ? 0x64d8ff : 0xff6d24);
+        }
         this.scene.physics.add.existing(bullet);
+        if (bullet.body && typeof bullet.body.setSize === 'function') {
+            bullet.body.setSize(16, 16);
+        }
         bullet.body.setVelocity(vec.x, vec.y);
         bullet.setDepth(Math.floor(this.y) + 10);
         bullet._projectileDamage = this.projectileDamage;
@@ -473,23 +619,32 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    takeDamage(amount) {
+    takeDamage(amount, hitInfo = null) {
         if (this.isFlashing || this.isDead || this.active === false) return; // Invincibilité temporaire ou déjà mort
 
+        const info = (hitInfo && typeof hitInfo === 'object') ? hitInfo : {};
+        const isHeavy = Boolean(info.heavy);
         this.hp -= amount;
         this.isFlashing = true;
 
-        // Effet de dégat + frame recoil (frame 5 sur feuille 6 frames) + barre de vie + nombre de dégâts + étincelle d'impact
-        this.setTint(0xff0000);
-        this._setActionFrame(5);
-        this._syncHealthBar();
+        // Effet de dégât + frame recoil (frame 5) + barre de vie + nombre de dégâts + étincelle d'impact + hitstop
         const gsDmg = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const reducedDmg = Boolean(gsDmg && gsDmg.accessibility && gsDmg.accessibility.reducedMotion === true);
+        const hitstopMs = (!reducedDmg && typeof info.hitstopMs === 'number' && info.hitstopMs > 0) ? info.hitstopMs : 0;
+
+        if (hitstopMs > 0 && typeof this.setTintFill === 'function') {
+            this.setTintFill(0xffffff); // Flash blanc d'impact pendant le hitstop
+        } else {
+            this.setTint(0xff0000);
+        }
+        this._setActionFrame(5);
+        this._syncHealthBar();
         if (this.scene && this.scene.add && typeof this.scene.add.text === 'function' && amount > 0) {
-            const dmgTxt = this.scene.add.text(this.x, this.y - Math.round((this.displayHeight || 64) * 0.72), `-${Math.round(amount)}`, {
-                fontSize: '12px',
+            const dmgLabel = isHeavy ? `-${Math.round(amount)}!` : `-${Math.round(amount)}`;
+            const dmgTxt = this.scene.add.text(this.x, this.y - Math.round((this.displayHeight || 64) * 0.72), dmgLabel, {
+                fontSize: isHeavy ? '14px' : '12px',
                 fontFamily: '"Press Start 2P", monospace',
-                color: '#ffe37d',
+                color: isHeavy ? '#ff9e40' : '#ffe37d',
                 stroke: '#1a1418',
                 strokeThickness: 3
             });
@@ -498,9 +653,9 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             if (!reducedDmg && this.scene.tweens && typeof this.scene.tweens.add === 'function') {
                 this.scene.tweens.add({
                     targets: dmgTxt,
-                    y: dmgTxt.y - 26,
+                    y: dmgTxt.y - (isHeavy ? 34 : 26),
                     alpha: 0,
-                    duration: 620,
+                    duration: isHeavy ? 720 : 620,
                     ease: 'Cubic.easeOut',
                     onComplete: () => { if (dmgTxt && typeof dmgTxt.destroy === 'function') dmgTxt.destroy(); }
                 });
@@ -521,15 +676,51 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             }
             const spark = this.scene.add.sprite(this.x, this.y - Math.round((this.displayHeight || 48) * 0.45), 'vfx_impact', 0);
             if (spark && typeof spark.setDepth === 'function') spark.setDepth(Math.floor(this.y) + 12);
+            if (spark && isHeavy && typeof spark.setScale === 'function') spark.setScale(1.35);
             if (spark && spark.anims && typeof spark.play === 'function' && this.scene.anims.exists('fx-impact-hit')) {
                 spark.play('fx-impact-hit');
             }
             if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
-                this.scene.time.delayedCall(200, () => { if (spark && typeof spark.destroy === 'function') spark.destroy(); });
+                this.scene.time.delayedCall(220, () => { if (spark && typeof spark.destroy === 'function') spark.destroy(); });
             } else if (spark && typeof spark.destroy === 'function') {
                 spark.destroy();
             }
         }
+
+        const applyKnockback = () => {
+            if (!this.active || this.isDead) return;
+            const kbForce = isHeavy ? 265 : 200;
+            if (typeof info.dirX === 'number' && typeof info.dirY === 'number' && (Math.abs(info.dirX) > 0.01 || Math.abs(info.dirY) > 0.01)) {
+                const len = Math.hypot(info.dirX, info.dirY) || 1;
+                this.setVelocity((info.dirX / len) * kbForce, (info.dirY / len) * kbForce);
+            } else if (this.scene && this.scene.player) {
+                const dx = this.x - this.scene.player.x;
+                const dy = this.y - this.scene.player.y;
+                const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(kbForce);
+                this.setVelocity(vec.x, vec.y);
+            } else if (this.body && this.body.velocity) {
+                this.setVelocity(-this.body.velocity.x * 2, -this.body.velocity.y * 2);
+            }
+        };
+
+        applyKnockback();
+        if (hitstopMs > 0 && this.hp > 0 && this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+            this.isInHitstop = true;
+            if (this.anims && typeof this.anims.pause === 'function') this.anims.pause();
+            if (this._hitstopTimer && typeof this._hitstopTimer.remove === 'function') {
+                this._hitstopTimer.remove();
+            }
+            this._hitstopTimer = this.scene.time.delayedCall(hitstopMs, () => {
+                this._hitstopTimer = null;
+                this.isInHitstop = false;
+                if (this.active && !this.isDead) {
+                    if (this.anims && typeof this.anims.resume === 'function') this.anims.resume();
+                    this.clearTint();
+                    this.setTint(0xff0000);
+                }
+            });
+        }
+
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
             if (this._hurtTintTimer && typeof this._hurtTintTimer.remove === 'function') {
                 this._hurtTintTimer.remove();
@@ -538,7 +729,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                 this._hurtTintTimer = null;
                 if (this.active && !this.isDead) {
                     this.clearTint();
-                    if (this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') {
+                    if ((this.enemyType === 'shooter' || this.enemyType === 'goblin_shooter') && this.texture && this.texture.key === 'enemy') {
                         this.setTint(0x00ffff);
                     }
                     this.isFlashing = false;
@@ -547,16 +738,6 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             });
         } else {
             this.isFlashing = false;
-        }
-
-        // Knockback (repousse en arrière depuis le joueur)
-        if (this.scene && this.scene.player) {
-            const dx = this.x - this.scene.player.x;
-            const dy = this.y - this.scene.player.y;
-            const vec = new Phaser.Math.Vector2(dx, dy).normalize().scale(200);
-            this.setVelocity(vec.x, vec.y);
-        } else if (this.body && this.body.velocity) {
-            this.setVelocity(-this.body.velocity.x * 2, -this.body.velocity.y * 2);
         }
 
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
@@ -608,10 +789,12 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
 
-        // Gain XP et Gold
+        // Gain XP et Gold proportionnels à l'archétype
         if (this.scene && gs && gs.player) {
-            gs.player.xp += 20;
-            gs.player.gold += 5;
+            const xpGain = this.xpReward || 20;
+            const goldGain = this.goldReward || 5;
+            gs.player.xp += xpGain;
+            gs.player.gold += goldGain;
             let leveledUp = false;
             if (typeof gs.checkLevelUp === 'function') {
                 while (gs.checkLevelUp()) {
@@ -622,7 +805,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
 
             // Textes flottants pour XP et Gold
             if (this.scene.add && typeof this.scene.add.text === 'function') {
-                const xpText = this.scene.add.text(this.x, this.y - 40, "+20 XP\n+5 Gold", { fontSize: '14px', fontFamily: '"Press Start 2P"', color: '#ffff00', align: 'center' });
+                const xpText = this.scene.add.text(this.x, this.y - 40, `+${xpGain} XP\n+${goldGain} Gold`, { fontSize: '14px', fontFamily: '"Press Start 2P"', color: '#ffff00', align: 'center' });
                 if (xpText && typeof xpText.setOrigin === 'function') xpText.setOrigin(0.5);
                 if (xpText && typeof xpText.setDepth === 'function') xpText.setDepth(9002);
                 if (!reducedMotion && this.scene.tweens && typeof this.scene.tweens.add === 'function') {
@@ -707,6 +890,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this._hurtTintTimer && typeof this._hurtTintTimer.remove === 'function') {
             this._hurtTintTimer.remove();
             this._hurtTintTimer = null;
+        }
+        if (this._hitstopTimer && typeof this._hitstopTimer.remove === 'function') {
+            this._hitstopTimer.remove();
+            this._hitstopTimer = null;
         }
         if (this.moveEvent && typeof this.moveEvent.remove === 'function') {
             this.moveEvent.remove();

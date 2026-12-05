@@ -265,7 +265,17 @@ class WorldScene extends Phaser.Scene {
                 } else if (cell === 'N') {
                     this.createNPC(cx, cy, ts, this.currentMapData.npcsData['N']);
                 } else if (cell === 'E') {
-                    this.createEnemy(cx, cy, 'minor');
+                    if (this.targetMapName === 'AncientSanctuary') {
+                        const isWest = x < Math.floor(width / 2);
+                        this.createEnemy(cx, cy, isWest ? 'skeleton' : 'ancient_spirit', {
+                            hp: isWest ? 55 : 45,
+                            loot: isWest
+                                ? { itemId: 'copper', name: 'Minerai de Cuivre', qty: 1, iconKey: 'item_copper' }
+                                : { itemId: 'crystal', name: 'Cristal Runique', qty: 1, iconKey: 'item_crystal' }
+                        });
+                    } else {
+                        this.createEnemy(cx, cy, 'minor');
+                    }
                 } else if (cell === 'b') {
                     // Correctif Bug M4 : 'b' minuscule pour buisson récoltable
                     this.createResource(cx, cy, ts, 'bush');
@@ -2775,14 +2785,25 @@ class WorldScene extends Phaser.Scene {
     hitMinorEnemy(weaponBox, enemy) {
         if (!enemy || enemy.isDead || !enemy.active) return;
         if (!enemy.isFlashing) {
-            const dmg = (window.gameState && typeof window.gameState.getEffectiveDamage === 'function')
+            const baseDmg = (window.gameState && typeof window.gameState.getEffectiveDamage === 'function')
                 ? window.gameState.getEffectiveDamage()
                 : (window.gameState && window.gameState.player ? window.gameState.player.damage : 10);
-            enemy.takeDamage(dmg);
-            this._shakeCamera(100, 0.005);
-            if (window.audioManager) window.audioManager.play('hit');
+            const mult = (this.player && typeof this.player.attackDamageMultiplier === 'number')
+                ? this.player.attackDamageMultiplier
+                : 1.0;
+            const isHeavy = Boolean(this.player && this.player.isHeavySwing);
+            const dmg = Math.max(1, Math.round(baseDmg * mult));
+            const dir = (this.player && this.player.lastAttackDir) ? this.player.lastAttackDir : null;
+            enemy.takeDamage(dmg, {
+                heavy: isHeavy,
+                dirX: dir ? dir.x : null,
+                dirY: dir ? dir.y : null,
+                hitstopMs: isHeavy ? 64 : 42
+            });
+            this._shakeCamera(isHeavy ? 95 : 55, isHeavy ? 0.008 : 0.0045);
+            if (window.audioManager) window.audioManager.play(isHeavy ? 'heavy_hit' : 'hit');
             if (typeof window !== 'undefined' && window.inputManager && typeof window.inputManager.vibrate === 'function') {
-                window.inputManager.vibrate('light');
+                window.inputManager.vibrate(isHeavy ? 'medium' : 'light');
             }
             if (this.events) {
                 this.events.emit('HudDirty');
@@ -2896,9 +2917,13 @@ class WorldScene extends Phaser.Scene {
             if (typeof this.player.clearTint === 'function') this.player.clearTint();
             this.player.hp = (gs && gs.player) ? gs.player.hp : (this.player.maxHp || 100);
             this.player.isInvulnerable = false;
+            this.player._hurtInvulnActive = false;
+            this.player.isDodging = false;
+            this.player.canDodge = true;
             this.player.isAttacking = false;
             this.player.canAttack = true;
             this.player.active = true;
+            if (typeof this.player.setAlpha === 'function') this.player.setAlpha(1);
             if (typeof this.player._applyIdleFrame === 'function') this.player._applyIdleFrame();
         }
         if (this.events) {
