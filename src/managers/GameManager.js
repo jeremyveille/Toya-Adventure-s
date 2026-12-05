@@ -492,7 +492,12 @@ class GameManager {
      * @returns {{questId: string, title: string, objectiveText: string, stepIndex: number, totalSteps: number, counters: Array<{label: string, current: number, target: number}>}|null}
      */
     getActiveObjective() {
-        const multiQuest = this.quests.find(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
+        const pinned = this.pinnedQuestId
+            ? this.quests.find(q => q.id === this.pinnedQuestId && q.status === 'active')
+            : null;
+        const multiQuest = (pinned && Array.isArray(pinned.steps) && pinned.steps.length > 0)
+            ? pinned
+            : this.quests.find(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
         if (multiQuest) {
             const stepIndex = multiQuest.stepIndex || 0;
             const step = multiQuest.steps[stepIndex] || multiQuest.steps[multiQuest.steps.length - 1];
@@ -520,7 +525,7 @@ class GameManager {
             };
         }
 
-        const flatQuest = this.quests.find(q => q.status === 'active');
+        const flatQuest = pinned || this.quests.find(q => q.status === 'active');
         if (flatQuest) {
             return {
                 questId: flatQuest.id,

@@ -2593,23 +2593,31 @@ class WorldScene extends Phaser.Scene {
         if (window.gameState && window.gameState.player && window.gameState.player.hp <= 0) {
             if (!this.isDead) {
                 this.isDead = true;
+                this.cancelPendingAction('death');
+                this.cancelSkillTargeting(false);
                 if (this.player) {
+                    this.player.clearMovePath();
                     this.player.setTint(0xff0000);
                     this.player.active = false;
                     this.player.setVelocity(0);
                 }
-                const cx = this.player ? this.player.x : 400;
-                const cy = this.player ? this.player.y : 300;
-                const txt = this.add.text(cx, cy - 26, "GAME OVER", { fontSize: '28px', fontFamily: '"Press Start 2P"', color: '#ff3b30', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(10000);
-                const sub = this.add.text(cx, cy + 6, "Retour en lieu sûr...", { fontSize: '10px', fontFamily: '"Press Start 2P"', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(10000);
                 if (typeof window !== 'undefined' && typeof window.announce === 'function') {
-                    window.announce("Game Over. Retour au point sûr avec vos PV restaurés.");
+                    window.announce("Défaite ! Choisissez de réapparaître au point sûr ou de charger votre sauvegarde.");
                 }
-                this.time.delayedCall(1800, () => {
-                    if (txt && typeof txt.destroy === 'function') txt.destroy();
-                    if (sub && typeof sub.destroy === 'function') sub.destroy();
-                    this._respawnPlayerSafely();
-                });
+                const hudDefeat = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
+                if (hudDefeat && typeof hudDefeat.showDefeatModal === 'function') {
+                    this.events.emit('PlayerDefeated');
+                } else {
+                    const cx = this.player ? this.player.x : 400;
+                    const cy = this.player ? this.player.y : 300;
+                    const txt = this.add.text(cx, cy - 26, "GAME OVER", { fontSize: '28px', fontFamily: '"Press Start 2P"', color: '#ff3b30', stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(10000);
+                    const sub = this.add.text(cx, cy + 6, "Retour en lieu sûr...", { fontSize: '10px', fontFamily: '"Press Start 2P"', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(10000);
+                    this.time.delayedCall(1800, () => {
+                        if (txt && typeof txt.destroy === 'function') txt.destroy();
+                        if (sub && typeof sub.destroy === 'function') sub.destroy();
+                        this._respawnPlayerSafely();
+                    });
+                }
             }
             return;
         }

@@ -36,65 +36,81 @@ class HUDScene extends Phaser.Scene {
 
         // UI Container principal
         this.uiGroup = this.add.group();
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.attachHUDScene === 'function') {
+            window.uiManager.attachHUDScene(this);
+        }
 
-        // Helper de tracé de cadre Fantasy Bois Sculpté & Bronze Doré (cohérent V2)
-        this._drawFantasyBox = (g, x, y, w, h, alpha = 0.94) => {
+        // Helper de tracé de cadre Fantasy Bois Sculpté & Bronze Doré (via ThemeManager partagé)
+        this._drawFantasyBox = (g, x, y, w, h, alpha = 0.94, variant = 'wood') => {
+            if (typeof window !== 'undefined' && window.themeManager && typeof window.themeManager.drawPanel === 'function') {
+                window.themeManager.drawPanel(g, x, y, w, h, { alpha, variant, rivets: true });
+                return;
+            }
             g.fillStyle(0x161018, alpha);
             g.fillRect(x - 2, y - 2, w + 4, h + 4);
             g.fillStyle(0x7a4826, alpha);
             g.fillRect(x, y, w, h);
-            g.fillStyle(0xa36838, alpha);
-            g.fillRect(x + 2, y + 2, w - 4, 2);
-            g.fillRect(x + 2, y + 2, 2, h - 4);
-            g.fillStyle(0x522d1b, alpha);
-            g.fillRect(x + 2, y + h - 4, w - 4, 2);
-            g.fillRect(x + w - 4, y + 2, 2, h - 4);
             g.fillStyle(0x1e1513, alpha);
             g.fillRect(x + 4, y + 4, w - 8, h - 8);
             g.lineStyle(2, 0xd4a438);
             g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-            // Rivets bronze doré aux 4 coins
-            const rivets = [[x + 1, y + 1], [x + w - 6, y + 1], [x + 1, y + h - 6], [x + w - 6, y + h - 6]];
-            rivets.forEach(([rx, ry]) => {
-                g.fillStyle(0xd48424, 1);
-                g.fillRect(rx, ry, 5, 5);
-                g.fillStyle(0xffe37d, 1);
-                g.fillRect(rx + 1, ry + 1, 2, 2);
-            });
         };
 
-        // 1. Barre de dialogue (profondeur 20)
+        // 1. Barre de dialogue cliquable 100 % souris (profondeur 20)
         this.dialogueBox = this.add.graphics().setDepth(20);
-        this._drawFantasyBox(this.dialogueBox, 100, 430, 600, 130, 0.96);
+        this._drawFantasyBox(this.dialogueBox, 100, 408, 600, 126, 0.96);
 
         // Boîte du nom
         this.dialogueNameBox = this.add.graphics().setDepth(20);
-        this._drawFantasyBox(this.dialogueNameBox, 120, 408, 180, 34, 1);
+        this._drawFantasyBox(this.dialogueNameBox, 120, 386, 200, 34, 1);
 
-        this.dialogueName = this.add.text(132, 417, "", { fontSize: '13px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d', stroke: '#161018', strokeThickness: 2 }).setDepth(20);
-        this.dialogueText = this.add.text(125, 456, "", { fontSize: '13px', fontFamily: '"Press Start 2P", monospace', color: '#fff8e6', wordWrap: { width: 550 }, lineSpacing: 8, stroke: '#161018', strokeThickness: 2 }).setDepth(20);
+        this.dialogueName = this.add.text(132, 395, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d', stroke: '#161018', strokeThickness: 2 }).setDepth(21);
+        this.dialogueText = this.add.text(124, 430, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#fff8e6', wordWrap: { width: 552 }, lineSpacing: 7, stroke: '#161018', strokeThickness: 2 }).setDepth(21);
 
-        // Triangle clignotant
-        this.dialogueIndicator = this.add.triangle(670, 540, 0, 0, 14, 0, 7, 10, 0xffe37d).setDepth(20);
+        // Triangle clignotant + bouton cliquable [Continuer ▸]
+        this.dialogueIndicator = this.add.triangle(674, 514, 0, 0, 12, 0, 6, 9, 0xffe37d).setDepth(21);
         this.tweens.add({ targets: this.dialogueIndicator, alpha: 0.2, duration: 500, yoyo: true, repeat: -1 });
+        this.dialogueContinueText = this.add.text(566, 508, 'Continuer ▸', {
+            fontSize: '8px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffe37d',
+            stroke: '#120b10',
+            strokeThickness: 2
+        }).setDepth(21);
+        this.dialogueClickZone = (typeof this.add.zone === 'function')
+            ? this.add.zone(400, 471, 600, 126).setDepth(22)
+            : null;
+        if (this.dialogueClickZone && typeof this.dialogueClickZone.setInteractive === 'function') {
+            this.dialogueClickZone.setInteractive({ useHandCursor: true });
+            this.dialogueClickZone.on('pointerdown', (ptr, lx, ly, evt) => {
+                if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(180);
+                if (this.isDialogueActive) {
+                    this._advanceOrEndDialogue();
+                }
+            });
+        }
 
-        this.dialogueGroup = this.add.group([this.dialogueBox, this.dialogueNameBox, this.dialogueName, this.dialogueText, this.dialogueIndicator]);
+        const dlgItems = [this.dialogueBox, this.dialogueNameBox, this.dialogueName, this.dialogueText, this.dialogueIndicator, this.dialogueContinueText];
+        if (this.dialogueClickZone) dlgItems.push(this.dialogueClickZone);
+        this.dialogueGroup = this.add.group(dlgItems);
         this.dialogueGroup.setVisible(false);
         this.isDialogueActive = false;
+        this._dialogueFullText = '';
 
-        // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Carte / Pause (profondeur 30)
+        // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Talents / Carte / Options / Pause (profondeur 30)
         // Voile plein écran pour masquer proprement le HUD d'exploration derrière le menu
         this.menuBox = this.add.graphics().setDepth(30);
-        this.menuBox.fillStyle(0x120c0a, 0.76);
+        this.menuBox.fillStyle(0x120c0a, 0.78);
         this.menuBox.fillRect(0, 0, 800, 600);
-        this._drawFantasyBox(this.menuBox, 50, 44, 700, 486, 0.98);
+        this._drawFantasyBox(this.menuBox, 46, 36, 708, 524, 0.98);
 
-        this.menuTitle = this.add.text(72, 62, "MENU", { fontSize: '20px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(30);
-        this.menuContent = this.add.text(72, 108, "", { fontSize: '12px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(30);
-        this.menuFooter = this.add.text(400, 508, "[I] Inv  [J] Quêtes  [K] Craft  [C] Perso  [M] Carte  |  [Échap] Fermer", {
+        this.menuTitle = this.add.text(64, 52, "MENU", { fontSize: '15px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 3 }).setDepth(31);
+        this.menuContent = this.add.text(64, 114, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', lineSpacing: 5 }).setDepth(31);
+        this.menuFooter = this.add.text(400, 542, "100% Souris : Cliquer onglets, glisser-déposer ou clic droit  |  [X] / [Échap] Fermer", {
             fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
-            color: '#90a4ae',
+            color: '#b0a28c',
             stroke: '#000',
             strokeThickness: 2
         }).setOrigin(0.5, 0.5).setDepth(31);
@@ -107,55 +123,146 @@ class HUDScene extends Phaser.Scene {
         this._craftFeedback = null;
         this._lastCraftedEquipCandidate = null;
         this.activeMenuType = null;
+        this._inventoryFilter = 'all';
+        this._questFilter = 'all';
+        this._craftPageOffset = 0;
+        this._dragState = null;
+        this._dragGhost = null;
+        this._equipDropRects = {};
+        this._bagDropRect = { x: 58, y: 146, w: 388, h: 332 };
+        this._lastMapMarkerTile = null;
+        this._objectiveCollapsed = false;
+        this.isMainMenuActive = false;
+        this.isDefeatModalActive = false;
+        this._mainMenuObjects = [];
+        this._defeatModalObjects = [];
+        this._hudToolbarButtons = [];
+        this._hudTopButtons = [];
 
-        this.mapOverlayGraphics = this.add.graphics().setDepth(30);
+        this.mapOverlayGraphics = this.add.graphics().setDepth(31);
         this.mapOverlayGraphics.setVisible(false);
         this.menuGroup = this.add.group([this.menuBox, this.menuTitle, this.menuContent, this.menuFooter, this.mapOverlayGraphics]);
         this.menuGroup.setVisible(false);
         this.isMenuActive = false;
         this.menuSelectionIndex = 0;
 
-        // 3. HUD fantasy compact & lisible avec Portrait de Toya (profondeur 10)
+        // 3. HUD fantasy compact & lisible avec Portrait animé de Toya (profondeur 10)
         this.hudBarGraphics = this.add.graphics().setDepth(10);
         this.hudPortrait = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('ui_toya_portrait') && typeof this.add.image === 'function')
             ? this.add.image(44, 44, 'ui_toya_portrait').setOrigin(0.5, 0.5).setDisplaySize(52, 52).setDepth(11)
             : null;
+        if (this.hudPortrait) {
+            if (!this._isReducedMotion() && this.tweens && typeof this.tweens.add === 'function') {
+                this.tweens.add({
+                    targets: this.hudPortrait,
+                    y: 42.5,
+                    duration: 1200,
+                    yoyo: true,
+                    repeat: -1,
+                    ease: 'Sine.easeInOut'
+                });
+            }
+            if (typeof this.hudPortrait.setInteractive === 'function') {
+                this.hudPortrait.setInteractive({ useHandCursor: true });
+                this.hudPortrait.on('pointerdown', (p, lx, ly, evt) => {
+                    if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                    if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(160);
+                    this.toggleMenu('PERSONNAGE');
+                });
+                this.hudPortrait.on('pointerover', (p) => {
+                    if (typeof window !== 'undefined' && window.tooltipManager) {
+                        window.tooltipManager.show(p ? p.x : 60, p ? p.y + 12 : 80, {
+                            title: 'Toya — Fiche Héros',
+                            lines: ['Cliquer pour ouvrir la fiche', 'et vos statistiques (C).']
+                        });
+                    }
+                });
+                this.hudPortrait.on('pointerout', () => {
+                    if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+                });
+            }
+        }
         this.hudHpText = this.add.text(80, 18, "PV 100/100", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffffff', stroke: '#000', strokeThickness: 2 }).setDepth(11);
         this.hudLevelGoldText = this.add.text(286, 18, "Nv.1  0G", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2 }).setOrigin(1, 0).setDepth(11);
         this.hudMpText = this.add.text(81, 35, "PM 50/50", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#e1f5fe', stroke: '#000', strokeThickness: 2 }).setDepth(11);
         this.hudStaminaText = this.add.text(190, 35, "END 100", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#fff8d6', stroke: '#000', strokeThickness: 2 }).setDepth(11);
         this.hudZoneText = this.add.text(78, 52, "● Zone Paisible", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#8ae645', stroke: '#000', strokeThickness: 2 }).setDepth(11);
-        this.hudToolText = this.add.text(18, 76, "Outil: Mains nues", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 }).setDepth(11);
-        this.hudWeaponText = this.add.text(154, 76, "Arme: Aucune", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#ffe082', stroke: '#000', strokeThickness: 2 }).setDepth(11);
+        this.hudToolText = this.add.text(18, 74, "Outil: Mains", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#f5d061', stroke: '#000', strokeThickness: 2 }).setDepth(11);
+        this.hudWeaponText = this.add.text(154, 74, "Arme: Aucune", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#ffe082', stroke: '#000', strokeThickness: 2 }).setDepth(11);
 
-        // 3a. Emplacements rapides SpriteKiln (Outil, Arme, Soin [H]) + barre raccourcis discrète en bas à gauche
+        // 3-res. Bandeau compact Ressources & Monnaie sous le panneau portrait (y=106)
+        this.hudResourceBg = this.add.graphics().setDepth(10);
+        this.hudResourceText = this.add.text(18, 113, "Bois:0  Pierre:0  Herbe:0", {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#e6d6b5',
+            stroke: '#120b10',
+            strokeThickness: 2
+        }).setDepth(11);
+
+        // 3-tgt. Cartouche de cible sélectionnée (haut-centre, masqué hors combat)
+        this.targetFrameBg = this.add.graphics().setDepth(12);
+        this.targetNameText = this.add.text(324, 17, '', {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ff8a80',
+            stroke: '#120b10',
+            strokeThickness: 2
+        }).setDepth(13);
+        this.targetHpText = this.add.text(414, 34, '', {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffffff',
+            stroke: '#120b10',
+            strokeThickness: 2
+        }).setOrigin(0.5, 0).setDepth(13);
+        this.targetCloseBtn = (typeof window !== 'undefined' && window.themeManager)
+            ? window.themeManager.createButton(this, 502, 14, 16, 16, 'X', () => {
+                const ws = this.scene && this.scene.get('WorldScene');
+                if (ws && typeof ws.cancelPendingAction === 'function') ws.cancelPendingAction('ground_click');
+            }, { depth: 14, fontSize: 7, variant: 'close', tooltip: { title: 'Désengager', lines: ['Annule le ciblage en cours.'] } })
+            : null;
+        this._setTargetFrameVisible(false);
+
+        // 3a. Emplacements rapides conservés en propriété (remplacés visuellement par ActionBar + Toolbar 100% souris)
         this._hudQuickSlots = { frames: [], icons: {}, labels: {} };
-        this._initHudQuickSlots();
         this.hudHotkeysHint = this.add.text(10, 588, "[I]Sac [J]Quêtes [K]Craft [C]Perso [M]Carte", {
             fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
-            color: '#d6bf94',
-            backgroundColor: '#161018cc',
-            padding: { x: 6, y: 3 },
-            stroke: '#000',
-            strokeThickness: 2
-        }).setOrigin(0, 1).setDepth(10);
+            color: '#d6bf94'
+        }).setOrigin(0, 1).setDepth(10).setVisible(false);
 
-        // 3b. ObjectiveTracker discret en haut à droite (profondeur 10)
+        // Barre de compétences cliquable (ActionBar bas-centre) & Minicarte interactive (haut-droite)
+        this.actionBar = (typeof ActionBar !== 'undefined') ? new ActionBar(this, { y: 540, depth: 14 }) : null;
+        this.minimap = (typeof Minimap !== 'undefined') ? new Minimap(this, { x: 654, y: 10, width: 136, height: 96, depth: 12 }) : null;
+
+        // Boutons Pause & Paramètres sous la minicarte + Barre de menus cliquables bas-gauche
+        this._initMouseHudButtons();
+
+        // 3b. ObjectiveTracker repliable sous les boutons haut-droite (profondeur 10, zéro chevauchement minicarte)
         this.objectiveBox = this.add.graphics().setDepth(10);
-        this.objectiveHeaderText = this.add.text(544, 16, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 238 }, lineSpacing: 3 }).setDepth(10);
-        this.objectiveBodyText = this.add.text(544, 38, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', stroke: '#000', strokeThickness: 2, wordWrap: { width: 238 }, lineSpacing: 4 }).setDepth(10);
+        this.objectiveHeaderText = this.add.text(566, 144, "", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', stroke: '#000', strokeThickness: 2, wordWrap: { width: 196 }, lineSpacing: 3 }).setDepth(11);
+        this.objectiveBodyText = this.add.text(566, 162, "", { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#f0ead6', stroke: '#000', strokeThickness: 2, wordWrap: { width: 214 }, lineSpacing: 4 }).setDepth(11);
         this.objectiveText = this.objectiveBodyText;
+        this.objectiveToggleBtn = (typeof window !== 'undefined' && window.themeManager)
+            ? window.themeManager.createButton(this, 768, 140, 18, 15, '-', () => {
+                this._objectiveCollapsed = !this._objectiveCollapsed;
+                if (this.objectiveToggleBtn) this.objectiveToggleBtn.setLabel(this._objectiveCollapsed ? '+' : '-');
+                this._objectiveDirty = true;
+                this.updateObjectiveTracker(true);
+            }, { depth: 12, fontSize: 7, tooltip: { title: 'Suivi mission', lines: ['Replier / déplier le suivi'] } })
+            : null;
         this.objectiveGroup = this.add.group([this.objectiveBox, this.objectiveHeaderText, this.objectiveBodyText]);
         this.objectiveGroup.setVisible(false);
+        if (this.objectiveToggleBtn) this.objectiveToggleBtn.setVisible(false);
 
-        // 3c. Prompt contextuel bas & Bannière découverte (profondeur 15, dégagé de la barre raccourcis bas-gauche)
-        this.contextPromptText = this.add.text(400, 548, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#0c151cd8', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
+        // 3c. Prompt contextuel bas (au-dessus d'ActionBar) & Bannière découverte
+        this.contextPromptText = this.add.text(400, 524, "", { fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#161018dd', padding: { x: 8, y: 4 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
         this.contextPromptText.setVisible(false);
-        this.discoveryBannerText = this.add.text(400, 114, "", { fontSize: '11px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#0c151cee', padding: { x: 14, y: 7 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(15);
+        this.discoveryBannerText = this.add.text(400, 74, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 12, y: 6 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(16);
         this.discoveryBannerText.setVisible(false);
 
-        // 3d. Indicateur audio discret en bas à droite (touche [N], sans chevaucher le HUD ni le dialogue)
+        // 3d. Indicateur audio discret en bas à droite (touche [N], 100% cliquable)
         this.hudAudioText = this.add.text(790, 588, "♪ ON [N]", {
             fontSize: '8px',
             fontFamily: '"Press Start 2P", monospace',
@@ -164,14 +271,40 @@ class HUDScene extends Phaser.Scene {
             padding: { x: 6, y: 3 },
             stroke: '#000',
             strokeThickness: 2
-        }).setOrigin(1, 1).setDepth(10);
+        }).setOrigin(1, 1).setDepth(12);
         if (typeof this.hudAudioText.setInteractive === 'function') {
             this.hudAudioText.setInteractive({ useHandCursor: true });
         }
         if (typeof this.hudAudioText.on === 'function') {
-            this.hudAudioText.on('pointerdown', () => this.toggleAudioMute());
+            this.hudAudioText.on('pointerdown', (p, lx, ly, evt) => {
+                if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(160);
+                this.toggleAudioMute();
+            });
         }
         this._updateAudioMuteIndicator();
+
+        // Enregistrement de toutes les zones HUD dans UIManager (zéro clic traversant vers WorldScene)
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.registerRegion === 'function') {
+            window.uiManager.registerRegion('portrait', { x: 10, y: 10, w: 286, h: 122 });
+            window.uiManager.registerRegion('top_buttons', { x: 654, y: 108, w: 136, h: 26 });
+            window.uiManager.registerRegion('toolbar', { x: 8, y: 562, w: 278, h: 32 });
+            window.uiManager.registerRegion('audio', { x: 700, y: 568, w: 94, h: 24 });
+            window.uiManager.registerRegion('objective', () => ({
+                x: 556,
+                y: 136,
+                w: 234,
+                h: this._objectiveBoxHeight || 60,
+                visible: Boolean(this.objectiveGroup && this.objectiveBox && this.objectiveBox.visible)
+            }));
+            window.uiManager.registerRegion('target_frame', () => ({
+                x: 314,
+                y: 10,
+                w: 210,
+                h: 44,
+                visible: Boolean(this.targetFrameBg && this.targetFrameBg.visible)
+            }));
+        }
 
         // Synchronise immédiatement le badge de zone avec la carte active (ex: AncientSanctuary = Zone Sauvage dès la frame 0)
         const initWorld = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
@@ -223,6 +356,8 @@ class HUDScene extends Phaser.Scene {
             worldScene.events.on('HudDirty', this._markHudAndObjectiveDirty, this);
             worldScene.events.on('OpenWorkbench', this.openWorkbench, this);
             worldScene.events.on('OpenShop', this.openShop, this);
+            worldScene.events.on('TargetSelected', this._onTargetSelected, this);
+            worldScene.events.on('PlayerDefeated', this.showDefeatModal, this);
         }
 
         if (this.events && typeof this.events.once === 'function') {
@@ -252,13 +387,33 @@ class HUDScene extends Phaser.Scene {
         this.num8Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.EIGHT);
         this.num9Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.NINE);
 
-        // Placement d'un repère personnel à la souris lorsque la carte est ouverte
+        // Placement d'un repère personnel à la souris lorsque la carte est ouverte + gestion glisser-déposer & menu contextuel
         if (this.input && typeof this.input.on === 'function') {
             this.input.on('pointerdown', (pointer) => {
+                if (typeof window !== 'undefined' && window.contextMenuManager && window.contextMenuManager.isOpen) {
+                    if (!window.contextMenuManager.containsPoint(pointer.x, pointer.y)) {
+                        window.contextMenuManager.close();
+                    }
+                }
                 if (this.isMenuActive && this.menuTitle.text === "CARTE") {
                     this.handleMapClick(pointer.x, pointer.y);
                 }
             });
+            this.input.on('pointermove', (pointer) => {
+                if (this._dragState && this._dragGhost && pointer) {
+                    this._dragGhost.setPosition(Math.round(pointer.x), Math.round(pointer.y));
+                }
+            });
+            this.input.on('pointerup', (pointer) => {
+                if (this._dragState && pointer) {
+                    this._finishInventoryDrag(pointer.x, pointer.y);
+                }
+            });
+        }
+
+        // Afficher le Menu Principal uniquement au premier lancement navigateur (jamais en tests headless Node)
+        if (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__ && !window.__MAIN_MENU_DISMISSED__) {
+            this.showMainMenu();
         }
     }
 
@@ -346,7 +501,19 @@ class HUDScene extends Phaser.Scene {
             this._boundWorldScene.events.off('HudDirty', this._markHudAndObjectiveDirty, this);
             this._boundWorldScene.events.off('OpenWorkbench', this.openWorkbench, this);
             this._boundWorldScene.events.off('OpenShop', this.openShop, this);
+            this._boundWorldScene.events.off('TargetSelected', this._onTargetSelected, this);
+            this._boundWorldScene.events.off('PlayerDefeated', this.showDefeatModal, this);
         }
+        if (this.actionBar && typeof this.actionBar.destroy === 'function') this.actionBar.destroy();
+        if (this.minimap && typeof this.minimap.destroy === 'function') this.minimap.destroy();
+        if (this.objectiveToggleBtn && typeof this.objectiveToggleBtn.destroy === 'function') this.objectiveToggleBtn.destroy();
+        if (this.targetCloseBtn && typeof this.targetCloseBtn.destroy === 'function') this.targetCloseBtn.destroy();
+        (this._hudToolbarButtons || []).forEach(b => b && b.destroy && b.destroy());
+        (this._hudTopButtons || []).forEach(b => b && b.destroy && b.destroy());
+        this._closeMainMenu(true);
+        this._closeDefeatModal();
+        if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+        if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
         if (typeof this._unsubInputMode === 'function') {
             this._unsubInputMode();
             this._unsubInputMode = null;
@@ -366,6 +533,11 @@ class HUDScene extends Phaser.Scene {
         const inv = Array.isArray(gs.inventory) ? gs.inventory : [];
         const potionQty = (inv.find(i => i && i.id === 'potion') || {}).qty || 0;
         const berryQty = (inv.find(i => i && i.id === 'berry') || {}).qty || 0;
+        const woodQty = (inv.find(i => i && i.id === 'wood') || {}).qty || 0;
+        const stoneQty = (inv.find(i => i && i.id === 'stone') || {}).qty || 0;
+        const herbQty = (inv.find(i => i && i.id === 'herb') || {}).qty || 0;
+        const copperQty = (inv.find(i => i && i.id === 'copper') || {}).qty || 0;
+        const fiberQty = (inv.find(i => i && i.id === 'fiber') || {}).qty || 0;
         const audioMuted = Boolean(
             typeof window !== 'undefined' &&
             window.audioManager &&
@@ -387,6 +559,12 @@ class HUDScene extends Phaser.Scene {
             eq.weapon ? (eq.weapon.damageBonus || 0) : 0,
             potionQty,
             berryQty,
+            woodQty,
+            stoneQty,
+            herbQty,
+            copperQty,
+            fiberQty,
+            gs.skillPoints || 0,
             acc.cameraShakeEnabled !== false ? 1 : 0,
             acc.reducedMotion ? 1 : 0,
             this._currentZoneLabel,
@@ -512,10 +690,122 @@ class HUDScene extends Phaser.Scene {
             this.hudWeaponText.setText(weapon ? `ARM:${shortName(weapon.name, 10)}+${weapon.damageBonus || 0}` : "Arme: Aucune");
         }
         this._syncHudQuickSlots();
+        this._updateResourceStrip();
         this._updateAudioMuteIndicator();
 
         this._lastHudSignature = this._getHudSignature();
         this._hudDirty = false;
+    }
+
+    _updateResourceStrip() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !this.hudResourceBg || !this.hudResourceText) return;
+        const getQty = (id) => (typeof gs.getItemCount === 'function' ? gs.getItemCount(id) : 0);
+        const wood = getQty('wood');
+        const stone = getQty('stone');
+        const herb = getQty('herb');
+        const copper = getQty('copper');
+        const fiber = getQty('fiber');
+        const extra = copper > 0 ? `Cu:${copper}` : `Fib:${fiber}`;
+        this.hudResourceText.setText(`B:${wood}  P:${stone}  H:${herb}  ${extra}  ${(gs.player && gs.player.gold) || 0}G`);
+        this.hudResourceBg.clear();
+        if (typeof window !== 'undefined' && window.themeManager && typeof window.themeManager.drawPanel === 'function') {
+            window.themeManager.drawPanel(this.hudResourceBg, 10, 106, 286, 22, { alpha: 0.9, rivets: false });
+        } else {
+            this.hudResourceBg.fillStyle(0x1e1513, 0.9);
+            this.hudResourceBg.fillRect(10, 106, 286, 22);
+        }
+    }
+
+    _initMouseHudButtons() {
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        if (!tm || typeof tm.createButton !== 'function') return;
+
+        // Boutons Pause & Paramètres sous la minicarte (haut-droite)
+        const btnPause = tm.createButton(this, 654, 110, 66, 22, 'Pause', () => this.toggleMenu('PAUSE'), {
+            depth: 13,
+            fontSize: 7,
+            tooltip: { title: 'Pause (Échap)', lines: ['Mettre en pause ou', 'accéder au menu principal.'] }
+        });
+        const btnOpt = tm.createButton(this, 724, 110, 66, 22, 'Opt.', () => this.toggleMenu('OPTIONS'), {
+            depth: 13,
+            fontSize: 7,
+            tooltip: { title: 'Paramètres & Accessibilité', lines: ['Volumes, zoom, taille UI,', 'sauvegarde et chargement.'] }
+        });
+        this._hudTopButtons = [btnPause, btnOpt].filter(Boolean);
+
+        // Barre de menus cliquables bas-gauche (100 % souris)
+        const tabs = [
+            { id: 'INVENTAIRE', label: 'Sac', tip: 'Inventaire & Équipement (I)' },
+            { id: 'QUETES', label: 'Quêt', tip: 'Journal des Missions (J)' },
+            { id: 'CRAFTING', label: 'Crft', tip: 'Artisanat & Recettes (K)' },
+            { id: 'TALENTS', label: 'Tal.', tip: 'Arbre de Compétences' },
+            { id: 'PERSONNAGE', label: 'Héro', tip: 'Fiche de Toya (C)' },
+            { id: 'CARTE', label: 'Cart', tip: 'Carte du Monde (M)' }
+        ];
+        this._hudToolbarButtons = [];
+        let bx = 10;
+        const bw = 43;
+        const gap = 3;
+        tabs.forEach((t) => {
+            const btn = tm.createButton(this, bx, 566, bw, 24, t.label, () => this.toggleMenu(t.id), {
+                depth: 14,
+                fontSize: 7,
+                tooltip: { title: t.tip, lines: ['Clic gauche pour ouvrir'] }
+            });
+            if (btn) this._hudToolbarButtons.push(btn);
+            bx += bw + gap;
+        });
+    }
+
+    _setTargetFrameVisible(visible) {
+        if (this.targetFrameBg) this.targetFrameBg.setVisible(Boolean(visible));
+        if (this.targetNameText) this.targetNameText.setVisible(Boolean(visible));
+        if (this.targetHpText) this.targetHpText.setVisible(Boolean(visible));
+        if (this.targetCloseBtn && typeof this.targetCloseBtn.setVisible === 'function') {
+            this.targetCloseBtn.setVisible(Boolean(visible));
+        }
+    }
+
+    _onTargetSelected(target) {
+        this._selectedWorldTarget = target || null;
+        this._updateTargetFrame();
+    }
+
+    _updateTargetFrame() {
+        const tgt = this._selectedWorldTarget;
+        if (!tgt || !tgt.active || tgt.isDead || (typeof tgt.hp === 'number' && tgt.hp <= 0) || this.isMenuActive || this.isDialogueActive) {
+            this._setTargetFrameVisible(false);
+            return;
+        }
+        this._setTargetFrameVisible(true);
+        const maxHp = Math.max(1, tgt.maxHp || 30);
+        const curHp = Math.max(0, Math.min(maxHp, Math.ceil(tgt.hp || 0)));
+        const ratio = curHp / maxHp;
+        const nameMap = {
+            slime: 'Slime Forestier',
+            wolf: 'Loup des Bois',
+            boar: 'Sanglier Cuirassé',
+            goblin: 'Gobelin',
+            goblin_shooter: 'Archer Gobelin',
+            skeleton: 'Squelette',
+            ancient_spirit: 'Esprit Ancien'
+        };
+        const label = tgt.displayName || nameMap[tgt.enemyType] || 'Cible';
+        this.targetNameText.setText(label.slice(0, 18));
+        this.targetHpText.setText(`PV ${curHp}/${maxHp}`);
+
+        this.targetFrameBg.clear();
+        this._drawFantasyBox(this.targetFrameBg, 314, 10, 210, 42, 0.94, 'danger');
+        this.targetFrameBg.fillStyle(0x140d0c, 1);
+        this.targetFrameBg.fillRect(324, 31, 180, 13);
+        const fillW = Math.floor(180 * ratio);
+        if (fillW > 0) {
+            this.targetFrameBg.fillStyle(0xc93842, 1);
+            this.targetFrameBg.fillRect(324, 31, fillW, 13);
+            this.targetFrameBg.fillStyle(0xf79999, 1);
+            this.targetFrameBg.fillRect(324, 31, fillW, 4);
+        }
     }
 
     toggleAudioMute() {
@@ -637,14 +927,27 @@ class HUDScene extends Phaser.Scene {
 
         if (!obj) {
             this.objectiveGroup.setVisible(false);
+            if (this.objectiveToggleBtn) this.objectiveToggleBtn.setVisible(false);
+            this._objectiveBoxHeight = 0;
             return;
         }
 
         this.objectiveGroup.setVisible(true);
+        if (this.objectiveToggleBtn) this.objectiveToggleBtn.setVisible(!this.isMenuActive && !this.isMainMenuActive);
         const stepSuffix = obj.totalSteps > 1 ? ` (${(obj.stepIndex || 0) + 1}/${obj.totalSteps})` : '';
         const headerStr = `◈ ${obj.title || 'Objectif'}${stepSuffix}`;
         this.objectiveHeaderText.setText(headerStr);
 
+        if (this._objectiveCollapsed) {
+            this.objectiveBodyText.setText('');
+            this.objectiveBodyText.setVisible(false);
+            this._objectiveBoxHeight = 28;
+            this.objectiveBox.clear();
+            this._drawFantasyBox(this.objectiveBox, 556, 136, 234, 28, 0.9);
+            return;
+        }
+
+        this.objectiveBodyText.setVisible(true);
         const lines = [obj.objectiveText || ''];
         if (Array.isArray(obj.counters)) {
             obj.counters.forEach(c => {
@@ -655,31 +958,24 @@ class HUDScene extends Phaser.Scene {
         const bodyText = lines.filter(Boolean).join('\n');
         this.objectiveBodyText.setText(bodyText);
 
-        // Calcul dynamique des hauteurs pour éviter tout chevauchement si le titre passe sur 2 lignes
-        const estHeaderLines = Math.max(1, Math.ceil(headerStr.length / 26));
+        const estHeaderLines = Math.max(1, Math.ceil(headerStr.length / 22));
         const headerH = (typeof this.objectiveHeaderText.height === 'number' && this.objectiveHeaderText.height > 0)
             ? this.objectiveHeaderText.height
-            : estHeaderLines * 11;
-        const bodyY = Math.round(16 + headerH + 6);
+            : estHeaderLines * 10;
+        const bodyY = Math.round(144 + headerH + 5);
         if (typeof this.objectiveBodyText.setY === 'function') {
             this.objectiveBodyText.setY(bodyY);
         } else {
             this.objectiveBodyText.y = bodyY;
         }
-        const estBodyLines = lines.reduce((sum, l) => sum + Math.max(1, Math.ceil(String(l).length / 28)), 0);
+        const estBodyLines = lines.reduce((sum, l) => sum + Math.max(1, Math.ceil(String(l).length / 24)), 0);
         const bodyH = (typeof this.objectiveBodyText.height === 'number' && this.objectiveBodyText.height > 0)
             ? this.objectiveBodyText.height
-            : estBodyLines * 12;
-        const boxH = Math.min(132, Math.max(58, (bodyY - 10) + bodyH + 10));
+            : estBodyLines * 11;
+        const boxH = Math.min(118, Math.max(54, (bodyY - 136) + bodyH + 10));
+        this._objectiveBoxHeight = boxH;
         this.objectiveBox.clear();
-        if (typeof this._drawFantasyBox === 'function') {
-            this._drawFantasyBox(this.objectiveBox, 532, 10, 258, boxH, 0.92);
-        } else {
-            this.objectiveBox.fillStyle(0x1e1513, 0.92);
-            this.objectiveBox.lineStyle(2, 0xd4a438);
-            this.objectiveBox.fillRoundedRect(532, 10, 258, boxH, 6);
-            this.objectiveBox.strokeRoundedRect(532, 10, 258, boxH, 6);
-        }
+        this._drawFantasyBox(this.objectiveBox, 556, 136, 234, boxH, 0.92);
 
         const stepKey = `${obj.questId || ''}:${obj.stepIndex || 0}`;
         if (!this._isFirstObjectiveRender && stepKey !== this._lastAnnouncedObjectiveKey) {
@@ -772,6 +1068,17 @@ class HUDScene extends Phaser.Scene {
             this.drawMinimalHUD();
         }
         this.updateObjectiveTracker();
+        if (this.actionBar && typeof this.actionBar.update === 'function') {
+            this.actionBar.update();
+        }
+        if (this.minimap && typeof this.minimap.update === 'function') {
+            this.minimap.update(time);
+        }
+        this._updateTargetFrame();
+
+        if (this.isMainMenuActive || this.isDefeatModalActive) {
+            return;
+        }
 
         const im = this._getInputManager();
         const worldScene = this.scene ? this.scene.get('WorldScene') : null;
@@ -826,22 +1133,23 @@ class HUDScene extends Phaser.Scene {
                 ? (im.justDown('PAUSE') || this._isKeyJustDown(this.escKey))
                 : this._isKeyJustDown(this.escKey));
             if (pausePressed) {
+                if (worldScene && worldScene.activeTargetingSkill && typeof worldScene.cancelSkillTargeting === 'function') {
+                    worldScene.cancelSkillTargeting(true);
+                    return;
+                }
                 this.togglePauseMenu();
                 return;
             }
+            // Raccourcis compétences clavier facultatifs 1-5 (miroir de la ActionBar cliquable)
+            if (this._isKeyJustDown(this.num1Key) && this.actionBar) this.actionBar.activateSlot('slash');
+            if (this._isKeyJustDown(this.num2Key) && this.actionBar) this.actionBar.activateSlot('whirlwind');
+            if (this._isKeyJustDown(this.num3Key) && this.actionBar) this.actionBar.activateSlot('runic_wave');
+            if (this._isKeyJustDown(this.num4Key) && this.actionBar) this.actionBar.activateSlot('dodge');
+            if (this._isKeyJustDown(this.num5Key) && this.actionBar) this.actionBar.activateSlot('heal');
+
             // Raccourci rapide de soin [H] en exploration (Ragoût si PV <= 55%, sinon Potion, puis Baie)
             if (this._isKeyJustDown(this.hKey)) {
-                const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
-                if (gs && Array.isArray(gs.inventory)) {
-                    const hasStew = gs.inventory.some(i => i && i.id === 'food_stew' && i.qty > 0);
-                    const hasPot = gs.inventory.some(i => i && i.id === 'potion' && i.qty > 0);
-                    const hasBerry = gs.inventory.some(i => i && i.id === 'berry' && i.qty > 0);
-                    const lowHp = gs.player && gs.player.hp <= (gs.player.maxHp || 100) * 0.55;
-                    if (lowHp && hasStew) this._tryUseConsumable('food_stew');
-                    else if (hasPot) this._tryUseConsumable('potion');
-                    else if (hasStew) this._tryUseConsumable('food_stew');
-                    else if (hasBerry) this._tryUseConsumable('berry');
-                }
+                this._tryUseBestHeal();
             }
         }
 
@@ -1069,6 +1377,24 @@ class HUDScene extends Phaser.Scene {
             this.refreshActiveMenu();
         }
         return ok;
+    }
+
+    _tryUseBestHeal() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !Array.isArray(gs.inventory)) return false;
+        const hasStew = gs.inventory.some(i => i && i.id === 'food_stew' && i.qty > 0);
+        const hasPot = gs.inventory.some(i => i && i.id === 'potion' && i.qty > 0);
+        const hasBerry = gs.inventory.some(i => i && i.id === 'berry' && i.qty > 0);
+        const lowHp = gs.player && gs.player.hp <= (gs.player.maxHp || 100) * 0.55;
+        let used = false;
+        if (lowHp && hasStew) used = this._tryUseConsumable('food_stew');
+        else if (hasPot) used = this._tryUseConsumable('potion');
+        else if (hasStew) used = this._tryUseConsumable('food_stew');
+        else if (hasBerry) used = this._tryUseConsumable('berry');
+        if (!used && typeof window !== 'undefined' && window.notificationManager) {
+            window.notificationManager.show('Aucun soin disponible dans votre sac !', 'warn', 1500);
+        }
+        return used;
     }
 
     _tryUsePotion() {
@@ -1394,6 +1720,7 @@ class HUDScene extends Phaser.Scene {
         const worldScene = this.scene.get('WorldScene');
         if (worldScene && worldScene.mapDiscovery) {
             worldScene.mapDiscovery.setPersonalMarker(mapName, tx, ty, 'Repère');
+            this._lastMapMarkerTile = { tx, ty, mapName };
             if (typeof worldScene._syncDiscoveryPersistence === 'function') {
                 worldScene._syncDiscoveryPersistence();
             }
@@ -1401,10 +1728,22 @@ class HUDScene extends Phaser.Scene {
         }
     }
 
+    _advanceOrEndDialogue() {
+        if (!this.isDialogueActive) return;
+        if (this.typewriterEvent && this._dialogueFullText && this.dialogueText && this.dialogueText.text.length < this._dialogueFullText.length) {
+            if (typeof this.typewriterEvent.remove === 'function') this.typewriterEvent.remove();
+            this.typewriterEvent = null;
+            this.dialogueText.setText(this._dialogueFullText);
+            return;
+        }
+        this.endDialogue();
+    }
+
     showDialogue(npcName, text, callback) {
         this._recordOpenConfirmGuard();
 
         const safeText = (text === undefined || text === null) ? '' : String(text);
+        this._dialogueFullText = safeText;
         if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
             this.typewriterEvent.remove();
             this.typewriterEvent = null;
@@ -1604,12 +1943,16 @@ class HUDScene extends Phaser.Scene {
             this.activeMenuType = null;
             this._craftFeedback = null;
             this._lastCraftedEquipCandidate = null;
+            this._cancelInventoryDrag();
+            if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+            if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
+            if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(180);
             this.clearItemIcons();
             const menuTargets = this.menuGroup ? this.menuGroup.getChildren() : [];
             if (this.tweens && typeof this.tweens.killTweensOf === 'function') {
                 this.tweens.killTweensOf(menuTargets);
             }
-            const duration = this._isReducedMotion() ? 0 : 200;
+            const duration = this._isReducedMotion() ? 0 : 180;
             this.tweens.add({
                 targets: menuTargets,
                 alpha: 0,
@@ -1621,7 +1964,7 @@ class HUDScene extends Phaser.Scene {
                     }
                 }
             });
-            // Empêcher le clic souris sur un bouton de menu de déclencher un coup d'épée à la reprise de WorldScene
+            // Empêcher le clic souris sur un bouton de menu de déclencher une action monde à la reprise de WorldScene
             const imClose = this._getInputManager();
             if (imClose && imClose._mouseState) {
                 imClose._mouseState.leftJustDown = false;
@@ -1640,6 +1983,9 @@ class HUDScene extends Phaser.Scene {
 
         // Clean up previous icons & kill any in-flight close tween before opening new tab
         this._recordOpenConfirmGuard();
+        this._cancelInventoryDrag();
+        if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+        if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
         if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.menuGroup) {
             this.tweens.killTweensOf(this.menuGroup.getChildren());
         }
@@ -1659,7 +2005,7 @@ class HUDScene extends Phaser.Scene {
         }
         this.menuGroup.setAlpha(0);
         this.menuGroup.setVisible(true);
-        const duration = this._isReducedMotion() ? 0 : 200;
+        const duration = this._isReducedMotion() ? 0 : 180;
         this.tweens.add({ targets: this.menuGroup.getChildren(), alpha: 1, duration, ease: 'Power2' });
 
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
@@ -1673,136 +2019,140 @@ class HUDScene extends Phaser.Scene {
         }
     }
 
+    _registerMenuWidget(objOrBtn) {
+        if (!objOrBtn) return objOrBtn;
+        if (Array.isArray(objOrBtn.objects)) {
+            objOrBtn.objects.forEach(o => {
+                if (o) {
+                    if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(o);
+                    this.menuInteractiveWidgets.push(o);
+                }
+            });
+        } else {
+            if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(objOrBtn);
+            this.menuInteractiveWidgets.push(objOrBtn);
+        }
+        return objOrBtn;
+    }
+
+    _renderMenuChrome(type) {
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        if (!tm || typeof tm.createButton !== 'function') return;
+
+        // Bouton de fermeture [X] en haut à droite du panneau modal
+        this._registerMenuWidget(tm.createButton(
+            this,
+            716,
+            46,
+            26,
+            22,
+            'X',
+            () => this.toggleMenu(this.activeMenuType || type),
+            { depth: 33, fontSize: 9, variant: 'close', tooltip: { title: 'Fermer (Échap)', lines: ['Revenir au jeu'] } }
+        ));
+
+        // Barre d'onglets cliquables (100 % souris)
+        const navTabs = [
+            { id: 'INVENTAIRE', label: 'Sac' },
+            { id: 'CRAFTING', label: 'Craft' },
+            { id: 'QUETES', label: 'Quêtes' },
+            { id: 'TALENTS', label: 'Talents' },
+            { id: 'PERSONNAGE', label: 'Héro' },
+            { id: 'CARTE', label: 'Carte' },
+            { id: 'OPTIONS', label: 'Opt.' },
+            { id: 'PAUSE', label: 'Pause' }
+        ];
+        let tx = 60;
+        const tabW = 82;
+        const gap = 4;
+        navTabs.forEach((tab) => {
+            const isSel = (type === tab.id) || (type === 'WORKBENCH' && tab.id === 'CRAFTING') || (type === 'STATS' && tab.id === 'PERSONNAGE');
+            this._registerMenuWidget(tm.createButton(
+                this,
+                tx,
+                76,
+                tabW,
+                22,
+                tab.label,
+                () => {
+                    if (this.activeMenuType !== tab.id) {
+                        this.activeMenuType = tab.id;
+                        this.menuSelectionIndex = 0;
+                        this.refreshActiveMenu();
+                    }
+                },
+                { depth: 33, fontSize: 7, variant: 'tab', selected: isSel }
+            ));
+            tx += tabW + gap;
+        });
+    }
+
     _renderMenuContent(type) {
         const gs = window.gameState;
         const im = this._getInputManager();
-        const displayTitle = type === 'WORKBENCH' ? 'ATELIER DE CRAFT' : (type === 'SHOP' ? 'BOUTIQUE DE LYRA' : type);
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        const titleMap = {
+            WORKBENCH: 'ATELIER DE CRAFT',
+            SHOP: 'BOUTIQUE DE LYRA',
+            TALENTS: 'ARBRE DE TALENTS',
+            OPTIONS: 'PARAMÈTRES & ACCESSIBILITÉ'
+        };
+        const displayTitle = titleMap[type] || type;
         this.menuTitle.setText(displayTitle);
+        this._renderMenuChrome(type);
+
+        if (this.menuContent && typeof this.menuContent.setVisible === 'function') {
+            this.menuContent.setVisible(type !== 'INVENTAIRE' && type !== 'TALENTS' && type !== 'OPTIONS' && type !== 'CARTE');
+        }
+        if (this.menuContent && typeof this.menuContent.setPosition === 'function') {
+            this.menuContent.setPosition(64, 110);
+        }
         if (this.menuContent && typeof this.menuContent.setFontSize === 'function') {
-            this.menuContent.setFontSize((type === 'CRAFTING' || type === 'WORKBENCH' || type === 'SHOP') ? '10px' : '12px');
+            this.menuContent.setFontSize((type === 'CRAFTING' || type === 'WORKBENCH' || type === 'SHOP') ? '9px' : '10px');
         }
         if (this.menuContent && typeof this.menuContent.setLineSpacing === 'function') {
-            this.menuContent.setLineSpacing((type === 'CRAFTING' || type === 'WORKBENCH' || type === 'SHOP') ? 5 : 5);
+            this.menuContent.setLineSpacing(5);
         }
 
         let content = "";
         if (type === "INVENTAIRE") {
-            const getOwnedQty = (id) => {
-                const found = (gs.inventory || []).find(i => i && i.id === id);
-                return found ? found.qty : 0;
-            };
-            const eq = gs.equipment || {};
-            const inferSlot = (item) => {
-                if (!item) return null;
-                if (item.slot) return item.slot;
-                if (item.id === 'hatchet' || item.id === 'pickaxe_miner') return 'tool';
-                if (item.id === 'reinforced_staff' || item.id === 'sword_iron') return 'weapon';
-                if (item.id === 'armor_leather') return 'armor';
-                if (item.id === 'amulet_sun') return 'accessory';
-                return null;
-            };
-            content = `Or : ${gs.player.gold} G   |   HP : ${gs.player.hp}/${gs.player.maxHp}   |   Nv. ${gs.player.level}\n\nObjets :\n`;
-            if (gs.inventory.length === 0) {
-                content += "(Sac vide — récoltez des ressources dans le monde)\n";
-            } else {
-                const startY = 172;
-                const rowHeight = 34;
-                const visibleItems = gs.inventory.slice(0, 7);
-                visibleItems.forEach((item, index) => {
-                    const rowY = startY + (index * rowHeight);
-                    this.createItemIcon(74, rowY, item);
-                    content += "       - " + item.name + " (x" + item.qty + ")\n\n";
-                    const slot = inferSlot(item);
-                    if (slot) {
-                        const isEq = Boolean(eq[slot] && eq[slot].id === item.id);
-                        this._addMenuButton(560, rowY + 8, isEq ? '[Équipé ✓]' : '[Équiper]', () => {
-                            if (isEq && typeof gs.unequipItem === 'function') {
-                                gs.unequipItem(slot);
-                                const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
-                                if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
-                                this._hudDirty = true;
-                                this.refreshActiveMenu();
-                            } else {
-                                this._equipItem(Object.assign({ slot }, item));
-                            }
-                        }, { color: isEq ? '#8ae645' : '#4fc3f7', fontSize: '9px' });
-                    } else if (item.id === 'food_stew') {
-                        this._addMenuButton(538, rowY + 8, '[Manger +50 PV]', () => {
-                            if (gs.useItem('food_stew')) {
-                                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-                                    window.audioManager.play('collect');
-                                }
-                                this._hudDirty = true;
-                                this.refreshActiveMenu();
-                            }
-                        }, { color: '#8ae645', fontSize: '9px' });
-                    } else if (item.id === 'sword_upgrade') {
-                        this._addMenuButton(532, rowY + 8, '[Aiguiser +4 ATQ]', () => {
-                            if (gs.useItem('sword_upgrade')) {
-                                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-                                    window.audioManager.play('quest');
-                                }
-                                this._hudDirty = true;
-                                this.refreshActiveMenu();
-                            }
-                        }, { color: '#ffd54f', fontSize: '9px' });
-                    }
-                });
-                if (gs.inventory.length > 7) {
-                    content += `  (+${gs.inventory.length - 7} autre(s) objet(s))\n`;
-                }
-            }
-            const potQty = getOwnedQty('potion');
-            const berryQty = getOwnedQty('berry');
-            const sel0 = this.menuSelectionIndex === 0 ? '> ' : '  ';
-            const sel1 = this.menuSelectionIndex === 1 ? '> ' : '  ';
-            content += `\n${sel0}[1] Utiliser Potion de Soin (+30 HP) [x${potQty}]`;
-            content += `\n${sel1}[2] Utiliser Baie sauvage (+15 HP) [x${berryQty}]`;
-            content += "\n\nStatistiques :\nHP: " + gs.player.hp + "/" + gs.player.maxHp + "   Niveau: " + gs.player.level;
+            content = this._renderInventoryAndEquipment(gs, tm);
         } else if (type === "QUETES") {
-            const worldScene = this.scene.get('WorldScene');
-            const activeMap = (worldScene && worldScene.targetMapName) || 'Village';
-            if (gs.quests.length === 0) content += "(Aucune quête)";
-            const sortedQuests = [...gs.quests].sort((a, b) => {
-                const score = (q) => {
-                    const isClearingQuest = q.id === 'first_steps' || q.id === 'leave_clearing';
-                    const matchesMap = (activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearingQuest : !isClearingQuest;
-                    const activeBoost = q.status === 'active' ? 10 : 0;
-                    return (matchesMap ? 100 : 0) + activeBoost;
-                };
-                return score(b) - score(a);
-            });
-            sortedQuests.forEach(q => {
-                const statusIcon = q.status === "completed" ? "[✓]" : "[ ]";
-                const horizonMap = { short: '[Court]', medium: '[Moyen]', long: '[Long]' };
-                const horizonTag = horizonMap[q.horizon] ? `${horizonMap[q.horizon]} ` : '';
-                const isVillageOnly = q.id === 'q1' && (activeMap === 'Clairiere' || activeMap === 'ClearingCabin');
-                const regionTag = isVillageOnly ? " (Village)" : "";
-                let stepTag = "";
-                let desc = q.desc || '';
-                if (q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0) {
-                    const st = q.steps[q.stepIndex || 0];
-                    stepTag = ` (${(q.stepIndex || 0) + 1}/${q.steps.length})`;
-                    if (st && st.objectiveText) desc = st.objectiveText;
-                }
-                content += `${statusIcon} ${horizonTag}${q.title}${stepTag}${regionTag}\n    ${desc}\n\n`;
-            });
+            content = this._renderQuestsMenu(gs, tm);
+        } else if (type === "TALENTS") {
+            content = this._renderSkillTreeMenu(gs, tm);
+        } else if (type === "OPTIONS") {
+            content = this._renderOptionsMenu(gs, tm);
         } else if (type === "CRAFTING" || type === "WORKBENCH") {
             const recipes = this._getAvailableRecipes();
             this.workbenchRecipes = recipes;
             if (this.menuSelectionIndex >= recipes.length) this.menuSelectionIndex = 0;
 
             const isWorkbench = (type === "WORKBENCH");
-            const maxCraftKey = Math.min(9, Math.max(1, recipes.length));
             const maxVisible = 6;
+            const maxStart = Math.max(0, recipes.length - maxVisible);
             const startIdx = recipes.length > maxVisible
-                ? Math.max(0, Math.min(this.menuSelectionIndex - (maxVisible - 1), recipes.length - maxVisible))
+                ? Math.max(0, Math.min(Math.max(this._craftPageOffset || 0, this.menuSelectionIndex - (maxVisible - 1)), maxStart))
                 : 0;
+            this._craftPageOffset = startIdx;
             const visibleRecipes = recipes.slice(startIdx, startIdx + maxVisible);
-            const scrollHint = recipes.length > maxVisible ? `  (↑/↓ ${startIdx + 1}-${startIdx + visibleRecipes.length}/${recipes.length})` : '';
+            const scrollHint = recipes.length > maxVisible ? ` (${startIdx + 1}-${startIdx + visibleRecipes.length}/${recipes.length})` : '';
             content += (isWorkbench
-                ? `Atelier : choisissez une recette${scrollHint}\n\n`
-                : `Choisissez une recette (1-${maxCraftKey} ou clic)${scrollHint} :\n\n`);
+                ? `Atelier : cliquez une recette pour fabriquer${scrollHint}\n\n`
+                : `Artisanat : cliquez une recette pour fabriquer${scrollHint}\n\n`);
+
+            if (recipes.length > maxVisible && tm && typeof tm.createButton === 'function') {
+                this._registerMenuWidget(tm.createButton(this, 566, 108, 76, 19, '< Préc.', () => {
+                    this._craftPageOffset = Math.max(0, startIdx - 1);
+                    this.menuSelectionIndex = this._craftPageOffset;
+                    this.refreshActiveMenu();
+                }, { depth: 33, fontSize: 7, disabled: startIdx <= 0 }));
+                this._registerMenuWidget(tm.createButton(this, 648, 108, 76, 19, 'Suiv. >', () => {
+                    this._craftPageOffset = Math.min(maxStart, startIdx + 1);
+                    this.menuSelectionIndex = Math.min(recipes.length - 1, this._craftPageOffset + maxVisible - 1);
+                    this.refreshActiveMenu();
+                }, { depth: 33, fontSize: 7, disabled: startIdx >= maxStart }));
+            }
 
             const getOwned = (id) => {
                 const f = gs.inventory.find(i => i.id === id);
@@ -1812,12 +2162,12 @@ class HUDScene extends Phaser.Scene {
 
             const compactMode = visibleRecipes.length >= 6;
             const rowStep = compactMode ? 42 : 48;
-            const rowBaseY = compactMode ? 132 : 140;
+            const rowBaseY = 136;
             if (this.menuContent && typeof this.menuContent.setFontSize === 'function') {
-                this.menuContent.setFontSize(compactMode ? '9px' : '10px');
+                this.menuContent.setFontSize('9px');
             }
             if (this.menuContent && typeof this.menuContent.setLineSpacing === 'function') {
-                this.menuContent.setLineSpacing(compactMode ? 4 : 6);
+                this.menuContent.setLineSpacing(4);
             }
 
             visibleRecipes.forEach((recipe, localIdx) => {
@@ -1843,17 +2193,43 @@ class HUDScene extends Phaser.Scene {
                 }
 
                 if (!isWorkbench && (recipe.id === 'bridge' || recipe.id === 'potion')) {
-                    this.createItemIcon(74, rowY, recipe.id);
+                    this.createItemIcon(68, rowY, recipe.id);
                 } else {
-                    this.createExtendedIcon(74, rowY, recipe.id);
+                    this.createExtendedIcon(68, rowY, recipe.id);
                 }
                 content += `    ${sel}[${idx + 1}] ${recipe.name}${statHint}\n`;
                 content += `        Coût : ${costStr}  ${statusTag}\n\n`;
 
-                this._addMenuButton(606, rowY + 6, canCraft ? '[Fabriquer]' : '[Manque]', () => {
-                    this.menuSelectionIndex = idx;
-                    this._tryCraft(recipe.id);
-                }, { color: canCraft ? '#8ae645' : '#90a4ae', fontSize: '9px' });
+                if (tm && typeof tm.createButton === 'function') {
+                    const tip = (typeof window !== 'undefined' && window.tooltipManager && recipe.result)
+                        ? window.tooltipManager.buildItemTooltip(recipe.result, gs)
+                        : null;
+                    this._registerMenuWidget(tm.createButton(
+                        this,
+                        612,
+                        rowY + 2,
+                        114,
+                        24,
+                        canCraft ? 'Fabriquer' : 'Manque',
+                        () => {
+                            this.menuSelectionIndex = idx;
+                            this._tryCraft(recipe.id);
+                        },
+                        {
+                            depth: 33,
+                            fontSize: 7,
+                            variant: canCraft ? 'forest' : 'wood',
+                            disabled: !canCraft,
+                            disabledReason: 'Ressources insuffisantes pour fabriquer cet objet.',
+                            tooltip: tip
+                        }
+                    ));
+                } else {
+                    this._addMenuButton(606, rowY + 6, canCraft ? '[Fabriquer]' : '[Manque]', () => {
+                        this.menuSelectionIndex = idx;
+                        this._tryCraft(recipe.id);
+                    }, { color: canCraft ? '#8ae645' : '#90a4ae', fontSize: '9px' });
+                }
             });
 
             const woodQty = getOwned('wood');
@@ -1864,21 +2240,21 @@ class HUDScene extends Phaser.Scene {
             const copperQty = getOwned('copper');
             const showCopper = copperQty > 0 || (Array.isArray(gs.unlockedRecipes) && gs.unlockedRecipes.includes('sword_iron'));
 
-            const resY = Math.min(448, rowBaseY + visibleRecipes.length * rowStep + 34);
+            const resY = Math.min(468, rowBaseY + visibleRecipes.length * rowStep + 34);
             content += "\nRessources disponibles :\n";
             const resItems = showCopper
                 ? [
-                    { id: 'wood', label: `${woodQty} Bois`, x: 66 },
-                    { id: 'stone', label: `${stoneQty} Pierre`, x: 196 },
-                    { id: 'herb', label: `${herbQty} Herbe`, x: 336 },
-                    { id: 'copper', label: `${copperQty} Cuivre`, x: 468 },
-                    { id: 'berry', label: `${berryQty} Baie`, x: 604 }
+                    { id: 'wood', label: `${woodQty} Bois`, x: 64 },
+                    { id: 'stone', label: `${stoneQty} Pierre`, x: 194 },
+                    { id: 'herb', label: `${herbQty} Herbe`, x: 334 },
+                    { id: 'copper', label: `${copperQty} Cuivre`, x: 466 },
+                    { id: 'berry', label: `${berryQty} Baie`, x: 602 }
                 ]
                 : [
-                    { id: 'wood', label: `${woodQty} Bois`, x: 74 },
-                    { id: 'stone', label: `${stoneQty} Pierre`, x: 230 },
-                    { id: 'herb', label: `${herbQty} Herbe`, x: 396 },
-                    { id: 'fiber', label: `${fiberQty} Fibre`, x: 556 }
+                    { id: 'wood', label: `${woodQty} Bois`, x: 70 },
+                    { id: 'stone', label: `${stoneQty} Pierre`, x: 226 },
+                    { id: 'herb', label: `${herbQty} Herbe`, x: 392 },
+                    { id: 'fiber', label: `${fiberQty} Fibre`, x: 552 }
                 ];
             resItems.forEach((res) => {
                 if (!isWorkbench && (res.id === 'wood' || res.id === 'stone')) {
@@ -1887,26 +2263,32 @@ class HUDScene extends Phaser.Scene {
                     this.createExtendedIcon(res.x, resY, res.id);
                 }
                 const lbl = this.add.text(res.x + (showCopper ? 30 : 36), resY + 8, res.label, {
-                    fontSize: showCopper ? '8px' : '10px',
+                    fontSize: showCopper ? '8px' : '9px',
                     fontFamily: '"Press Start 2P", monospace',
                     color: res.id === 'copper' ? '#ffb74d' : '#f0ead6'
-                }).setDepth(31);
-                if (this.menuGroup && typeof this.menuGroup.add === 'function') {
-                    this.menuGroup.add(lbl);
-                }
-                this.menuInteractiveWidgets.push(lbl);
+                }).setDepth(32);
+                this._registerMenuWidget(lbl);
             });
 
             if (this._craftFeedback) {
-                content += `\n\n\n>> ${this._craftFeedback}`;
+                content += `\n\n>> ${this._craftFeedback}`;
             }
             if (this._lastCraftedEquipCandidate) {
                 const candidate = this._lastCraftedEquipCandidate;
-                const equipLabel = im ? im.getPrompt('INTERACT', `Équiper ${candidate.name}`) : `[E] Équiper ${candidate.name}`;
-                this._addMenuButton(440, 412, equipLabel, () => this._equipItem(candidate), {
-                    color: '#4fc3f7',
-                    fontSize: '10px'
-                });
+                if (tm && typeof tm.createButton === 'function') {
+                    this._registerMenuWidget(tm.createButton(
+                        this,
+                        460,
+                        422,
+                        260,
+                        24,
+                        `Équiper ${candidate.name}`,
+                        () => this._equipItem(candidate),
+                        { depth: 33, fontSize: 8, variant: 'forest' }
+                    ));
+                } else {
+                    this._addMenuButton(440, 422, `[Équiper ${candidate.name}]`, () => this._equipItem(candidate), { color: '#4fc3f7', fontSize: '9px' });
+                }
             }
         } else if (type === "SHOP") {
             const offers = this._getShopOffers();
@@ -1915,7 +2297,7 @@ class HUDScene extends Phaser.Scene {
             offers.forEach((offer, idx) => {
                 const rowY = 148 + idx * 46;
                 const sel = this.menuSelectionIndex === idx ? "> " : "  ";
-                this.createExtendedIcon(74, rowY, offer.icon);
+                this.createExtendedIcon(70, rowY, offer.icon);
                 let canDo = false;
                 let priceLabel = '';
                 if (offer.kind === 'buy') {
@@ -1928,10 +2310,34 @@ class HUDScene extends Phaser.Scene {
                 }
                 content += `    ${sel}[${idx + 1}] ${offer.label}\n`;
                 content += `        ${priceLabel}\n\n`;
-                this._addMenuButton(588, rowY + 8, offer.kind === 'buy' ? (canDo ? '[Acheter]' : '[Or bas]') : (canDo ? '[Vendre]' : '[Manque]'), () => {
-                    this.menuSelectionIndex = idx;
-                    this._tryShopOffer(idx);
-                }, { color: canDo ? '#8ae645' : '#90a4ae', fontSize: '9px' });
+                if (tm && typeof tm.createButton === 'function') {
+                    this._registerMenuWidget(tm.createButton(
+                        this,
+                        598,
+                        rowY + 4,
+                        124,
+                        24,
+                        offer.kind === 'buy' ? (canDo ? 'Acheter' : 'Or bas') : (canDo ? 'Vendre' : 'Manque'),
+                        () => {
+                            this.menuSelectionIndex = idx;
+                            this._tryShopOffer(idx);
+                        },
+                        {
+                            depth: 33,
+                            fontSize: 8,
+                            variant: canDo ? 'forest' : 'wood',
+                            disabled: !canDo,
+                            tooltip: offer.item && typeof window !== 'undefined' && window.tooltipManager
+                                ? window.tooltipManager.buildItemTooltip(offer.item, gs)
+                                : { title: offer.label, lines: [priceLabel] }
+                        }
+                    ));
+                } else {
+                    this._addMenuButton(588, rowY + 8, offer.kind === 'buy' ? (canDo ? '[Acheter]' : '[Or bas]') : (canDo ? '[Vendre]' : '[Manque]'), () => {
+                        this.menuSelectionIndex = idx;
+                        this._tryShopOffer(idx);
+                    }, { color: canDo ? '#8ae645' : '#90a4ae', fontSize: '9px' });
+                }
             });
             if (this._shopFeedback) {
                 content += `\n>> ${this._shopFeedback}`;
@@ -1949,7 +2355,8 @@ class HUDScene extends Phaser.Scene {
             content += "Magie            : " + (p.mp || 0) + " / " + (p.maxMp || 50) + " MP\n";
             content += "Expérience       : " + (p.xp || 0) + " / " + (p.level * 100) + " XP\n";
             content += "Or               : " + (p.gold || 0) + " G\n";
-            content += "Attaque / Défense: " + effDmg + " ATQ / " + effDef + " DÉF\n\n";
+            content += "Attaque / Défense: " + effDmg + " ATQ / " + effDef + " DÉF\n";
+            content += "Points de Talent : " + (gs.skillPoints || 0) + "\n\n";
             content += "Outil équipé     : " + (eq.tool ? `${eq.tool.name} (+1 récolte)` : "Aucun") + "\n";
             content += "Arme équipée     : " + (eq.weapon ? `${eq.weapon.name} (+${eq.weapon.damageBonus || 0} ATQ)` : "Aucune") + "\n";
             content += "Armure équipée   : " + (eq.armor ? `${eq.armor.name} (+${eq.armor.defenseBonus || 0} DÉF)` : "Aucune") + "\n";
@@ -1961,23 +2368,47 @@ class HUDScene extends Phaser.Scene {
             content += `${sel0}[1] Secousses caméra : ${shakeStr}\n`;
             content += `${sel1}[2] Animations réduites : ${motionStr}`;
 
-            this._addMenuButton(560, 344, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
-            this._addMenuButton(560, 362, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
+            if (tm && typeof tm.createButton === 'function') {
+                this._registerMenuWidget(tm.createButton(this, 560, 344, 152, 22, 'Secousses ON/OFF', () => this._toggleAccessibility('cameraShakeEnabled'), { depth: 33, fontSize: 7 }));
+                this._registerMenuWidget(tm.createButton(this, 560, 372, 152, 22, 'Effets ON/OFF', () => this._toggleAccessibility('reducedMotion'), { depth: 33, fontSize: 7 }));
+                this._registerMenuWidget(tm.createButton(this, 560, 412, 152, 24, 'Arbre de Talents', () => {
+                    this.activeMenuType = 'TALENTS';
+                    this.refreshActiveMenu();
+                }, { depth: 33, fontSize: 7, variant: 'forest' }));
+            } else {
+                this._addMenuButton(560, 344, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
+                this._addMenuButton(560, 362, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
+            }
         } else if (type === "PAUSE") {
             const acc = gs.accessibility || { cameraShakeEnabled: true, reducedMotion: false };
             const sel = (idx) => (this.menuSelectionIndex === idx ? "> " : "  ");
-            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
-            const motionStr = acc.reducedMotion ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
-            content = "Jeu en pause — Options & Accessibilité :\n\n";
+            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ X]';
+            const motionStr = acc.reducedMotion ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ X]';
+            content = "Jeu en pause — Options rapides :\n\n";
             content += `${sel(0)}[1] Reprendre la partie\n\n`;
             content += `${sel(1)}[2] Secousses caméra : ${shakeStr}\n\n`;
             content += `${sel(2)}[3] Animations réduites : ${motionStr}\n\n`;
             content += `${sel(3)}[4] Fermer le menu\n`;
 
-            this._addMenuButton(520, 154, '[Reprendre]', () => this._triggerPauseOption(0), { color: '#8ae645', fontSize: '10px' });
-            this._addMenuButton(520, 190, '[Basculer]', () => this._triggerPauseOption(1), { fontSize: '10px' });
-            this._addMenuButton(520, 226, '[Basculer]', () => this._triggerPauseOption(2), { fontSize: '10px' });
-            this._addMenuButton(520, 262, '[Fermer]', () => this._triggerPauseOption(3), { color: '#ffab91', fontSize: '10px' });
+            if (tm && typeof tm.createButton === 'function') {
+                this._registerMenuWidget(tm.createButton(this, 514, 140, 198, 26, 'Reprendre', () => this._triggerPauseOption(0), { depth: 33, fontSize: 8, variant: 'forest' }));
+                this._registerMenuWidget(tm.createButton(this, 514, 176, 198, 26, 'Secousses ON/OFF', () => this._triggerPauseOption(1), { depth: 33, fontSize: 8 }));
+                this._registerMenuWidget(tm.createButton(this, 514, 212, 198, 26, 'Animations ON/OFF', () => this._triggerPauseOption(2), { depth: 33, fontSize: 8 }));
+                this._registerMenuWidget(tm.createButton(this, 514, 248, 198, 26, 'Options complètes', () => {
+                    this.activeMenuType = 'OPTIONS';
+                    this.refreshActiveMenu();
+                }, { depth: 33, fontSize: 8 }));
+                this._registerMenuWidget(tm.createButton(this, 514, 286, 198, 26, 'Sauvegarder', () => this._handleManualSave(), { depth: 33, fontSize: 8, variant: 'forest' }));
+                this._registerMenuWidget(tm.createButton(this, 514, 322, 198, 26, 'Menu Principal', () => {
+                    this.toggleMenu('PAUSE');
+                    this.showMainMenu();
+                }, { depth: 33, fontSize: 8, variant: 'danger' }));
+            } else {
+                this._addMenuButton(520, 154, '[Reprendre]', () => this._triggerPauseOption(0), { color: '#8ae645', fontSize: '10px' });
+                this._addMenuButton(520, 190, '[Basculer]', () => this._triggerPauseOption(1), { fontSize: '10px' });
+                this._addMenuButton(520, 226, '[Basculer]', () => this._triggerPauseOption(2), { fontSize: '10px' });
+                this._addMenuButton(520, 262, '[Fermer]', () => this._triggerPauseOption(3), { color: '#ffab91', fontSize: '10px' });
+            }
         } else if (type === "CARTE") {
             const worldScene = this.scene.get('WorldScene');
             const mapName = (worldScene && worldScene.targetMapName) || "Village";
@@ -1986,7 +2417,6 @@ class HUDScene extends Phaser.Scene {
             const zoneLabel = (discovery && discovery.currentZone && discovery.currentZone.dangerLabel) || "Zone Paisible";
             this.renderDiscoveryMap();
 
-            // Place les informations de carte proprement dans la colonne de droite + pied de page (hors brouillard de guerre)
             const rect = this._mapRenderRect || { ox: 76, oy: 118, mapW: 340, mapH: 230 };
             const infoX = Math.max(486, rect.ox + rect.mapW + 20);
             const mapLabel = (typeof MapsData !== 'undefined' && MapsData[mapName] && MapsData[mapName].displayName) || mapName;
@@ -2001,36 +2431,850 @@ class HUDScene extends Phaser.Scene {
                 '● Or    : Lieu',
                 '■ Cyan  : Repère',
                 '',
-                '(Clic carte : repère)'
+                'Clic carte : repère'
             ];
             const sidebarTxt = this.add.text(infoX, rect.oy, sidebarLines.join('\n'), {
-                fontSize: '9px',
+                fontSize: '8px',
                 fontFamily: '"Press Start 2P", monospace',
                 color: '#f0ead6',
                 lineSpacing: 6,
                 wordWrap: { width: Math.max(150, 736 - infoX) }
-            }).setDepth(31);
-            if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(sidebarTxt);
-            this.menuInteractiveWidgets.push(sidebarTxt);
+            }).setDepth(32);
+            this._registerMenuWidget(sidebarTxt);
 
-            const footerY = Math.min(392, rect.oy + rect.mapH + 16);
+            if (tm && typeof tm.createButton === 'function') {
+                this._registerMenuWidget(tm.createButton(
+                    this,
+                    infoX,
+                    rect.oy + 190,
+                    196,
+                    26,
+                    "Aller au repère",
+                    () => {
+                        const markers = discovery ? discovery.getPersonalMarkers(mapName) : [];
+                        const targetMk = this._lastMapMarkerTile && this._lastMapMarkerTile.mapName === mapName
+                            ? this._lastMapMarkerTile
+                            : (markers.length > 0 ? { tx: markers[markers.length - 1].tileX, ty: markers[markers.length - 1].tileY } : null);
+                        if (!targetMk) {
+                            if (typeof window !== 'undefined' && window.notificationManager) {
+                                window.notificationManager.show('Cliquez d\'abord sur la carte pour poser un repère.', 'warn', 1800);
+                            }
+                            return;
+                        }
+                        const ts = (worldScene && worldScene.currentMapData && worldScene.currentMapData.tileSize) || 64;
+                        this.toggleMenu('CARTE');
+                        if (worldScene && typeof worldScene.navigateToWorldPoint === 'function') {
+                            worldScene.navigateToWorldPoint(targetMk.tx * ts + ts / 2, targetMk.ty * ts + ts / 2, { allowAdjacentGoal: true, showMarker: true });
+                        }
+                    },
+                    { depth: 33, fontSize: 8, variant: 'forest' }
+                ));
+            }
+
+            const footerY = Math.min(416, rect.oy + rect.mapH + 16);
             const footerStr = discovered.length > 0
                 ? `Lieux : ${discovered.map(l => l.name).join(' · ')}`
                 : "Explorez les environs pour révéler la carte.";
             const footerTxt = this.add.text(76, footerY, footerStr, {
-                fontSize: '9px',
+                fontSize: '8px',
                 fontFamily: '"Press Start 2P", monospace',
                 color: '#ffd54f',
-                wordWrap: { width: 650 },
+                wordWrap: { width: 640 },
                 lineSpacing: 4
-            }).setDepth(31);
-            if (this.menuGroup && typeof this.menuGroup.add === 'function') this.menuGroup.add(footerTxt);
-            this.menuInteractiveWidgets.push(footerTxt);
-
-            // Conserve un texte de résumé propre pour la compatibilité tests sans chevaucher la minicarte
+            }).setDepth(32);
+            this._registerMenuWidget(footerTxt);
             content = "";
         }
 
         this.menuContent.setText(content);
+    }
+
+    // =========================================================================
+    // VUES 100 % SOURIS : INVENTAIRE/DRAG-DROP, QUÊTES, TALENTS, OPTIONS, MAIN MENU, DÉFAITE
+    // =========================================================================
+
+    _inferItemSlot(item) {
+        if (!item) return null;
+        if (item.slot) return item.slot;
+        if (item.id === 'hatchet' || item.id === 'pickaxe_miner') return 'tool';
+        if (item.id === 'reinforced_staff' || item.id === 'sword_iron') return 'weapon';
+        if (item.id === 'armor_leather') return 'armor';
+        if (item.id === 'amulet_sun') return 'accessory';
+        return null;
+    }
+
+    _getItemCategory(item) {
+        if (!item) return 'resource';
+        if (this._inferItemSlot(item)) return 'equip';
+        if (item.id === 'potion' || item.id === 'berry' || item.id === 'food_stew' || item.id === 'sword_upgrade') return 'consumable';
+        return 'resource';
+    }
+
+    _renderInventoryAndEquipment(gs, tm) {
+        const eq = gs.equipment || {};
+        const getOwnedQty = (id) => {
+            const found = (gs.inventory || []).find(i => i && i.id === id);
+            return found ? found.qty : 0;
+        };
+
+        // Filtres de catégories cliquables (100 % souris)
+        const filters = [
+            { id: 'all', label: 'Tout' },
+            { id: 'resource', label: 'Ress.' },
+            { id: 'equip', label: 'Équip.' },
+            { id: 'consumable', label: 'Soin' }
+        ];
+        if (tm && typeof tm.createButton === 'function') {
+            let fx = 64;
+            filters.forEach((f) => {
+                this._registerMenuWidget(tm.createButton(
+                    this,
+                    fx,
+                    108,
+                    78,
+                    20,
+                    f.label,
+                    () => {
+                        this._inventoryFilter = f.id;
+                        this.refreshActiveMenu();
+                    },
+                    { depth: 33, fontSize: 7, variant: 'tab', selected: this._inventoryFilter === f.id }
+                ));
+                fx += 82;
+            });
+        }
+
+        // Panneau Équipement à droite (4 emplacements visuels cibles de Glisser-Déposer)
+        const eqPanelX = 468;
+        const eqPanelY = 108;
+        const eqBg = this.add.graphics().setDepth(31);
+        this._drawFantasyBox(eqBg, eqPanelX, eqPanelY, 268, 398, 0.94);
+        this._registerMenuWidget(eqBg);
+
+        const eqHeader = this.add.text(eqPanelX + 14, eqPanelY + 12, 'ÉQUIPEMENT (Glisser)', {
+            fontSize: '8px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#ffe37d',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setDepth(32);
+        this._registerMenuWidget(eqHeader);
+
+        const slotDefs = [
+            { slot: 'weapon', label: 'Arme', y: 142 },
+            { slot: 'armor', label: 'Armure', y: 204 },
+            { slot: 'tool', label: 'Outil', y: 266 },
+            { slot: 'accessory', label: 'Access.', y: 328 }
+        ];
+        this._equipDropRects = {};
+
+        slotDefs.forEach((sd) => {
+            const sx = eqPanelX + 12;
+            const sy = sd.y;
+            const sw = 244;
+            const sh = 52;
+            this._equipDropRects[sd.slot] = { x: sx, y: sy, w: sw, h: sh };
+            const equipped = eq[sd.slot] || null;
+
+            const slotG = this.add.graphics().setDepth(32);
+            if (tm && typeof tm.drawPanel === 'function') {
+                tm.drawPanel(slotG, sx, sy, sw, sh, { variant: 'slot', selected: Boolean(equipped) });
+            }
+            this._registerMenuWidget(slotG);
+
+            if (equipped) {
+                this.createExtendedIcon(sx + 8, sy + 12, equipped);
+            }
+            const lbl = this.add.text(sx + 44, sy + 10, `${sd.label}:`, {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#d4a438'
+            }).setDepth(32);
+            const val = this.add.text(sx + 44, sy + 26, equipped ? equipped.name.slice(0, 18) : '(Vide — glisser ici)', {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: equipped ? '#8ae645' : '#8c8278'
+            }).setDepth(32);
+            this._registerMenuWidget(lbl);
+            this._registerMenuWidget(val);
+
+            // Zone interactive sur l'emplacement d'équipement (infobulle + glisser pour déséquiper + clic droit)
+            if (typeof this.add.zone === 'function') {
+                const sz = this.add.zone(sx + sw / 2, sy + sh / 2, sw, sh).setDepth(33);
+                if (typeof sz.setInteractive === 'function') {
+                    sz.setInteractive({ useHandCursor: Boolean(equipped) });
+                    sz.on('pointerover', (ptr) => {
+                        if (equipped && typeof window !== 'undefined' && window.tooltipManager) {
+                            window.tooltipManager.show(ptr ? ptr.x : sx, ptr ? ptr.y : sy, window.tooltipManager.buildItemTooltip(equipped, gs));
+                        }
+                    });
+                    sz.on('pointerout', () => {
+                        if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+                    });
+                    sz.on('pointerdown', (ptr, lx, ly, evt) => {
+                        if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                        if (!equipped) return;
+                        const isRight = Boolean((typeof ptr.rightButtonDown === 'function' && ptr.rightButtonDown()) || ptr.button === 2);
+                        if (isRight) {
+                            this._openEquipSlotContextMenu(ptr.x, ptr.y, sd.slot, equipped);
+                        } else {
+                            this._startInventoryDrag({ source: 'equip', slot: sd.slot, item: equipped }, ptr.x, ptr.y);
+                        }
+                    });
+                }
+                this._registerMenuWidget(sz);
+            }
+        });
+
+        // Résumé statistiques en bas du panneau équipement
+        const effDmg = typeof gs.getEffectiveDamage === 'function' ? gs.getEffectiveDamage() : (gs.player.damage || 20);
+        const effDef = typeof gs.getEffectiveDefense === 'function' ? gs.getEffectiveDefense() : 0;
+        const statsTxt = this.add.text(
+            eqPanelX + 14,
+            396,
+            `Or: ${gs.player.gold} G   Nv.${gs.player.level}\nPV: ${gs.player.hp}/${gs.player.maxHp}  PM: ${gs.player.mp || 0}/${gs.player.maxMp || 50}\nATQ: ${effDmg}   DÉF: ${effDef}\n\nGlissez un objet vers\nun emplacement ou clic D`,
+            { fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#e6d6b5', lineSpacing: 5 }
+        ).setDepth(32);
+        this._registerMenuWidget(statsTxt);
+
+        // Liste filtrée des objets du sac (colonne gauche)
+        const filtered = (gs.inventory || []).filter(it => {
+            if (!it) return false;
+            if (this._inventoryFilter === 'all') return true;
+            return this._getItemCategory(it) === this._inventoryFilter;
+        });
+
+        const bagBg = this.add.graphics().setDepth(31);
+        this._drawFantasyBox(bagBg, 60, 134, 396, 326, 0.9);
+        this._registerMenuWidget(bagBg);
+        this._bagDropRect = { x: 60, y: 134, w: 396, h: 326 };
+
+        if (filtered.length === 0) {
+            const emptyTxt = this.add.text(74, 160, '(Aucun objet dans cette catégorie)', {
+                fontSize: '8px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#b0a28c'
+            }).setDepth(32);
+            this._registerMenuWidget(emptyTxt);
+        } else {
+            const visibleItems = filtered.slice(0, 7);
+            const startY = 144;
+            const rowHeight = 44;
+            visibleItems.forEach((item, index) => {
+                const rowY = startY + index * rowHeight;
+                const slot = this._inferItemSlot(item);
+                const isEq = Boolean(slot && eq[slot] && eq[slot].id === item.id);
+
+                const rowG = this.add.graphics().setDepth(31.5);
+                if (tm && typeof tm.drawPanel === 'function') {
+                    tm.drawPanel(rowG, 68, rowY, 380, 38, { variant: 'slot', selected: isEq });
+                }
+                this._registerMenuWidget(rowG);
+
+                this.createItemIcon(74, rowY + 3, item);
+                const nameTxt = this.add.text(112, rowY + 8, `${item.name.slice(0, 18)} x${item.qty}`, {
+                    fontSize: '8px',
+                    fontFamily: '"Press Start 2P", monospace',
+                    color: isEq ? '#8ae645' : '#f5ebd6'
+                }).setDepth(32);
+                const subStr = slot ? (isEq ? 'Équipé [✓]' : 'Glisser -> Équip.') : (item.id === 'potion' ? '+30 PV' : (item.id === 'food_stew' ? '+50 PV/END' : (item.id === 'berry' ? '+15 PV' : 'Ressource')));
+                const subTxt = this.add.text(112, rowY + 23, subStr, {
+                    fontSize: '6px',
+                    fontFamily: '"Press Start 2P", monospace',
+                    color: '#b0a28c'
+                }).setDepth(32);
+                this._registerMenuWidget(nameTxt);
+                this._registerMenuWidget(subTxt);
+
+                // Zone interactive de ligne (survol = tooltip comparaison, clic G = drag, clic D = menu contextuel)
+                if (typeof this.add.zone === 'function') {
+                    const rowZone = this.add.zone(206, rowY + 19, 270, 36).setDepth(32.5);
+                    if (typeof rowZone.setInteractive === 'function') {
+                        rowZone.setInteractive({ useHandCursor: true });
+                        rowZone.on('pointerover', (ptr) => {
+                            if (typeof window !== 'undefined' && window.tooltipManager) {
+                                window.tooltipManager.show(ptr ? ptr.x : 220, ptr ? ptr.y : rowY, window.tooltipManager.buildItemTooltip(item, gs));
+                            }
+                        });
+                        rowZone.on('pointerout', () => {
+                            if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+                        });
+                        rowZone.on('pointerdown', (ptr, lx, ly, evt) => {
+                            if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+                            const isRight = Boolean((typeof ptr.rightButtonDown === 'function' && ptr.rightButtonDown()) || ptr.button === 2);
+                            if (isRight) {
+                                this._openItemContextMenu(ptr.x, ptr.y, item, slot, isEq);
+                            } else if (slot) {
+                                this._startInventoryDrag({ source: 'bag', slot, item }, ptr.x, ptr.y);
+                            }
+                        });
+                    }
+                    this._registerMenuWidget(rowZone);
+                }
+
+                // Bouton d'action directe cliquable à droite de la ligne
+                if (slot && tm && typeof tm.createButton === 'function') {
+                    this._registerMenuWidget(tm.createButton(
+                        this,
+                        356,
+                        rowY + 7,
+                        84,
+                        24,
+                        isEq ? 'Retirer' : 'Équiper',
+                        () => {
+                            if (isEq && typeof gs.unequipItem === 'function') {
+                                gs.unequipItem(slot);
+                                const ws = this.scene && this.scene.get('WorldScene');
+                                if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
+                                this._hudDirty = true;
+                                this.refreshActiveMenu();
+                            } else {
+                                this._equipItem(Object.assign({ slot }, item));
+                            }
+                        },
+                        { depth: 33, fontSize: 7, variant: isEq ? 'wood' : 'forest' }
+                    ));
+                } else if ((item.id === 'potion' || item.id === 'berry' || item.id === 'food_stew' || item.id === 'sword_upgrade') && tm && typeof tm.createButton === 'function') {
+                    this._registerMenuWidget(tm.createButton(
+                        this,
+                        356,
+                        rowY + 7,
+                        84,
+                        24,
+                        'Utiliser',
+                        () => this._tryUseConsumable(item.id),
+                        { depth: 33, fontSize: 7, variant: 'forest' }
+                    ));
+                }
+            });
+        }
+
+        // Boutons rapides Soin en bas de la colonne Sac (100 % souris + compat [1]/[2])
+        const potQty = getOwnedQty('potion');
+        const berryQty = getOwnedQty('berry');
+        if (tm && typeof tm.createButton === 'function') {
+            this._registerMenuWidget(tm.createButton(this, 60, 470, 194, 26, `Potion +30PV (x${potQty})`, () => this._tryUseConsumable('potion'), { depth: 33, fontSize: 7, variant: 'forest', disabled: potQty <= 0 }));
+            this._registerMenuWidget(tm.createButton(this, 262, 470, 194, 26, `Baie +15PV (x${berryQty})`, () => this._tryUseConsumable('berry'), { depth: 33, fontSize: 7, variant: 'forest', disabled: berryQty <= 0 }));
+        }
+
+        // Résumé sémantique dans menuContent (invisible visuellement car le rendu split-panel est dédié)
+        let semanticSummary = `Or : ${gs.player.gold} G | HP : ${gs.player.hp}/${gs.player.maxHp} | Nv. ${gs.player.level}\n`;
+        (gs.inventory || []).forEach(it => {
+            if (it) semanticSummary += `- ${it.name} (x${it.qty})\n`;
+        });
+        semanticSummary += `[1] Potion de Soin [x${potQty}]\n[2] Baie sauvage [x${berryQty}]`;
+        return semanticSummary;
+    }
+
+    _startInventoryDrag(payload, x, y) {
+        this._cancelInventoryDrag();
+        this._dragState = payload;
+        const texKey = this.getItemTextureKey(payload.item);
+        if (texKey && this.textures && this.textures.exists && this.textures.exists(texKey) && typeof this.add.image === 'function') {
+            this._dragGhost = this.add.image(x, y, texKey).setDisplaySize(32, 32).setDepth(9700).setAlpha(0.85);
+        } else if (this.add && typeof this.add.text === 'function') {
+            this._dragGhost = this.add.text(x, y, payload.item.name, {
+                fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d', backgroundColor: '#1e1513ee', padding: { x: 4, y: 2 }
+            }).setOrigin(0.5).setDepth(9700);
+        }
+    }
+
+    _finishInventoryDrag(dropX, dropY) {
+        const drag = this._dragState;
+        this._cancelInventoryDrag();
+        if (!drag || !window.gameState) return false;
+
+        const inRect = (r, x, y) => Boolean(r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+
+        if (drag.source === 'bag' && drag.slot) {
+            // Vérifier si déposé sur l'un des emplacements d'équipement
+            for (const [slotName, rect] of Object.entries(this._equipDropRects || {})) {
+                if (inRect(rect, dropX, dropY)) {
+                    if (slotName === drag.slot) {
+                        const ok = this._equipItem(Object.assign({ slot: drag.slot }, drag.item));
+                        if (ok && typeof window !== 'undefined' && window.notificationManager) {
+                            window.notificationManager.show(`${drag.item.name} équipé par glisser-déposer !`, 'success', 1600);
+                        }
+                        return ok;
+                    }
+                    if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+                    if (typeof window !== 'undefined' && window.notificationManager) {
+                        window.notificationManager.show(`Cet objet va dans l'emplacement : ${drag.slot}.`, 'error', 1600);
+                    }
+                    return false;
+                }
+            }
+        } else if (drag.source === 'equip' && drag.slot) {
+            // Déposer sur le sac -> déséquiper !
+            if (inRect(this._bagDropRect, dropX, dropY)) {
+                const ok = window.gameState.unequipItem(drag.slot);
+                if (ok) {
+                    const ws = this.scene && this.scene.get('WorldScene');
+                    if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
+                    if (typeof window !== 'undefined' && window.notificationManager) {
+                        window.notificationManager.show(`${drag.item.name} remis dans le sac.`, 'info', 1400);
+                    }
+                    this._hudDirty = true;
+                    this.refreshActiveMenu();
+                }
+                return ok;
+            }
+        }
+        return false;
+    }
+
+    _cancelInventoryDrag() {
+        this._dragState = null;
+        if (this._dragGhost && typeof this._dragGhost.destroy === 'function') {
+            this._dragGhost.destroy();
+        }
+        this._dragGhost = null;
+    }
+
+    _openItemContextMenu(x, y, item, slot, isEq) {
+        if (typeof window === 'undefined' || !window.contextMenuManager) return;
+        const gs = window.gameState;
+        const opts = [];
+        if (slot) {
+            if (isEq) {
+                opts.push({
+                    label: 'Déséquiper',
+                    onClick: () => {
+                        gs.unequipItem(slot);
+                        const ws = this.scene && this.scene.get('WorldScene');
+                        if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
+                        this._hudDirty = true;
+                        this.refreshActiveMenu();
+                    }
+                });
+            } else {
+                opts.push({
+                    label: 'Équiper',
+                    variant: 'forest',
+                    onClick: () => this._equipItem(Object.assign({ slot }, item))
+                });
+            }
+        }
+        if (item.id === 'potion' || item.id === 'berry' || item.id === 'food_stew' || item.id === 'sword_upgrade') {
+            opts.push({
+                label: 'Utiliser',
+                variant: 'forest',
+                onClick: () => this._tryUseConsumable(item.id)
+            });
+        }
+        opts.push({ label: 'Fermer', variant: 'close', onClick: () => {} });
+        window.contextMenuManager.open(x, y, opts);
+    }
+
+    _openEquipSlotContextMenu(x, y, slot, equipped) {
+        if (typeof window === 'undefined' || !window.contextMenuManager) return;
+        window.contextMenuManager.open(x, y, [
+            {
+                label: `Retirer ${equipped.name.slice(0, 10)}`,
+                onClick: () => {
+                    window.gameState.unequipItem(slot);
+                    const ws = this.scene && this.scene.get('WorldScene');
+                    if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
+                    this._hudDirty = true;
+                    this.refreshActiveMenu();
+                }
+            },
+            { label: 'Fermer', variant: 'close', onClick: () => {} }
+        ]);
+    }
+
+    _renderQuestsMenu(gs, tm) {
+        const worldScene = this.scene.get('WorldScene');
+        const activeMap = (worldScene && worldScene.targetMapName) || 'Village';
+
+        if (tm && typeof tm.createButton === 'function') {
+            const filters = [
+                { id: 'all', label: 'Toutes' },
+                { id: 'active', label: 'Actives' },
+                { id: 'completed', label: 'Terminées' }
+            ];
+            let fx = 64;
+            filters.forEach(f => {
+                this._registerMenuWidget(tm.createButton(
+                    this, fx, 108, 104, 20, f.label,
+                    () => { this._questFilter = f.id; this.refreshActiveMenu(); },
+                    { depth: 33, fontSize: 7, variant: 'tab', selected: this._questFilter === f.id }
+                ));
+                fx += 110;
+            });
+        }
+
+        const filtered = (gs.quests || []).filter(q => {
+            if (this._questFilter === 'active') return q.status === 'active';
+            if (this._questFilter === 'completed') return q.status === 'completed';
+            return true;
+        });
+
+        const sortedQuests = [...filtered].sort((a, b) => {
+            const score = (q) => {
+                const isClearingQuest = q.id === 'first_steps' || q.id === 'leave_clearing';
+                const matchesMap = (activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearingQuest : !isClearingQuest;
+                const activeBoost = q.status === 'active' ? 10 : 0;
+                const pinBoost = gs.pinnedQuestId === q.id ? 200 : 0;
+                return pinBoost + (matchesMap ? 100 : 0) + activeBoost;
+            };
+            return score(b) - score(a);
+        });
+
+        let content = "\n\n";
+        if (sortedQuests.length === 0) {
+            content += "(Aucune mission dans cette catégorie)";
+            return content;
+        }
+
+        const visible = sortedQuests.slice(0, 6);
+        visible.forEach((q, idx) => {
+            const statusIcon = q.status === "completed" ? "[✓]" : (gs.pinnedQuestId === q.id ? "[★]" : "[ ]");
+            const horizonMap = { short: '[Court]', medium: '[Moyen]', long: '[Long]' };
+            const horizonTag = horizonMap[q.horizon] ? `${horizonMap[q.horizon]} ` : '';
+            let stepTag = "";
+            let desc = q.desc || '';
+            if (q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0) {
+                const st = q.steps[q.stepIndex || 0];
+                stepTag = ` (${(q.stepIndex || 0) + 1}/${q.steps.length})`;
+                if (st && st.objectiveText) desc = st.objectiveText;
+            }
+            content += `${statusIcon} ${horizonTag}${q.title}${stepTag}\n    ${desc}\n\n`;
+
+            if (q.status === 'active' && tm && typeof tm.createButton === 'function') {
+                const isPinned = gs.pinnedQuestId === q.id;
+                this._registerMenuWidget(tm.createButton(
+                    this,
+                    616,
+                    138 + idx * 46,
+                    112,
+                    22,
+                    isPinned ? 'Suivie ★' : 'Suivre',
+                    () => {
+                        gs.pinnedQuestId = q.id;
+                        if (typeof gs.save === 'function') gs.save();
+                        this._objectiveDirty = true;
+                        this.updateObjectiveTracker(true);
+                        this.refreshActiveMenu();
+                    },
+                    { depth: 33, fontSize: 7, variant: isPinned ? 'forest' : 'wood' }
+                ));
+            }
+        });
+        return content;
+    }
+
+    _renderSkillTreeMenu(gs, tm) {
+        const tree = (gs && gs.config && Array.isArray(gs.config.skillTree))
+            ? gs.config.skillTree
+            : ((typeof GameConfig !== 'undefined' && Array.isArray(GameConfig.skillTree)) ? GameConfig.skillTree : []);
+        const pts = (gs && typeof gs.skillPoints === 'number') ? gs.skillPoints : 0;
+
+        const header = this.add.text(64, 110, `Points de Talent disponibles : ${pts}   (1 pt par niveau)`, {
+            fontSize: '9px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: pts > 0 ? '#8ae645' : '#e6d6b5',
+            stroke: '#000',
+            strokeThickness: 2
+        }).setDepth(32);
+        this._registerMenuWidget(header);
+
+        const gLines = this.add.graphics().setDepth(31);
+        gLines.lineStyle(2, 0xd4a438, 0.8);
+        // Ligne de connexion Maîtrise Lame -> Tourbillon Étendu
+        gLines.beginPath();
+        gLines.moveTo(276, 186);
+        gLines.lineTo(394, 186);
+        gLines.strokePath();
+        this._registerMenuWidget(gLines);
+
+        tree.forEach((node, idx) => {
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+            const nx = 64 + col * 336;
+            const ny = 140 + row * 124;
+            const nw = 320;
+            const nh = 108;
+
+            const unlocked = Boolean(gs && typeof gs.hasSkill === 'function' && gs.hasSkill(node.id));
+            const reqMet = !node.requires || Boolean(gs && typeof gs.hasSkill === 'function' && gs.hasSkill(node.requires));
+            const canUnlock = !unlocked && reqMet && pts >= (node.cost || 1);
+
+            const card = this.add.graphics().setDepth(31.5);
+            this._drawFantasyBox(card, nx, ny, nw, nh, 0.94, unlocked ? 'forest' : 'wood');
+            this._registerMenuWidget(card);
+
+            const title = this.add.text(nx + 14, ny + 14, `${unlocked ? '[✓] ' : ''}${node.name}`, {
+                fontSize: '9px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: unlocked ? '#8ae645' : '#ffe37d'
+            }).setDepth(32);
+            const bonus = this.add.text(nx + 14, ny + 36, node.bonus || '', {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#f5ebd6',
+                wordWrap: { width: nw - 28 }
+            }).setDepth(32);
+            const reqStr = node.requires ? `Prérequis : ${node.requires}` : 'Prérequis : Aucun';
+            const reqTxt = this.add.text(nx + 14, ny + 56, reqStr, {
+                fontSize: '6px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: reqMet ? '#b0a28c' : '#ff8a80'
+            }).setDepth(32);
+            this._registerMenuWidget(title);
+            this._registerMenuWidget(bonus);
+            this._registerMenuWidget(reqTxt);
+
+            if (tm && typeof tm.createButton === 'function') {
+                const btnLabel = unlocked ? 'Acquis ✓' : (canUnlock ? `Débloquer (${node.cost || 1} pt)` : (!reqMet ? 'Verrouillé' : 'Points bas'));
+                this._registerMenuWidget(tm.createButton(
+                    this,
+                    nx + 14,
+                    ny + 74,
+                    nw - 28,
+                    22,
+                    btnLabel,
+                    () => {
+                        const res = gs.unlockSkill(node.id);
+                        if (res && res.success) {
+                            if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('quest');
+                            if (typeof window !== 'undefined' && window.notificationManager) {
+                                window.notificationManager.show(`Talent débloqué : ${node.name} !`, 'success', 2000);
+                            }
+                            this._hudDirty = true;
+                            this.refreshActiveMenu();
+                        }
+                    },
+                    {
+                        depth: 33,
+                        fontSize: 7,
+                        variant: unlocked ? 'tab' : (canUnlock ? 'forest' : 'wood'),
+                        disabled: !canUnlock,
+                        disabledReason: unlocked ? 'Déjà acquis.' : (!reqMet ? 'Débloquez d\'abord le talent précédent.' : 'Aucun point de talent disponible.')
+                    }
+                ));
+            }
+        });
+        return "";
+    }
+
+    _adjustAccessibility(key, delta, min, max, step = 0.05) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return;
+        if (!gs.accessibility) gs.accessibility = {};
+        const cur = typeof gs.accessibility[key] === 'number' ? gs.accessibility[key] : min;
+        const next = Math.round(Math.max(min, Math.min(max, cur + delta)) / step) * step;
+        gs.accessibility[key] = Number(next.toFixed(2));
+        if (typeof gs.save === 'function') gs.save();
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.applyAccessibility === 'function') {
+            window.uiManager.applyAccessibility(this.scene && this.scene.get('WorldScene'));
+        }
+        this._hudDirty = true;
+        this.refreshActiveMenu();
+    }
+
+    _handleManualSave() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return false;
+        const hasConsent = typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_consent') === 'true';
+        if (!hasConsent) {
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show('Autorisez la sauvegarde locale (RGPD) en bas de page.', 'warn', 2600);
+            }
+            return false;
+        }
+        gs.save();
+        if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('collect');
+        if (typeof window !== 'undefined' && window.notificationManager) {
+            window.notificationManager.show('Partie sauvegardée localement !', 'save', 2000);
+        }
+        return true;
+    }
+
+    _handleManualLoad() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || typeof gs.load !== 'function') return false;
+        const ok = gs.load();
+        if (ok) {
+            if (typeof window !== 'undefined' && window.notificationManager) {
+                window.notificationManager.show('Sauvegarde chargée !', 'save', 1800);
+            }
+            this._hudDirty = true;
+            this._objectiveDirty = true;
+            if (this.isMenuActive) this.toggleMenu(this.activeMenuType);
+            const ws = this.scene && this.scene.get('WorldScene');
+            if (ws && ws.scene && typeof ws.scene.restart === 'function') {
+                this.scene.stop('HUDScene');
+                ws.scene.restart({ map: gs.currentMap || ws.targetMapName });
+            }
+        } else if (typeof window !== 'undefined' && window.notificationManager) {
+            window.notificationManager.show('Aucune sauvegarde locale trouvée.', 'warn', 1800);
+        }
+        return ok;
+    }
+
+    _renderOptionsMenu(gs, tm) {
+        const acc = (gs && gs.accessibility) ? gs.accessibility : {};
+        const rows = [
+            { label: 'Taille interface', val: `${Math.round((acc.uiScale || 1) * 100)}%`, minus: () => this._adjustAccessibility('uiScale', -0.05, 0.85, 1.2, 0.05), plus: () => this._adjustAccessibility('uiScale', 0.05, 0.85, 1.2, 0.05) },
+            { label: 'Taille des textes', val: `${Math.round((acc.textScale || 1) * 100)}%`, minus: () => this._adjustAccessibility('textScale', -0.05, 0.9, 1.25, 0.05), plus: () => this._adjustAccessibility('textScale', 0.05, 0.9, 1.25, 0.05) },
+            { label: 'Zoom caméra', val: `${(acc.cameraZoom || 1).toFixed(2)}x`, minus: () => this._adjustAccessibility('cameraZoom', -0.1, 1.0, 1.5, 0.05), plus: () => this._adjustAccessibility('cameraZoom', 0.1, 1.0, 1.5, 0.05) },
+            { label: 'Vitesse caméra', val: `${Math.round((acc.cameraSpeed || 0.14) * 100)}%`, minus: () => this._adjustAccessibility('cameraSpeed', -0.05, 0.05, 0.45, 0.05), plus: () => this._adjustAccessibility('cameraSpeed', 0.05, 0.05, 0.45, 0.05) },
+            { label: 'Volume musique', val: `${Math.round((acc.musicVolume !== undefined ? acc.musicVolume : 0.55) * 100)}%`, minus: () => this._adjustAccessibility('musicVolume', -0.1, 0, 1, 0.05), plus: () => this._adjustAccessibility('musicVolume', 0.1, 0, 1, 0.05) },
+            { label: 'Volume effets SFX', val: `${Math.round((acc.sfxVolume !== undefined ? acc.sfxVolume : 0.85) * 100)}%`, minus: () => this._adjustAccessibility('sfxVolume', -0.1, 0, 1, 0.05), plus: () => this._adjustAccessibility('sfxVolume', 0.1, 0, 1, 0.05) }
+        ];
+
+        rows.forEach((r, idx) => {
+            const ry = 118 + idx * 36;
+            const lbl = this.add.text(68, ry + 6, r.label, {
+                fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#f5ebd6'
+            }).setDepth(32);
+            const val = this.add.text(536, ry + 6, r.val, {
+                fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d'
+            }).setOrigin(0.5, 0).setDepth(32);
+            this._registerMenuWidget(lbl);
+            this._registerMenuWidget(val);
+            if (tm && typeof tm.createButton === 'function') {
+                this._registerMenuWidget(tm.createButton(this, 444, ry, 40, 24, '-', r.minus, { depth: 33, fontSize: 10 }));
+                this._registerMenuWidget(tm.createButton(this, 588, ry, 40, 24, '+', r.plus, { depth: 33, fontSize: 10 }));
+            }
+        });
+
+        // Toggles Secousses & Effets réduits
+        const shakeOn = acc.cameraShakeEnabled !== false;
+        const motionOn = Boolean(acc.reducedMotion);
+        if (tm && typeof tm.createButton === 'function') {
+            this._registerMenuWidget(tm.createButton(
+                this, 68, 352, 316, 28,
+                `Secousses caméra : ${shakeOn ? '[ON ✓]' : '[OFF X]'}`,
+                () => this._toggleAccessibility('cameraShakeEnabled'),
+                { depth: 33, fontSize: 8, variant: shakeOn ? 'forest' : 'wood' }
+            ));
+            this._registerMenuWidget(tm.createButton(
+                this, 404, 352, 316, 28,
+                `Effets réduits : ${motionOn ? '[ON ✓]' : '[OFF X]'}`,
+                () => this._toggleAccessibility('reducedMotion'),
+                { depth: 33, fontSize: 8, variant: motionOn ? 'forest' : 'wood' }
+            ));
+
+            // Sauvegarde / Chargement 100 % souris
+            this._registerMenuWidget(tm.createButton(this, 68, 406, 316, 32, 'Sauvegarder la partie', () => this._handleManualSave(), { depth: 33, fontSize: 8, variant: 'forest' }));
+            this._registerMenuWidget(tm.createButton(this, 404, 406, 316, 32, 'Charger la sauvegarde', () => this._handleManualLoad(), { depth: 33, fontSize: 8 }));
+        }
+
+        const rgpdHint = this.add.text(68, 456, 'Les réglages et la progression sont sauvegardés en local\nuniquement si vous avez accepté le bandeau RGPD.', {
+            fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#b0a28c', lineSpacing: 5
+        }).setDepth(32);
+        this._registerMenuWidget(rgpdHint);
+        return "";
+    }
+
+    // =========================================================================
+    // MENU PRINCIPAL & ÉCRAN DE DÉFAITE (100 % SOURIS)
+    // =========================================================================
+
+    showMainMenu() {
+        this._closeMainMenu(true);
+        this.isMainMenuActive = true;
+        if (this.scene && typeof this.scene.pause === 'function') {
+            this.scene.pause('WorldScene');
+        }
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        const hasSave = Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_v1'));
+
+        const bg = this.add.graphics().setDepth(90);
+        bg.fillStyle(0x100a0d, 0.86);
+        bg.fillRect(0, 0, 800, 600);
+        this._drawFantasyBox(bg, 160, 88, 480, 424, 0.98);
+        this._mainMenuObjects.push(bg);
+
+        if (this.textures && this.textures.exists && this.textures.exists('ui_toya_portrait')) {
+            const p = this.add.image(400, 168, 'ui_toya_portrait').setOrigin(0.5).setDisplaySize(76, 76).setDepth(92);
+            this._mainMenuObjects.push(p);
+        }
+
+        const title = this.add.text(400, 224, "TOYA ADVENTURE'S", {
+            fontSize: '18px', fontFamily: '"Press Start 2P", monospace', color: '#ffe37d', stroke: '#120b10', strokeThickness: 4
+        }).setOrigin(0.5).setDepth(92);
+        const sub = this.add.text(400, 250, "L'Éveil — 100% Jouable à la Souris", {
+            fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#e6d6b5', stroke: '#120b10', strokeThickness: 2
+        }).setOrigin(0.5).setDepth(92);
+        this._mainMenuObjects.push(title, sub);
+
+        if (tm && typeof tm.createButton === 'function') {
+            const bPlay = tm.createButton(this, 248, 286, 304, 38, hasSave ? 'Continuer l\'aventure' : 'Jouer (Clairière)', () => {
+                this._closeMainMenu(false);
+            }, { depth: 93, fontSize: 10, variant: 'forest' });
+            const bNew = tm.createButton(this, 248, 336, 304, 34, 'Nouvelle Partie', () => {
+                if (window.gameState && typeof window.gameState.reset === 'function') {
+                    window.gameState.reset();
+                }
+                this._closeMainMenu(false);
+            }, { depth: 93, fontSize: 9 });
+            const bOpt = tm.createButton(this, 248, 382, 304, 34, 'Paramètres & Accessibilité', () => {
+                this._closeMainMenu(false);
+                this.toggleMenu('OPTIONS');
+            }, { depth: 93, fontSize: 8 });
+            this._mainMenuObjects.push(bPlay, bNew, bOpt);
+        }
+
+        const hint = this.add.text(400, 456, "Clic gauche : marcher, récolter, parler, attaquer\nClic droit : esquiver vers le curseur / annuler", {
+            fontSize: '7px', fontFamily: '"Press Start 2P", monospace', color: '#b0a28c', align: 'center', lineSpacing: 6
+        }).setOrigin(0.5).setDepth(92);
+        this._mainMenuObjects.push(hint);
+    }
+
+    _closeMainMenu(silent = false) {
+        if (!this.isMainMenuActive && (!this._mainMenuObjects || this._mainMenuObjects.length === 0)) return;
+        this.isMainMenuActive = false;
+        if (typeof window !== 'undefined' && !silent) {
+            window.__MAIN_MENU_DISMISSED__ = true;
+            if (window.uiManager) window.uiManager.consumePointerClick(220);
+        }
+        (this._mainMenuObjects || []).forEach(o => { if (o && typeof o.destroy === 'function') o.destroy(); });
+        this._mainMenuObjects = [];
+        if (!silent && this.scene && typeof this.scene.resume === 'function') {
+            this.scene.resume('WorldScene');
+        }
+    }
+
+    showDefeatModal() {
+        this._closeDefeatModal();
+        this.isDefeatModalActive = true;
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        const hasSave = Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_v1'));
+
+        const bg = this.add.graphics().setDepth(95);
+        bg.fillStyle(0x16070a, 0.84);
+        bg.fillRect(0, 0, 800, 600);
+        this._drawFantasyBox(bg, 180, 150, 440, 290, 0.98, 'danger');
+        this._defeatModalObjects.push(bg);
+
+        const title = this.add.text(400, 196, 'TOYA EST VAINCU', {
+            fontSize: '16px', fontFamily: '"Press Start 2P", monospace', color: '#ff8a80', stroke: '#120b10', strokeThickness: 4
+        }).setOrigin(0.5).setDepth(96);
+        const desc = this.add.text(400, 240, 'Votre équipement et votre progression\nsont préservés. Choisissez comment repartir :', {
+            fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#f5ebd6', align: 'center', lineSpacing: 6
+        }).setOrigin(0.5).setDepth(96);
+        this._defeatModalObjects.push(title, desc);
+
+        if (tm && typeof tm.createButton === 'function') {
+            const bRespawn = tm.createButton(this, 232, 292, 336, 36, 'Réapparaître au point sûr', () => {
+                this._closeDefeatModal();
+                const ws = this.scene && this.scene.get('WorldScene');
+                if (ws && typeof ws._respawnPlayerSafely === 'function') ws._respawnPlayerSafely();
+            }, { depth: 97, fontSize: 9, variant: 'forest' });
+            const bLoad = tm.createButton(this, 232, 342, 336, 34, 'Charger la sauvegarde', () => {
+                this._closeDefeatModal();
+                this._handleManualLoad();
+            }, { depth: 97, fontSize: 8, disabled: !hasSave });
+            this._defeatModalObjects.push(bRespawn, bLoad);
+        }
+    }
+
+    _closeDefeatModal() {
+        this.isDefeatModalActive = false;
+        (this._defeatModalObjects || []).forEach(o => { if (o && typeof o.destroy === 'function') o.destroy(); });
+        this._defeatModalObjects = [];
     }
 }

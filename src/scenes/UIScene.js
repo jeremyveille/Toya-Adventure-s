@@ -8,31 +8,30 @@ class UIScene extends Phaser.Scene {
             this.cameras.main.roundPixels = true;
         }
 
-        // Dessin du cadre bas (bois sculpté & bronze doré V2 cohérent avec HUDScene)
+        // Dessin du cadre bas (design system ThemeManager)
         this.graphics = this.add.graphics();
         this._drawFantasyBox = (g, x, y, w, h, alpha = 0.96) => {
+            if (typeof window !== 'undefined' && window.themeManager && typeof window.themeManager.drawPanel === 'function') {
+                window.themeManager.drawPanel(g, x, y, w, h, { alpha, rivets: true });
+                return;
+            }
             g.fillStyle(0x161018, alpha);
             g.fillRect(x - 2, y - 2, w + 4, h + 4);
             g.fillStyle(0x7a4826, alpha);
             g.fillRect(x, y, w, h);
-            g.fillStyle(0xa36838, alpha);
-            g.fillRect(x + 2, y + 2, w - 4, 2);
-            g.fillRect(x + 2, y + 2, 2, h - 4);
-            g.fillStyle(0x522d1b, alpha);
-            g.fillRect(x + 2, y + h - 4, w - 4, 2);
-            g.fillRect(x + w - 4, y + 2, 2, h - 4);
             g.fillStyle(0x1e1513, alpha);
             g.fillRect(x + 4, y + 4, w - 8, h - 8);
             g.lineStyle(2, 0xd4a438);
             g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-            [[x + 1, y + 1], [x + w - 6, y + 1], [x + 1, y + h - 6], [x + w - 6, y + h - 6]].forEach(([rx, ry]) => {
-                g.fillStyle(0xd48424, 1);
-                g.fillRect(rx, ry, 5, 5);
-                g.fillStyle(0xffe37d, 1);
-                g.fillRect(rx + 1, ry + 1, 2, 2);
-            });
         };
         this._drawFantasyBox(this.graphics, 10, 450, 780, 140, 0.96);
+        if (typeof window !== 'undefined' && window.cursorManager && typeof window.cursorManager.setCursor === 'function') {
+            window.cursorManager.attachCanvas(this);
+            window.cursorManager.setCursor('normal');
+        }
+        if (typeof window !== 'undefined' && window.tooltipManager && typeof window.tooltipManager.attachScene === 'function') {
+            window.tooltipManager.attachScene(this);
+        }
 
         // Zone de message (police pixel-art harmonisée avec HUDScene, strictement au-dessus de la barre PV y=520)
         this.messageText = this.add.text(28, 464, "", {
@@ -94,6 +93,14 @@ class UIScene extends Phaser.Scene {
     }
 
     createMenuItem(x, y, text, id, index) {
+        const battleHints = {
+            attack: { title: 'Attaquer', lines: ['Frappe physique directe.', '0 PM — dégâts selon arme équipée.'] },
+            magic: { title: 'Magie (15 PM)', lines: ['Déchaîne un sort puissant', 'qui perce la garde du Gardien.'] },
+            defend: { title: 'Défendre', lines: ['Réduit fortement les dégâts.', 'Pare la Lame Sismique pour contrer !'] },
+            heal: { title: 'Soin (10 PM)', lines: ['Restaure immédiatement vos PV', 'grâce à votre magie runique.'] },
+            potion: { title: 'Potion de Soin', lines: ['Consomme une Potion du sac', 'pour récupérer +30 PV sans PM.'] },
+            flee: { title: 'Fuir', lines: ['Se replie prudemment dans', 'le sanctuaire pour se préparer.'] }
+        };
         let txt = this.add.text(x, y, text, {
             color: '#f0ead6',
             fontSize: '11px',
@@ -102,12 +109,21 @@ class UIScene extends Phaser.Scene {
             strokeThickness: 2
         })
             .setInteractive({ useHandCursor: true })
-            .on('pointerdown', () => this.selectAction(id))
-            .on('pointerover', () => {
+            .on('pointerdown', () => {
+                if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+                this.selectAction(id);
+            })
+            .on('pointerover', (ptr) => {
                 this.selectedIndex = index;
                 this.updateSelectionHighlight();
+                if (typeof window !== 'undefined' && window.tooltipManager && battleHints[id]) {
+                    window.tooltipManager.show(ptr ? ptr.x : x, (ptr ? ptr.y : y) - 70, battleHints[id]);
+                }
             })
-            .on('pointerout', () => this.updateSelectionHighlight());
+            .on('pointerout', () => {
+                this.updateSelectionHighlight();
+                if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
+            });
         
         this.menus.push(txt);
         return txt;

@@ -1531,6 +1531,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const { ContextMenuManager, contextMenuManager } = require(path.join(rootDir, 'src/ui/ContextMenuManager.js'));
     const { UIManager, uiManager } = require(path.join(rootDir, 'src/ui/UIManager.js'));
     const { ActionBar, ACTION_BAR_SLOTS } = require(path.join(rootDir, 'src/ui/ActionBar.js'));
+    const { Minimap } = require(path.join(rootDir, 'src/ui/Minimap.js'));
     const ResourceNode = require(path.join(rootDir, 'src/objects/ResourceNode.js'));
     const Pickup = require(path.join(rootDir, 'src/objects/Pickup.js'));
     global.GameConfig = GameConfig;
@@ -1571,6 +1572,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     global.uiManager = uiManager;
     global.ActionBar = ActionBar;
     global.ACTION_BAR_SLOTS = ACTION_BAR_SLOTS;
+    global.Minimap = Minimap;
     global.ResourceNode = ResourceNode;
     global.Pickup = Pickup;
     global.inputManager = new InputManager();
@@ -1692,6 +1694,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         uiManager,
         ActionBar,
         ACTION_BAR_SLOTS,
+        Minimap,
         ResourceNode,
         Pickup,
         MapsData,
