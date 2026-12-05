@@ -1,23 +1,124 @@
 /**
  * src/scenes/CharacterShowcaseScene.js
- * Scène de test et d'étalonnage visuel regroupant TOUS les personnages de Toya Adventure's
- * sur le terrain réel (herbe/chemin 64px) :
- *   - Mode 'humanoids' : Toya 8 directions, Toya actions, Toya + 9 PNJ alignés (ombres + '!'),
- *                        et Toya avec calques d'équipement modulaires.
- *   - Mode 'bestiary'  : Toya (référence échelle) + 11 ennemis, mini-boss & boss animés (4 frames).
- * Accès : ?showcase=characters (ou ?showcase=bestiary) dans l'URL, ou touche [Tab] pour basculer.
- * Compatible navigateur & Node headless.
+ * Scène de développement dédiée : Character Showcase (V3 — 64x96 Humanoïdes & Bestiaire 48..192px).
+ *
+ * 4 modes accessibles via [TAB] ou touches [1] [2] [3] [4] (ou ?showcase=inspector|characters|bestiary|sandbox) :
+ *   1. 'inspector' : Outil interactif complet (sélection parmi 34 personnages/monstres [←/→],
+ *                    sélection d'animation [↑/↓], 8 directions [D], vitesse 0.25x..2x [-/+],
+ *                    équipements Toya [E], zoom entier 1x/2x/3x [Z], hitbox [H], ancre pieds [A], ombre [O]).
+ *   2. 'humanoids' : Alignement comparatif Toya + les 19 PNJ (Habitants, Artisans, Aventuriers, Quêtes) en 64x96.
+ *   3. 'bestiary'  : Alignement comparatif Toya + les 14 Monstres & Boss (48x48, 96x96, 128x128, 192x192).
+ *   4. 'sandbox'   : Test comportemental 2.5D en temps réel (arbres, bâtiment, PNJ, monstres, tri Y & occlusion).
+ *
+ * Compatible Navigateur (Phaser 3.55.2) et Node.js headless (HeadlessPhaser).
  */
+
+const SHOWCASE_DIRS_8 = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
+const SHOWCASE_SPEEDS = [0.25, 0.5, 1.0, 1.5, 2.0];
+
+const SHOWCASE_ROSTER = [
+    { id: 'toya', name: 'Toya (Héros 64x96)', kind: 'toya', w: 64, h: 96, hbW: 22, hbH: 14 },
+    // 19 PNJ (64x96)
+    { id: 'npc_guide', name: 'Guide Voyageur', kind: 'npc', tex: 'npc_guide', sheet: 'npc_guide_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_elder', name: 'Ancien du Village', kind: 'npc', tex: 'npc_elder', sheet: 'npc_elder_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_villager', name: 'Elen (Herboriste)', kind: 'npc', tex: 'npc_villager', sheet: 'npc_villager_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_blacksmith', name: 'Borin (Forgeron)', kind: 'npc', tex: 'npc_blacksmith', sheet: 'npc_blacksmith_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_merchant', name: 'Lyra (Marchande)', kind: 'npc', tex: 'npc_merchant', sheet: 'npc_merchant_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_artisan', name: 'Milo (Artisan)', kind: 'npc', tex: 'npc_artisan', sheet: 'npc_artisan_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_guard', name: 'Roland (Chevalier)', kind: 'npc', tex: 'npc_guard', sheet: 'npc_guard_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_explorer', name: 'Archère Exploratrice', kind: 'npc', tex: 'npc_explorer', sheet: 'npc_explorer_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_alchemist', name: 'Mage Alchimiste', kind: 'npc', tex: 'npc_alchemist', sheet: 'npc_alchemist_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_healer', name: 'Clara (Guérisseuse)', kind: 'npc', tex: 'npc_healer', sheet: 'npc_healer_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_farmer', name: 'Fermier', kind: 'npc', tex: 'npc_farmer', sheet: 'npc_farmer_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_lumberjack', name: 'Bûcheron', kind: 'npc', tex: 'npc_lumberjack', sheet: 'npc_lumberjack_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_miner', name: 'Mineur', kind: 'npc', tex: 'npc_miner', sheet: 'npc_miner_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_fisher', name: 'Marius (Pêcheur)', kind: 'npc', tex: 'npc_fisher', sheet: 'npc_fisher_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_child', name: 'Enfant du Village', kind: 'npc', tex: 'npc_child', sheet: 'npc_child_sheet', w: 64, h: 96, hbW: 22, hbH: 14 },
+    { id: 'npc_cook', name: 'Gustave (Cuisinier)', kind: 'npc', tex: 'npc_cook', sheet: 'npc_cook_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_warrior', name: 'Guerrier Mercenaire', kind: 'npc', tex: 'npc_warrior', sheet: 'npc_warrior_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_rogue', name: 'Voleur Éclaireur', kind: 'npc', tex: 'npc_rogue', sheet: 'npc_rogue_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    { id: 'npc_druid', name: 'Druide Sylvestre', kind: 'npc', tex: 'npc_druid', sheet: 'npc_druid_sheet', w: 64, h: 96, hbW: 28, hbH: 20 },
+    // 14 Monstres & Boss (48..192px)
+    { id: 'slime', name: 'Slime Émeraude (48px)', kind: 'monster', sheet: 'monster_slime_sheet', tex: 'monster_slime', w: 48, h: 48, hbW: 24, hbH: 12 },
+    { id: 'spider', name: 'Araignée Caverne (48px)', kind: 'monster', sheet: 'monster_spider_sheet', tex: 'monster_spider', w: 48, h: 48, hbW: 24, hbH: 12 },
+    { id: 'goblin', name: 'Gobelin Archer (96px)', kind: 'monster', sheet: 'monster_shooter_sheet', tex: 'monster_shooter', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'wolf', name: 'Loup Sauvage (96px)', kind: 'monster', sheet: 'monster_wolf_sheet', tex: 'monster_wolf', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'boar', name: 'Sanglier Forestier (96px)', kind: 'monster', sheet: 'monster_boar_sheet', tex: 'monster_boar', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'skeleton', name: 'Squelette Guerrier (96px)', kind: 'monster', sheet: 'monster_skeleton_sheet', tex: 'monster_skeleton', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'bandit', name: 'Bandit Masqué (96px)', kind: 'monster', sheet: 'monster_bandit_sheet', tex: 'monster_bandit', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'forest_creature', name: 'Bête Sylvestre (96px)', kind: 'monster', sheet: 'monster_forest_creature_sheet', tex: 'monster_forest_creature', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'fire_elemental', name: 'Élémentaire Feu (96px)', kind: 'monster', sheet: 'monster_fire_elemental_sheet', tex: 'monster_fire_elemental', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'whelp_dragon', name: 'Petit Dragon (96px)', kind: 'monster', sheet: 'monster_whelp_dragon_sheet', tex: 'monster_whelp_dragon', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'ancient_spirit', name: 'Esprit Ancien (96px)', kind: 'monster', sheet: 'monster_ancient_spirit_sheet', tex: 'monster_ancient_spirit', w: 96, h: 96, hbW: 34, hbH: 16 },
+    { id: 'golem', name: 'Golem de Pierre (128px)', kind: 'monster', sheet: 'monster_golem_sheet', tex: 'monster_golem', w: 128, h: 128, hbW: 54, hbH: 24 },
+    { id: 'mini_boss', name: 'Gardien Ronces (128px)', kind: 'monster', sheet: 'monster_mini_boss_sheet', tex: 'monster_mini_boss', w: 128, h: 128, hbW: 54, hbH: 24 },
+    { id: 'boss_guardian', name: 'Gardien des Lieux (192px)', kind: 'monster', sheet: 'monster_boss_sheet', tex: 'monster_boss', w: 192, h: 192, hbW: 84, hbH: 38 }
+];
+
+const TOYA_ANIMS = [
+    { id: 'idle', label: 'Idle (4f x 8-dir)', tex: 'toya_idle_8dir', cols: 4, dirs8: true, fps: 5 },
+    { id: 'walk', label: 'Marche (6f x 8-dir)', tex: 'toya_walk_8dir', cols: 6, dirs8: true, fps: 10 },
+    { id: 'run', label: 'Course (6f x 8-dir)', tex: 'toya_run_8dir', cols: 6, dirs8: true, fps: 14 },
+    { id: 'attack_sword', label: 'Attaque Légère (6f)', tex: 'toya_attack_sword', cols: 6, dirs4: true, fps: 16 },
+    { id: 'attack_heavy', label: 'Attaque Lourde (8f)', tex: 'toya_attack_heavy', cols: 8, dirs4: true, fps: 14 },
+    { id: 'cast', label: 'Incantation (8f)', tex: 'toya_cast', cols: 8, dirs4: true, fps: 12 },
+    { id: 'attack_ranged', label: 'Arc (6f)', tex: 'toya_attack_ranged', cols: 6, dirs4: true, fps: 12 },
+    { id: 'harvest_wood', label: 'Coupe de Bois (6f)', tex: 'toya_harvest_wood', cols: 6, dirs4: true, fps: 12 },
+    { id: 'harvest_mine', label: 'Minage (6f)', tex: 'toya_harvest_mine', cols: 6, dirs4: true, fps: 12 },
+    { id: 'harvest_herb', label: 'Récolte Plantes (6f)', tex: 'toya_harvest_herb', cols: 6, dirs4: true, fps: 10 },
+    { id: 'fish', label: 'Pêche (6f)', tex: 'toya_fish', cols: 6, single: true, fps: 8 },
+    { id: 'craft', label: 'Artisanat (6f)', tex: 'toya_craft', cols: 6, single: true, fps: 10 },
+    { id: 'dodge', label: 'Esquive (6f)', tex: 'toya_dodge', cols: 6, dirs4: true, fps: 14 },
+    { id: 'interact', label: 'Interaction (4f)', tex: 'toya_interact', cols: 4, dirs4: true, fps: 8 },
+    { id: 'block', label: 'Garde Bouclier (4f)', tex: 'toya_block', cols: 4, dirs4: true, fps: 8 },
+    { id: 'hurt', label: 'Dégâts (4f)', tex: 'toya_hurt', cols: 4, dirs4: true, fps: 10 },
+    { id: 'potion', label: 'Potion (4f)', tex: 'toya_potion', cols: 4, single: true, fps: 8 },
+    { id: 'victory', label: 'Victoire (6f)', tex: 'toya_victory', cols: 6, single: true, fps: 10 },
+    { id: 'death', label: 'Mort (8f)', tex: 'toya_death', cols: 8, single: true, fps: 8 }
+];
+
+const MONSTER_ANIMS = [
+    { id: 'all6', label: 'Cycle Complet (6f)', start: 0, end: 5, fps: 5 },
+    { id: 'idle', label: 'Idle Respiration (2f)', start: 0, end: 1, fps: 3 },
+    { id: 'telegraph', label: 'Télégraphe / Charge (f2)', start: 2, end: 2, fps: 2 },
+    { id: 'lunge', label: 'Attaque / Bond (f3)', start: 3, end: 3, fps: 2 },
+    { id: 'prowl', label: 'Déplacement / Pas (f4)', start: 0, end: 4, fps: 6 },
+    { id: 'hurt', label: 'Dégâts / Recul (f5)', start: 5, end: 5, fps: 2 }
+];
+
+const EQUIP_PRESETS = [
+    { name: 'Aucun', layers: [] },
+    { name: 'Chevalier', layers: ['equip_layer_cape_crimson', 'equip_layer_armor_leather', 'equip_layer_helmet_iron', 'equip_layer_sword_iron', 'equip_layer_shield_oak'] },
+    { name: 'Bûcheron', layers: ['equip_layer_bag_adventurer', 'equip_layer_axe_woodcutter', 'equip_layer_boots_traveler'] },
+    { name: 'Mineur', layers: ['equip_layer_helmet_iron', 'equip_layer_pickaxe_miner', 'equip_layer_armor_leather'] },
+    { name: 'Rôdeur', layers: ['equip_layer_bow_hunter', 'equip_layer_boots_traveler', 'equip_layer_bag_adventurer'] },
+    { name: 'Archimage', layers: ['equip_layer_cape_crimson', 'equip_layer_staff_arcane', 'equip_layer_amulet_sun'] }
+];
+
 class CharacterShowcaseScene extends Phaser.Scene {
     constructor() {
         super('CharacterShowcaseScene');
     }
 
     init(data) {
-        const urlBestiary = typeof window !== 'undefined' && window.location && /[?&]showcase=bestiary/.test(window.location.search);
-        this.showcaseMode = (data && data.mode) ? data.mode : (urlBestiary ? 'bestiary' : 'humanoids');
+        const search = (typeof window !== 'undefined' && window.location && window.location.search) || '';
+        let defaultMode = 'humanoids';
+        if (/[?&]showcase=bestiary/.test(search)) defaultMode = 'bestiary';
+        else if (/[?&]showcase=inspector/.test(search)) defaultMode = 'inspector';
+        else if (/[?&]showcase=sandbox/.test(search)) defaultMode = 'sandbox';
+
+        this.showcaseMode = (data && data.mode) ? data.mode : defaultMode;
         this.showGuides = !(data && data.showGuides === false);
-        this.useLegacyNpcScale = Boolean(data && data.useLegacyNpcScale === true);
+        this.showHitbox = (data && data.showHitbox !== undefined) ? Boolean(data.showHitbox) : true;
+        this.showShadow = (data && data.showShadow !== undefined) ? Boolean(data.showShadow) : true;
+        this.rosterIdx = (data && typeof data.rosterIdx === 'number') ? data.rosterIdx : 0;
+        this.animIdx = (data && typeof data.animIdx === 'number') ? data.animIdx : 1;
+        this.dirIdx = (data && typeof data.dirIdx === 'number') ? data.dirIdx : 0;
+        this.speedIdx = (data && typeof data.speedIdx === 'number') ? data.speedIdx : 2;
+        this.equipIdx = (data && typeof data.equipIdx === 'number') ? data.equipIdx : 0;
+        this.previewZoom = (data && typeof data.previewZoom === 'number') ? data.previewZoom : 2;
+        this.sandboxPlayer = null;
+        this.sandboxOccluders = [];
     }
 
     preload() {
@@ -32,7 +133,6 @@ class CharacterShowcaseScene extends Phaser.Scene {
             this.cameras.main.setZoom(1);
         }
 
-        // Enforce nearest-neighbor filtering on every loaded character/monster/equipment texture
         if (this.textures && this.textures.list && typeof Phaser !== 'undefined' && Phaser.Textures && Phaser.Textures.FilterMode) {
             Object.values(this.textures.list).forEach(tex => {
                 if (tex && typeof tex.setFilter === 'function' && tex.key !== '__DEFAULT' && tex.key !== '__MISSING') {
@@ -41,7 +141,6 @@ class CharacterShowcaseScene extends Phaser.Scene {
             });
         }
 
-        // Real meadow grass + warm dirt comparison strips (64x64 native 1:1 grid)
         const hasTileset = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('tileset_meadow_dirt'));
         const bg = this.add.graphics().setDepth(0);
         if (hasTileset && typeof this.add.image === 'function') {
@@ -56,68 +155,106 @@ class CharacterShowcaseScene extends Phaser.Scene {
             bg.fillRect(0, 0, 800, 600);
         }
 
-        // Subtle dark header banner
-        const hdr = this.add.graphics().setDepth(500);
-        hdr.fillStyle(0x1a1418, 0.88);
-        hdr.fillRect(0, 0, 800, 34);
+        // Top Studio Header Bar
+        const hdr = this.add.graphics().setDepth(2000);
+        hdr.fillStyle(0x1a1418, 0.92);
+        hdr.fillRect(0, 0, 800, 36);
         hdr.fillStyle(0xd4af37, 1);
-        hdr.fillRect(0, 33, 800, 2);
+        hdr.fillRect(0, 34, 800, 2);
 
-        const title = this.showcaseMode === 'bestiary'
-            ? 'TOYA — BESTIAIRE (11 ENNEMIS & BOSS)'
-            : 'TOYA — HUMANOIDES (8-DIR, 9 PNJ & EQUIP.)';
-        this.add.text(12, 11, title, {
-            fontSize: '9px',
+        const titles = {
+            inspector: '1. INSPECTEUR STUDIO (PERSO / ANIM / 8-DIR / HITBOX)',
+            humanoids: '2. ALIGNEMENT HUMANOIDES 64x96 (TOYA + 19 PNJ)',
+            bestiary:  '3. BESTIAIRE & BOSS (14 CREATURES 48..192px vs TOYA)',
+            sandbox:   '4. SANDBOX 2.5D TEMPS REEL (PROFONDEUR & OCCLUSION)'
+        };
+        this.add.text(10, 11, titles[this.showcaseMode] || titles.humanoids, {
+            fontSize: '8px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#ffe37d'
-        }).setDepth(501);
-        this.add.text(788, 11, '[TAB] Page  [G] Guides  [ESC] Jeu', {
-            fontSize: '8px',
+        }).setDepth(2001);
+        this.add.text(790, 11, '[1-4/TAB] Vue  [G] Guides  [ESC] Jeu', {
+            fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#cfd8dc'
-        }).setOrigin(1, 0).setDepth(501);
+        }).setOrigin(1, 0).setDepth(2001);
 
-        this.guideGraphics = this.add.graphics().setDepth(5);
+        this.guideGraphics = this.add.graphics().setDepth(1500);
 
-        if (this.showcaseMode === 'bestiary') {
-            this._renderBestiaryPage();
-        } else {
-            this._renderHumanoidsPage();
-        }
+        if (this.showcaseMode === 'inspector') this._renderInspectorPage();
+        else if (this.showcaseMode === 'bestiary') this._renderBestiaryPage();
+        else if (this.showcaseMode === 'sandbox') this._renderSandboxPage();
+        else this._renderHumanoidsPage();
 
-        // Interactive keyboard controls
-        if (this.input && this.input.keyboard && typeof this.input.keyboard.on === 'function') {
-            this.input.keyboard.on('keydown-TAB', (ev) => {
-                if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
-                this.scene.restart({ mode: this.showcaseMode === 'bestiary' ? 'humanoids' : 'bestiary', showGuides: this.showGuides });
-            });
-            this.input.keyboard.on('keydown-G', () => {
-                this.scene.restart({ mode: this.showcaseMode, showGuides: !this.showGuides });
-            });
-            this.input.keyboard.on('keydown-ESC', () => {
-                this.scene.start('WorldScene', { map: (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__) || 'Clairiere' });
-            });
+        this._bindKeyboard();
+    }
+
+    _restartWith(patch) {
+        this.scene.restart(Object.assign({
+            mode: this.showcaseMode,
+            showGuides: this.showGuides,
+            showHitbox: this.showHitbox,
+            showShadow: this.showShadow,
+            rosterIdx: this.rosterIdx,
+            animIdx: this.animIdx,
+            dirIdx: this.dirIdx,
+            speedIdx: this.speedIdx,
+            equipIdx: this.equipIdx,
+            previewZoom: this.previewZoom
+        }, patch));
+    }
+
+    _bindKeyboard() {
+        if (!this.input || !this.input.keyboard || typeof this.input.keyboard.on !== 'function') return;
+        const modes = ['inspector', 'humanoids', 'bestiary', 'sandbox'];
+        this.input.keyboard.on('keydown-TAB', (ev) => {
+            if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+            const next = modes[(modes.indexOf(this.showcaseMode) + 1) % modes.length];
+            this._restartWith({ mode: next });
+        });
+        this.input.keyboard.on('keydown-ONE', () => this._restartWith({ mode: 'inspector' }));
+        this.input.keyboard.on('keydown-TWO', () => this._restartWith({ mode: 'humanoids' }));
+        this.input.keyboard.on('keydown-THREE', () => this._restartWith({ mode: 'bestiary' }));
+        this.input.keyboard.on('keydown-FOUR', () => this._restartWith({ mode: 'sandbox' }));
+        this.input.keyboard.on('keydown-G', () => this._restartWith({ showGuides: !this.showGuides }));
+        this.input.keyboard.on('keydown-ESC', () => {
+            this.scene.start('WorldScene', { map: (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__) || 'Clairiere' });
+        });
+
+        if (this.showcaseMode === 'inspector') {
+            this.input.keyboard.on('keydown-LEFT', () => this._restartWith({ rosterIdx: (this.rosterIdx - 1 + SHOWCASE_ROSTER.length) % SHOWCASE_ROSTER.length, animIdx: 0 }));
+            this.input.keyboard.on('keydown-RIGHT', () => this._restartWith({ rosterIdx: (this.rosterIdx + 1) % SHOWCASE_ROSTER.length, animIdx: 0 }));
+            this.input.keyboard.on('keydown-UP', () => this._restartWith({ animIdx: Math.max(0, this.animIdx - 1) }));
+            this.input.keyboard.on('keydown-DOWN', () => this._restartWith({ animIdx: this.animIdx + 1 }));
+            this.input.keyboard.on('keydown-D', () => this._restartWith({ dirIdx: (this.dirIdx + 1) % 8 }));
+            this.input.keyboard.on('keydown-E', () => this._restartWith({ equipIdx: (this.equipIdx + 1) % EQUIP_PRESETS.length }));
+            this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 3 ? 1 : this.previewZoom + 1 }));
+            this.input.keyboard.on('keydown-H', () => this._restartWith({ showHitbox: !this.showHitbox }));
+            this.input.keyboard.on('keydown-A', () => this._restartWith({ showGuides: !this.showGuides }));
+            this.input.keyboard.on('keydown-O', () => this._restartWith({ showShadow: !this.showShadow }));
+            this.input.keyboard.on('keydown-PLUS', () => this._restartWith({ speedIdx: Math.min(SHOWCASE_SPEEDS.length - 1, this.speedIdx + 1) }));
+            this.input.keyboard.on('keydown-MINUS', () => this._restartWith({ speedIdx: Math.max(0, this.speedIdx - 1) }));
         }
     }
 
-    _drawBaseline(y, label, bandHeight = 64) {
+    _drawBaseline(y, label, bandHeight = 84) {
         if (this.showGuides) {
-            // Foot baseline (bright amber) + head-top 52px reference line (soft cyan)
-            this.guideGraphics.fillStyle(0xffe082, 0.75);
-            this.guideGraphics.fillRect(16, y, 768, 1);
-            this.guideGraphics.fillStyle(0x80deea, 0.4);
-            this.guideGraphics.fillRect(16, y - 52, 768, 1);
-            this.guideGraphics.fillStyle(0x1a1418, 0.52);
-            this.guideGraphics.fillRect(10, y - bandHeight - 16, 780, 15);
+            this.guideGraphics.fillStyle(0xffe082, 0.78);
+            this.guideGraphics.fillRect(14, y, 772, 1);
+            this.guideGraphics.fillStyle(0x80deea, 0.35);
+            this.guideGraphics.fillRect(14, y - 74, 772, 1);
+            this.guideGraphics.fillStyle(0x1a1418, 0.58);
+            this.guideGraphics.fillRect(10, y - bandHeight - 16, 780, 14);
         }
         this.add.text(16, y - bandHeight - 13, label, {
-            fontSize: '8px',
+            fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#f5e5b8'
-        }).setDepth(500);
+        }).setDepth(1600);
     }
 
-    _placeShadow(x, y, sx = 0.85, sy = 0.55) {
+    _placeShadow(x, y, sx = 0.90, sy = 0.55) {
+        if (!this.showShadow) return null;
         const hasShadow = Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_shadow'));
         if (hasShadow) {
             const sh = this.add.sprite(x, y, 'prop_shadow');
@@ -132,13 +269,13 @@ class CharacterShowcaseScene extends Phaser.Scene {
     }
 
     _placeCaption(x, y, text) {
-        this.add.text(x, y + 8, text, {
-            fontSize: '7px',
+        this.add.text(x, y + 6, text, {
+            fontSize: '6px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#ffffff',
             stroke: '#1a1418',
             strokeThickness: 3
-        }).setOrigin(0.5, 0).setDepth(500);
+        }).setOrigin(0.5, 0).setDepth(1600);
     }
 
     _ensureAnim(animKey, texKey, start, end, frameRate = 6) {
@@ -155,171 +292,342 @@ class CharacterShowcaseScene extends Phaser.Scene {
         return true;
     }
 
+    _renderInspectorPage() {
+        const entry = SHOWCASE_ROSTER[this.rosterIdx % SHOWCASE_ROSTER.length];
+        const speed = SHOWCASE_SPEEDS[this.speedIdx] || 1.0;
+        const dir8  = SHOWCASE_DIRS_8[this.dirIdx % 8];
+        const cardRow = (dir8 === 'W' || dir8 === 'SW' || dir8 === 'NW') ? 1
+            : (dir8 === 'E' || dir8 === 'SE' || dir8 === 'NE') ? 2
+            : (dir8 === 'N' ? 3 : 0);
+
+        // Environmental 2.5D props behind & beside preview stage
+        if (this.textures.exists('prop_house_alt')) {
+            this.add.sprite(635, 290, 'prop_house_alt').setOrigin(0.5, 0.95).setDepth(290);
+        }
+        if (this.textures.exists('prop_tree_large')) {
+            this.add.sprite(470, 270, 'prop_tree_large').setOrigin(0.5, 0.95).setDepth(270);
+        }
+
+        // Control Panel Left
+        const panel = this.add.graphics().setDepth(1550);
+        panel.fillStyle(0x1a1418, 0.88);
+        panel.fillRect(14, 48, 330, 536);
+        panel.fillStyle(0xd4af37, 1);
+        panel.fillRect(14, 48, 330, 2);
+        panel.fillRect(14, 582, 330, 2);
+
+        let animLabel = 'Idle (4f)';
+        let texKey = entry.tex || 'toya_idle_8dir';
+        let startF = 0, endF = 3, fps = 6;
+
+        if (entry.kind === 'toya') {
+            const a = TOYA_ANIMS[this.animIdx % TOYA_ANIMS.length];
+            animLabel = a.label;
+            texKey = a.tex;
+            fps = a.fps;
+            const row = a.dirs8 ? this.dirIdx : (a.dirs4 ? cardRow : 0);
+            startF = row * a.cols;
+            endF = startF + a.cols - 1;
+        } else if (entry.kind === 'npc') {
+            texKey = this.textures.exists(entry.sheet) ? entry.sheet : entry.tex;
+            startF = 0;
+            endF = texKey === entry.sheet ? 3 : 0;
+            fps = 4;
+            animLabel = 'Idle Respiration (4f)';
+        } else {
+            const ma = MONSTER_ANIMS[this.animIdx % MONSTER_ANIMS.length];
+            animLabel = ma.label;
+            texKey = this.textures.exists(entry.sheet) ? entry.sheet : entry.tex;
+            startF = ma.start;
+            endF = ma.end;
+            fps = ma.fps;
+        }
+
+        const eqPreset = EQUIP_PRESETS[this.equipIdx % EQUIP_PRESETS.length];
+        const infoLines = [
+            `[<-/->] SUJET (${this.rosterIdx + 1}/${SHOWCASE_ROSTER.length})`,
+            `  ${entry.name}`,
+            `  Format : ${entry.w}x${entry.h} px (1:1)`,
+            '',
+            `[UP/DN] ANIMATION`,
+            `  ${animLabel}`,
+            '',
+            `[D] DIRECTION : ${dir8}`,
+            `[-/+] VITESSE : ${speed.toFixed(2)}x`,
+            `[Z] ZOOM APERCU : ${this.previewZoom}x`,
+            `[E] EQUIP. TOYA : ${eqPreset.name}`,
+            '',
+            `[H] Hitbox (${entry.hbW}x${entry.hbH}) : ${this.showHitbox ? 'ON' : 'OFF'}`,
+            `[A] Ancre Pieds (0.5, 0.95) : ${this.showGuides ? 'ON' : 'OFF'}`,
+            `[O] Ombre Portee : ${this.showShadow ? 'ON' : 'OFF'}`,
+            '',
+            '8 ORIENTATIONS TOYA (1x) :'
+        ];
+        this.add.text(26, 62, infoLines.join('\n'), {
+            fontSize: '8px',
+            lineSpacing: 6,
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#f5e5b8'
+        }).setDepth(1600);
+
+        // Mini 8-dir strip inside bottom of left panel
+        SHOWCASE_DIRS_8.forEach((d, idx) => {
+            const mx = 36 + idx * 38;
+            const my = 556;
+            if (this.textures.exists('toya_walk_8dir')) {
+                const ms = this.add.sprite(mx, my, 'toya_walk_8dir', idx * 6).setOrigin(0.5, 0.95).setScale(1).setDepth(1605);
+                if (this._ensureAnim(`insp-mini-${d}`, 'toya_walk_8dir', idx * 6, idx * 6 + 5, 9)) ms.play(`insp-mini-${d}`);
+            }
+            this._placeCaption(mx, my, d);
+        });
+
+        // Main Stage Center-Right: Zoomed Selected Subject + 1x Toya Scale Reference beside it!
+        const stageX = 535, stageY = 485;
+        const refX   = 720, refY   = 485;
+
+        if (this.showGuides) {
+            this.guideGraphics.fillStyle(0xffe082, 0.85);
+            this.guideGraphics.fillRect(370, stageY, 405, 1);
+            // Crosshair on exact foot anchor (0.5, 0.95)
+            this.guideGraphics.fillStyle(0x00e5ff, 1);
+            this.guideGraphics.fillRect(stageX - 8, stageY, 17, 1);
+            this.guideGraphics.fillRect(stageX, stageY - 8, 1, 17);
+        }
+
+        this._placeShadow(stageX, stageY, (entry.w / 64) * 0.90 * this.previewZoom, 0.55 * this.previewZoom);
+        if (this.textures.exists(texKey)) {
+            const mainSp = this.add.sprite(stageX, stageY, texKey, startF);
+            mainSp.setOrigin(0.5, 0.95).setScale(this.previewZoom).setDepth(stageY);
+            const ak = `insp-main-${texKey}-${startF}-${endF}-${fps}`;
+            if (endF > startF && this._ensureAnim(ak, texKey, startF, endF, fps)) {
+                mainSp.play(ak);
+                if (mainSp.anims) mainSp.anims.timeScale = speed;
+            }
+            if (entry.kind === 'toya' && eqPreset.layers.length > 0) {
+                eqPreset.layers.forEach((lk) => {
+                    if (!this.textures.exists(lk)) return;
+                    const isBack = lk.includes('cape') || lk.includes('bag');
+                    const ov = this.add.sprite(stageX, stageY, lk, cardRow);
+                    ov.setOrigin(0.5, 0.95).setScale(this.previewZoom).setDepth(stageY + (isBack ? -0.2 : 0.3));
+                });
+            }
+        }
+
+        if (this.showHitbox) {
+            const hbw = entry.hbW * this.previewZoom;
+            const hbh = entry.hbH * this.previewZoom;
+            this.guideGraphics.fillStyle(0xff1744, 0.28);
+            this.guideGraphics.fillRect(Math.round(stageX - hbw / 2), stageY - hbh, hbw, hbh);
+            this.guideGraphics.fillStyle(0xff5252, 0.95);
+            this.guideGraphics.fillRect(Math.round(stageX - hbw / 2), stageY - hbh, hbw, 1);
+            this.guideGraphics.fillRect(Math.round(stageX - hbw / 2), stageY - 1, hbw, 1);
+            this.guideGraphics.fillRect(Math.round(stageX - hbw / 2), stageY - hbh, 1, hbh);
+            this.guideGraphics.fillRect(Math.round(stageX + hbw / 2) - 1, stageY - hbh, 1, hbh);
+        }
+
+        // 1x Toya Scale Reference on exact same ground line
+        this._placeShadow(refX, refY, 0.90, 0.55);
+        if (this.textures.exists('toya_idle_8dir')) {
+            const refSp = this.add.sprite(refX, refY, 'toya_idle_8dir', 0).setOrigin(0.5, 0.95).setScale(1).setDepth(refY);
+            if (this._ensureAnim('insp-ref-toya', 'toya_idle_8dir', 0, 3, 5)) refSp.play('insp-ref-toya');
+        }
+        this._placeCaption(stageX, stageY + 6, `${entry.name} (${this.previewZoom}x)`);
+        this._placeCaption(refX, refY + 6, 'Toya 1x (Monde)');
+    }
+
     _renderHumanoidsPage() {
-        const dirs = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
-
-        // ROW 1: Toya 8 directions (animated walk)
-        const r1Y = 128;
-        this._drawBaseline(r1Y, '1. TOYA — 8 DIRECTIONS (MARCHE 64x64, ORIGIN 0.5 / 0.95, SCALE 1.0)', 64);
-        dirs.forEach((dir, i) => {
-            const x = 80 + i * 90;
-            this._placeShadow(x, r1Y, 0.85, 0.55);
-            const sp = this.add.sprite(x, r1Y, 'toya_walk_8dir', i * 4);
-            sp.setOrigin(0.5, 0.95);
-            sp.setScale(1.0);
-            sp.setDepth(Math.floor(r1Y));
-            if (this._ensureAnim(`sc-walk-${dir}`, 'toya_walk_8dir', i * 4, i * 4 + 3, 7)) {
-                sp.play(`sc-walk-${dir}`);
-            }
-            this._placeCaption(x, r1Y, dir);
-        });
-
-        // ROW 2: Toya core actions
-        const r2Y = 262;
-        this._drawBaseline(r2Y, '2. TOYA — ANIMATIONS ACTIONS (REPOS, COURSE, EPEE, ARC, BOIS, MINE, DEGATS, VICTOIRE)', 64);
-        const actions = [
-            { label: 'Idle', tex: 'toya_idle_8dir', s: 0, e: 1, fps: 3 },
-            { label: 'Run', tex: 'toya_run_8dir', s: 24, e: 27, fps: 10 },
-            { label: 'Sword', tex: 'toya_attack_sword', s: 6, e: 8, fps: 8 },
-            { label: 'Bow', tex: 'toya_attack_ranged', s: 6, e: 8, fps: 6 },
-            { label: 'Wood', tex: 'toya_harvest_wood', s: 6, e: 8, fps: 7 },
-            { label: 'Mine', tex: 'toya_harvest_mine', s: 6, e: 8, fps: 7 },
-            { label: 'Herb', tex: 'toya_harvest_herb', s: 0, e: 1, fps: 5 },
-            { label: 'Hurt', tex: 'toya_hurt', s: 0, e: 1, fps: 5 },
-            { label: 'Win', tex: 'toya_victory', s: 0, e: 2, fps: 6 }
+        const allHumanoids = SHOWCASE_ROSTER.slice(0, 20); // Toya + 19 NPCs = 20 humanoids (2 rows of 10!)
+        const rows = [
+            { y: 182, title: '1. TOYA + HABITANTS & PERSONNAGES CLES (64x96, ECHELLE 1.0, ORIGIN 0.5 / 0.95)', items: allHumanoids.slice(0, 10) },
+            { y: 362, title: '2. PROFESSIONNELS, ARTISANS & AVENTURIERS (64x96, IDLE ANIME 4 FRAMES)', items: allHumanoids.slice(10, 20) }
         ];
-        actions.forEach((a, i) => {
-            const x = 64 + i * 84;
-            this._placeShadow(x, r2Y, 0.85, 0.55);
-            if (this.textures.exists(a.tex)) {
-                const sp = this.add.sprite(x, r2Y, a.tex, a.s);
-                sp.setOrigin(0.5, 0.95);
-                sp.setScale(1.0);
-                sp.setDepth(Math.floor(r2Y));
-                if (this._ensureAnim(`sc-act-${a.label}`, a.tex, a.s, a.e, a.fps)) {
-                    sp.play(`sc-act-${a.label}`);
-                }
-            }
-            this._placeCaption(x, r2Y, a.label);
-        });
 
-        // ROW 3: Toya Reference + ALL 9 NPCs side-by-side with shadows & quest '!' indicators
-        const r3Y = 412;
-        this._drawBaseline(r3Y, '3. COMPARAISON TOYA + 9 PNJ (SILHOUETTES, PROPORTIONS, OMBRES & MARQUEURS !)', 68);
-        const humanoids = [
-            { label: 'TOYA', tex: 'toya_idle_8dir', frame: 0, isToya: true },
-            { label: 'Guide', tex: 'npc_guide' },
-            { label: 'Elder', tex: 'npc_elder' },
-            { label: 'Villag.', tex: 'npc_villager' },
-            { label: 'Borin', tex: 'npc_blacksmith' },
-            { label: 'Lyra', tex: 'npc_merchant' },
-            { label: 'Milo', tex: 'npc_artisan' },
-            { label: 'Guard', tex: 'npc_guard' },
-            { label: 'Explor.', tex: 'npc_explorer' },
-            { label: 'Alch.', tex: 'npc_alchemist' }
-        ];
-        humanoids.forEach((h, i) => {
-            const x = 48 + i * 78;
-            this._placeShadow(x, r3Y, 0.85, 0.55);
-            if (this.textures.exists(h.tex)) {
-                const sp = this.add.sprite(x, r3Y, h.tex, h.frame || 0);
-                if (h.isToya || !this.useLegacyNpcScale) {
-                    sp.setOrigin(0.5, 0.95);
-                    sp.setScale(1.0);
+        rows.forEach((row) => {
+            this._drawBaseline(row.y, row.title, 92);
+            row.items.forEach((h, i) => {
+                const x = 44 + i * 79;
+                this._placeShadow(x, row.y, 0.90, 0.55);
+                if (h.kind === 'toya') {
+                    if (this.textures.exists('toya_idle_8dir')) {
+                        const sp = this.add.sprite(x, row.y, 'toya_idle_8dir', 0).setOrigin(0.5, 0.95).setScale(1).setDepth(row.y);
+                        if (this._ensureAnim('hum-toya-idle', 'toya_idle_8dir', 0, 3, 5)) sp.play('hum-toya-idle');
+                    }
+                    this._placeCaption(x, row.y, 'TOYA');
                 } else {
-                    sp.setOrigin(0.5, 0.90);
-                    sp.setScale(0.84);
+                    const useSheet = this.textures.exists(h.sheet);
+                    const tKey = useSheet ? h.sheet : h.tex;
+                    if (this.textures.exists(tKey)) {
+                        const sp = this.add.sprite(x, row.y, tKey, 0).setOrigin(0.5, 0.95).setScale(1).setDepth(row.y);
+                        if (useSheet && this._ensureAnim(`hum-${h.id}`, tKey, 0, 3, 4)) sp.play(`hum-${h.id}`);
+                    }
+                    const NPC_LABELS = {
+                        npc_guide: 'Guide', npc_elder: 'Ancien', npc_villager: 'Village',
+                        npc_blacksmith: 'Forgeron', npc_merchant: 'Marchand', npc_artisan: 'Artisan',
+                        npc_guard: 'Garde', npc_explorer: 'Eclaireur', npc_alchemist: 'Alchim.',
+                        npc_healer: 'Soigneur', npc_farmer: 'Fermier', npc_lumberjack: 'Bucheron',
+                        npc_miner: 'Mineur', npc_fisher: 'Pecheur', npc_child: 'Enfant',
+                        npc_cook: 'Cuisinier', npc_warrior: 'Guerrier', npc_rogue: 'Voleur',
+                        npc_druid: 'Druide'
+                    };
+                    this._placeCaption(x, row.y, NPC_LABELS[h.id] || h.id.replace('npc_', ''));
                 }
-                sp.setDepth(Math.floor(r3Y));
-            }
-            if (!h.isToya) {
-                const indY = r3Y - 64;
-                this.add.text(x, indY, '!', {
-                    fontSize: '12px',
-                    fontFamily: '"Press Start 2P", monospace',
-                    color: '#ffea00',
-                    stroke: '#1a1418',
-                    strokeThickness: 4
-                }).setOrigin(0.5).setDepth(Math.floor(r3Y) + 20);
-            }
-            this._placeCaption(x, r3Y, h.label);
+            });
         });
 
-        // ROW 4: Toya + modular equipment layers
-        const r4Y = 556;
-        this._drawBaseline(r4Y, '4. TOYA — CALQUES D EQUIPEMENT VERROUILLES (ORIGIN 0.5 / 0.95)', 64);
-        const equips = [
-            { label: 'Sword', layer: 'equip_layer_sword_iron' },
-            { label: 'Axe', layer: 'equip_layer_axe_woodcutter' },
-            { label: 'Pick', layer: 'equip_layer_pickaxe_miner' },
-            { label: 'Bow', layer: 'equip_layer_bow_hunter' },
-            { label: 'Staff', layer: 'equip_layer_staff_arcane' },
-            { label: 'Shield', layer: 'equip_layer_shield_oak' },
-            { label: 'Helm', layer: 'equip_layer_helmet_iron' },
-            { label: 'Armor', layer: 'equip_layer_armor_leather' },
-            { label: 'Cape', layer: 'equip_layer_cape_crimson' }
+        // Row 3: Toya 8 directions + Heavy Attack + Cast + Sword + Wood + Mine + Bow
+        const r3Y = 556;
+        this._drawBaseline(r3Y, '3. TOYA 64x96 — 8 DIRECTIONS & NOUVELLES ANIMATIONS (MARCHE 6f, LOURDE 8f, MAGIE 8f)', 92);
+        const strip = [
+            { label: 'Walk S', tex: 'toya_walk_8dir', s: 0, e: 5, fps: 10 },
+            { label: 'Walk W', tex: 'toya_walk_8dir', s: 12, e: 17, fps: 10 },
+            { label: 'Walk N', tex: 'toya_walk_8dir', s: 24, e: 29, fps: 10 },
+            { label: 'Walk E', tex: 'toya_walk_8dir', s: 36, e: 41, fps: 10 },
+            { label: 'Run SE', tex: 'toya_run_8dir', s: 42, e: 47, fps: 14 },
+            { label: 'Sword 6f', tex: 'toya_attack_sword', s: 12, e: 17, fps: 14 },
+            { label: 'Heavy 8f', tex: 'toya_attack_heavy', s: 16, e: 23, fps: 12 },
+            { label: 'Cast 8f', tex: 'toya_cast', s: 0, e: 7, fps: 11 },
+            { label: 'Bow 6f', tex: 'toya_attack_ranged', s: 12, e: 17, fps: 11 },
+            { label: 'Fish 6f', tex: 'toya_fish', s: 0, e: 5, fps: 8 }
         ];
-        equips.forEach((eq, i) => {
-            const x = 64 + i * 84;
-            this._placeShadow(x, r4Y, 0.85, 0.55);
-            const base = this.add.sprite(x, r4Y, 'toya_idle_8dir', 0);
-            base.setOrigin(0.5, 0.95).setScale(1.0).setDepth(Math.floor(r4Y));
-            if (this.textures.exists(eq.layer)) {
-                const ov = this.add.sprite(x, r4Y, eq.layer, 0);
-                ov.setOrigin(0.5, 0.95).setScale(1.0).setDepth(Math.floor(r4Y) + (eq.label === 'Cape' ? -0.15 : 0.3));
+        strip.forEach((a, i) => {
+            const x = 44 + i * 79;
+            this._placeShadow(x, r3Y, 0.90, 0.55);
+            if (this.textures.exists(a.tex)) {
+                const sp = this.add.sprite(x, r3Y, a.tex, a.s).setOrigin(0.5, 0.95).setScale(1).setDepth(r3Y);
+                if (this._ensureAnim(`hum-act-${i}`, a.tex, a.s, a.e, a.fps)) sp.play(`hum-act-${i}`);
             }
-            this._placeCaption(x, r4Y, eq.label);
+            this._placeCaption(x, r3Y, a.label);
         });
     }
 
     _renderBestiaryPage() {
-        // ROW 1: Toya + 7 standard 64x64 enemies
-        const r1Y = 200;
-        this._drawBaseline(r1Y, '1. BESTIAIRE STANDARD (64x64) vs TOYA — ANIMATION 4 FRAMES', 70);
-        const std = [
-            { label: 'TOYA', tex: 'toya_idle_8dir', staticFrame: 0, sx: 0.85, sy: 0.55 },
-            { label: 'Slime', tex: 'monster_slime_sheet', sx: 0.95, sy: 0.55 },
-            { label: 'Goblin', tex: 'monster_shooter_sheet', sx: 0.85, sy: 0.55 },
-            { label: 'Spriggan', tex: 'monster_forest_creature_sheet', sx: 0.95, sy: 0.55 },
-            { label: 'Wolf', tex: 'monster_wolf_sheet', sx: 1.05, sy: 0.55 },
-            { label: 'Spider', tex: 'monster_spider_sheet', sx: 1.05, sy: 0.55 },
-            { label: 'Bandit', tex: 'monster_bandit_sheet', sx: 0.85, sy: 0.55 },
-            { label: 'Skeleton', tex: 'monster_skeleton_sheet', sx: 0.85, sy: 0.55 }
-        ];
-        std.forEach((m, i) => {
-            const x = 66 + i * 95;
-            this._placeShadow(x, r1Y, m.sx, m.sy);
-            if (this.textures.exists(m.tex)) {
-                const sp = this.add.sprite(x, r1Y, m.tex, 0);
-                sp.setOrigin(0.5, 0.95).setScale(1.0).setDepth(Math.floor(r1Y));
-                if (m.staticFrame === undefined && this._ensureAnim(`sc-mon-${m.label}`, m.tex, 0, 3, 4)) {
-                    sp.play(`sc-mon-${m.label}`);
+        const monsters = SHOWCASE_ROSTER.filter(r => r.kind === 'monster');
+
+        // Row 1: Toya + 8 Small/Standard Creatures (48x48 & 96x96)
+        const r1Y = 205;
+        this._drawBaseline(r1Y, '1. PETITES (48px) & STANDARDS (96px) vs TOYA (64x96) — ANIMATION 6 FRAMES', 96);
+        const row1 = [{ kind: 'toya', id: 'toya', label: 'TOYA' }, ...monsters.slice(0, 8)];
+        row1.forEach((m, i) => {
+            const x = 46 + i * 88;
+            if (m.kind === 'toya') {
+                this._placeShadow(x, r1Y, 0.90, 0.55);
+                if (this.textures.exists('toya_idle_8dir')) {
+                    const sp = this.add.sprite(x, r1Y, 'toya_idle_8dir', 0).setOrigin(0.5, 0.95).setScale(1).setDepth(r1Y);
+                    if (this._ensureAnim('best-toya-1', 'toya_idle_8dir', 0, 3, 5)) sp.play('best-toya-1');
                 }
+                this._placeCaption(x, r1Y, 'TOYA');
+            } else {
+                const sx = m.w <= 48 ? 0.75 : 1.05;
+                this._placeShadow(x, r1Y, sx, 0.55);
+                const tKey = this.textures.exists(m.sheet) ? m.sheet : m.tex;
+                if (this.textures.exists(tKey)) {
+                    const sp = this.add.sprite(x, r1Y, tKey, 0).setOrigin(0.5, 0.95).setScale(1).setDepth(r1Y);
+                    if (tKey === m.sheet && this._ensureAnim(`best-${m.id}`, tKey, 0, 5, 5)) sp.play(`best-${m.id}`);
+                }
+                const MON_LABELS = {
+                    slime: 'Slime', spider: 'Araignee', goblin: 'Gobelin', wolf: 'Loup',
+                    boar: 'Sanglier', skeleton: 'Squelette', bandit: 'Bandit',
+                    forest_creature: 'Creature', fire_elemental: 'Elem. Feu',
+                    whelp_dragon: 'Dragonnet', ancient_spirit: 'Esprit',
+                    golem: 'Golem', warden: 'Gardien', boss: 'BOSS 192'
+                };
+                this._placeCaption(x, r1Y, MON_LABELS[m.id] || m.id);
             }
-            this._placeCaption(x, r1Y, m.label);
         });
 
-        // ROW 2: Toya + 4 Elite / Boss creatures (64x64, 96x96, 128x128)
-        const r2Y = 470;
-        this._drawBaseline(r2Y, '2. CREATURES ELITES, MINI-BOSS (96x96) & BOSS GARDIEN (128x128) vs TOYA', 130);
-        const elites = [
-            { label: 'TOYA', tex: 'toya_idle_8dir', x: 85, staticFrame: 0, sx: 0.85, sy: 0.55 },
-            { label: 'Spirit', tex: 'monster_ancient_spirit_sheet', x: 205, sx: 0.85, sy: 0.55 },
-            { label: 'Golem', tex: 'monster_golem_sheet', x: 350, sx: 1.45, sy: 0.85 },
-            { label: 'Warden', tex: 'monster_mini_boss_sheet', x: 515, sx: 1.55, sy: 0.88 },
-            { label: 'Boss Guardian', tex: 'monster_boss_sheet', x: 695, sx: 2.15, sy: 1.15 }
-        ];
-        elites.forEach((m) => {
-            this._placeShadow(m.x, r2Y, m.sx, m.sy);
-            if (this.textures.exists(m.tex)) {
-                const sp = this.add.sprite(m.x, r2Y, m.tex, 0);
-                sp.setOrigin(0.5, 0.95).setScale(1.0).setDepth(Math.floor(r2Y));
-                if (m.staticFrame === undefined && this._ensureAnim(`sc-mon-${m.label}`, m.tex, 0, 3, 4)) {
-                    sp.play(`sc-mon-${m.label}`);
+        // Row 2: Toya + Dragon/Elemental/Spirit + Large 128px + Colossal Boss 192px!
+        const r2Y = 535;
+        this._drawBaseline(r2Y, '2. DRAGONS, ELEMENTAIRES, GRANDS MONSTRES (128px) & BOSS COLOSSAL (192px)', 185);
+        const row2 = [{ kind: 'toya', id: 'toya' }, ...monsters.slice(8)];
+        const xs = [52, 145, 245, 345, 465, 595, 725];
+        row2.forEach((m, i) => {
+            const x = xs[i] || (60 + i * 110);
+            if (m.kind === 'toya') {
+                this._placeShadow(x, r2Y, 0.90, 0.55);
+                if (this.textures.exists('toya_idle_8dir')) {
+                    const sp = this.add.sprite(x, r2Y, 'toya_idle_8dir', 0).setOrigin(0.5, 0.95).setScale(1).setDepth(r2Y);
+                    if (this._ensureAnim('best-toya-2', 'toya_idle_8dir', 0, 3, 5)) sp.play('best-toya-2');
                 }
+                this._placeCaption(x, r2Y, 'TOYA');
+            } else {
+                const sx = m.w >= 192 ? 2.25 : m.w >= 128 ? 1.50 : 1.05;
+                const sy = m.w >= 192 ? 1.10 : m.w >= 128 ? 0.80 : 0.55;
+                this._placeShadow(x, r2Y, sx, sy);
+                const tKey = this.textures.exists(m.sheet) ? m.sheet : m.tex;
+                if (this.textures.exists(tKey)) {
+                    const sp = this.add.sprite(x, r2Y, tKey, 0).setOrigin(0.5, 0.95).setScale(1).setDepth(r2Y);
+                    if (tKey === m.sheet && this._ensureAnim(`best2-${m.id}`, tKey, 0, 5, 5)) sp.play(`best2-${m.id}`);
+                }
+                const MON_LABELS_2 = {
+                    fire_elemental: 'Elem. Feu', whelp_dragon: 'Dragonnet',
+                    ancient_spirit: 'Esprit', golem: 'Golem',
+                    mini_boss: 'Gardien', boss_guardian: 'BOSS 192'
+                };
+                this._placeCaption(x, r2Y, MON_LABELS_2[m.id] || m.id);
             }
-            this._placeCaption(m.x, r2Y, m.label);
         });
+    }
+
+    _renderSandboxPage() {
+        this._drawBaseline(575, 'SANDBOX 2.5D — DEPLACEZ TOYA (ZQSD/FLECHES + MAJ + ESPACE) DERRIERE ARBRES, BATIMENTS & PNJ', 12);
+        const walls = (this.physics && this.physics.add && typeof this.physics.add.staticGroup === 'function')
+            ? this.physics.add.staticGroup()
+            : null;
+
+        const addOccluderProp = (x, y, tex, fw, fh) => {
+            if (!this.textures.exists(tex)) return;
+            this._placeShadow(x, y, fw / 28, 0.65);
+            const sp = this.add.sprite(x, y, tex).setOrigin(0.5, 0.95).setDepth(y);
+            this.sandboxOccluders.push({ sprite: sp, baseY: y });
+            if (walls && this.add.zone) {
+                const z = this.add.zone(x, y - fh / 2, fw, fh);
+                this.physics.add.existing(z, true);
+                walls.add(z);
+            }
+        };
+
+        addOccluderProp(220, 280, 'prop_house_alt', 140, 44);
+        addOccluderProp(560, 260, 'prop_tree_large', 34, 18);
+        addOccluderProp(390, 430, 'prop_tree_oak_var1', 34, 18);
+
+        // Place NPCs & Monsters at varied Y-depths to verify natural 2.5D sorting
+        [
+            { x: 310, y: 330, tex: 'npc_blacksmith_sheet', fallback: 'npc_blacksmith' },
+            { x: 470, y: 360, tex: 'npc_alchemist_sheet', fallback: 'npc_alchemist' },
+            { x: 640, y: 410, tex: 'monster_whelp_dragon_sheet', fallback: 'monster_whelp_dragon' }
+        ].forEach((ent, idx) => {
+            this._placeShadow(ent.x, ent.y, 0.95, 0.55);
+            const k = this.textures.exists(ent.tex) ? ent.tex : ent.fallback;
+            if (this.textures.exists(k)) {
+                const sp = this.add.sprite(ent.x, ent.y, k, 0).setOrigin(0.5, 0.95).setDepth(ent.y);
+                if (k === ent.tex && this._ensureAnim(`sb-ent-${idx}`, k, 0, 3, 4)) sp.play(`sb-ent-${idx}`);
+            }
+        });
+
+        if (typeof Player !== 'undefined') {
+            this.sandboxShadow = this._placeShadow(390, 350, 0.90, 0.55);
+            this.sandboxPlayer = new Player(this, 390, 350, 'hero');
+            if (walls && this.physics && this.physics.add && typeof this.physics.add.collider === 'function') {
+                this.physics.add.collider(this.sandboxPlayer, walls);
+            }
+        }
+    }
+
+    update() {
+        if (this.showcaseMode === 'sandbox' && this.sandboxPlayer && typeof this.sandboxPlayer.update === 'function') {
+            this.sandboxPlayer.update();
+            if (this.sandboxShadow) {
+                this.sandboxShadow.setPosition(this.sandboxPlayer.x, this.sandboxPlayer.y);
+                this.sandboxShadow.setDepth(Math.floor(this.sandboxPlayer.y) - 0.5);
+            }
+            const px = this.sandboxPlayer.x, py = this.sandboxPlayer.y - 24, fy = this.sandboxPlayer.y;
+            this.sandboxOccluders.forEach((o) => {
+                const s = o.sprite;
+                const inX = Math.abs(px - s.x) < s.displayWidth * 0.45;
+                const inY = py > (s.y - s.displayHeight) && fy < o.baseY;
+                s.setAlpha(inX && inY ? 0.42 : 1.0);
+            });
+        }
     }
 }
 
