@@ -92,6 +92,41 @@ class WorldScene extends Phaser.Scene {
             this.input.keyboard.off('keydown-E', this._onKeyDownE, this);
             this._onKeyDownE = null;
         }
+        if (this.input && typeof this.input.off === 'function') {
+            if (this._onWorldPointerMove) {
+                this.input.off('pointermove', this._onWorldPointerMove, this);
+                this._onWorldPointerMove = null;
+            }
+            if (this._onWorldPointerDown) {
+                this.input.off('pointerdown', this._onWorldPointerDown, this);
+                this._onWorldPointerDown = null;
+            }
+            if (this._onWorldPointerUp) {
+                this.input.off('pointerup', this._onWorldPointerUp, this);
+                this._onWorldPointerUp = null;
+            }
+        }
+        if (this._destMarkerGraphics && typeof this._destMarkerGraphics.destroy === 'function') {
+            this._destMarkerGraphics.destroy();
+        }
+        this._destMarkerGraphics = null;
+        if (this._targetRingGraphics && typeof this._targetRingGraphics.destroy === 'function') {
+            this._targetRingGraphics.destroy();
+        }
+        this._targetRingGraphics = null;
+        if (this._aoePreviewGraphics && typeof this._aoePreviewGraphics.destroy === 'function') {
+            this._aoePreviewGraphics.destroy();
+        }
+        this._aoePreviewGraphics = null;
+        this.pathfinding = null;
+        this.pendingAction = null;
+        this.selectedTarget = null;
+        this.activeTargetingSkill = null;
+        this._isHoldingMove = false;
+        this._destMarkerState = null;
+        if (typeof window !== 'undefined' && window.cursorManager && typeof window.cursorManager.clearHover === 'function') {
+            window.cursorManager.clearHover();
+        }
         if (this.ambientLife && typeof this.ambientLife.destroy === 'function') {
             this.ambientLife.destroy(true);
         }
@@ -579,6 +614,22 @@ class WorldScene extends Phaser.Scene {
 
         this._spawnPos = { x: this.player.x, y: this.player.y };
         this._hasExploredFromSpawn = false;
+        this._clickToMoveEnabled = true;
+        this.pendingAction = null;
+        this.selectedTarget = null;
+        this.activeTargetingSkill = null;
+        this._isHoldingMove = false;
+        this._lastGroundClickAt = 0;
+        this._lastGroundClickPos = { x: 0, y: 0 };
+        this._lastPointerScreen = { x: 400, y: 300 };
+        this._destMarkerState = null;
+
+        // Grille A* synchronisée sur les murs/obstacles réels de la carte
+        this.pathfinding = (typeof PathfindingManager !== 'undefined') ? new PathfindingManager(this) : null;
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.attachWorldScene === 'function') {
+            window.uiManager.attachWorldScene(this);
+        }
+        this._initMouseWorldControls();
 
         this.scene.launch('HUDScene');
         if (this.targetMapName === "Village" && !tutorialCompleted) {
@@ -1845,6 +1896,9 @@ class WorldScene extends Phaser.Scene {
         if (typeof window !== 'undefined' && typeof window.announce === 'function') {
             window.announce('Passage ouvert : Le Vieux Sentier.');
         }
+        if (this.pathfinding && typeof this.pathfinding.rebuildFromScene === 'function') {
+            this.pathfinding.rebuildFromScene(this);
+        }
         if (this.events) {
             this.events.emit('DiscoveryBanner', 'Passage ouvert : Le Vieux Sentier', '#8ae645');
         }
@@ -2622,6 +2676,9 @@ class WorldScene extends Phaser.Scene {
             this.ambientLife.update(typeof delta === 'number' ? delta : 16, this.player);
         }
 
+        // Click-to-Move continu (clic maintenu), actions intelligentes en attente & marqueurs souris
+        this._updateMouseNavigationAndActions(time, typeof delta === 'number' ? delta : 16);
+
         // Attraction douce des objets au sol (Pickup magnet <= 64 px)
         if (Array.isArray(this.pickups) && this.pickups.length > 0 && this.player && this.player.active) {
             const dtSec = Math.min(0.05, Math.max(0.004, (typeof delta === 'number' ? delta : 16) / 1000));
@@ -2918,6 +2975,9 @@ class WorldScene extends Phaser.Scene {
                 this.hasHarvestedResource = true;
                 if (resZone.isDestroyed && !(resZone.respawnMs > 0) && this.walls && typeof this.walls.remove === 'function') {
                     this.walls.remove(resZone);
+                    if (this.pathfinding && typeof this.pathfinding.rebuildFromScene === 'function') {
+                        this.pathfinding.rebuildFromScene(this);
+                    }
                 }
                 if (typeof window !== 'undefined' && window.inputManager && typeof window.inputManager.vibrate === 'function') {
                     window.inputManager.vibrate('light');
@@ -2991,6 +3051,9 @@ class WorldScene extends Phaser.Scene {
         }
         this.walls.remove(resZone);
         resZone.destroy();
+        if (this.pathfinding && typeof this.pathfinding.rebuildFromScene === 'function') {
+            this.pathfinding.rebuildFromScene(this);
+        }
         if (this.events) {
             this.events.emit('InventoryUpdated');
             this.events.emit('QuestUpdated');
@@ -3130,6 +3193,574 @@ class WorldScene extends Phaser.Scene {
             this.events.emit('InventoryUpdated');
             this.events.emit('QuestUpdated');
             this.events.emit('HudDirty');
+        }
+    }
+
+    // =========================================================================
+    // CONTRÔLES 100 % SOURIS : CLICK-TO-MOVE, PATHFINDING A* & INTERACTION INTELLIGENTE
+    // =========================================================================
+
+    _screenToWorld(pointer) {
+        if (!pointer) return { x: 0, y: 0 };
+        const cam = this.cameras && this.cameras.main;
+        if (cam && typeof cam.getWorldPoint === 'function' && typeof pointer.x === 'number' && typeof pointer.y === 'number') {
+            const pt = cam.getWorldPoint(pointer.x, pointer.y);
+            if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+                return { x: pt.x, y: pt.y };
+            }
+        }
+        return {
+            x: pointer.worldX !== undefined ? pointer.worldX : (pointer.x || 0),
+            y: pointer.worldY !== undefined ? pointer.worldY : (pointer.y || 0)
+        };
+    }
+
+    _isPointerBlockedByUI(pointer) {
+        const hud = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
+        if (hud && (hud.isMenuActive || hud.isDialogueActive || hud.isMainMenuActive || hud.isDefeatModalActive)) {
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.uiManager) {
+            if (typeof window.uiManager.wasClickConsumed === 'function' && window.uiManager.wasClickConsumed()) {
+                return true;
+            }
+            if (typeof window.uiManager.isPointerOverUI === 'function' && window.uiManager.isPointerOverUI(pointer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    _initMouseWorldControls() {
+        if (!this.input || typeof this.input.on !== 'function') return;
+        this._destMarkerGraphics = this.add.graphics().setDepth(8920);
+        this._targetRingGraphics = this.add.graphics().setDepth(8910);
+        this._aoePreviewGraphics = this.add.graphics().setDepth(8930);
+
+        this._onWorldPointerMove = (pointer) => {
+            if (!pointer) return;
+            this._lastPointerScreen = { x: pointer.x || 0, y: pointer.y || 0 };
+            if (!this.player || !this.player.active || this.isDead) return;
+
+            const cm = (typeof window !== 'undefined' && window.cursorManager) ? window.cursorManager : null;
+            if (this._isPointerBlockedByUI(pointer)) {
+                if (cm) {
+                    cm.setCursor('normal');
+                    cm.setHoverTarget(this, null);
+                }
+                if (this._aoePreviewGraphics) this._aoePreviewGraphics.clear();
+                return;
+            }
+
+            const wp = this._screenToWorld(pointer);
+            if (this.activeTargetingSkill) {
+                if (cm) {
+                    cm.setCursor(this.activeTargetingSkill.mode === 'aoe' ? 'aoe' : 'skill');
+                    cm.setHoverTarget(this, null);
+                }
+                if (typeof this._renderSkillTargetingPreview === 'function') {
+                    this._renderSkillTargetingPreview(wp.x, wp.y);
+                }
+                return;
+            }
+
+            const picked = this.interactionManager && typeof this.interactionManager.pickWorldTarget === 'function'
+                ? this.interactionManager.pickWorldTarget(wp.x, wp.y, this)
+                : null;
+            if (picked) {
+                if (cm) {
+                    cm.setCursor(picked.cursor || 'normal');
+                    cm.setHoverTarget(this, picked);
+                }
+            } else {
+                const walkable = !this.pathfinding || this.pathfinding.isWalkableWorld(wp.x, wp.y);
+                if (cm) {
+                    cm.setCursor(walkable ? 'move' : 'invalid');
+                    cm.setHoverTarget(this, null);
+                }
+            }
+        };
+
+        this._onWorldPointerDown = (pointer) => {
+            if (!pointer || !this.player || !this.player.active || this.isDead) return;
+            this._lastPointerScreen = { x: pointer.x || 0, y: pointer.y || 0 };
+            if (this._isPointerBlockedByUI(pointer)) {
+                this._isHoldingMove = false;
+                return;
+            }
+
+            // Fermer un éventuel menu contextuel ouvert avant d'agir dans le monde
+            if (typeof window !== 'undefined' && window.contextMenuManager && window.contextMenuManager.isOpen) {
+                window.contextMenuManager.close();
+                return;
+            }
+
+            const wp = this._screenToWorld(pointer);
+            const isRight = Boolean(
+                (typeof pointer.rightButtonDown === 'function' && pointer.rightButtonDown()) ||
+                pointer.button === 2
+            );
+            if (isRight) {
+                this.handleWorldRightClick(wp.x, wp.y, pointer);
+            } else {
+                this.handleWorldLeftClick(wp.x, wp.y, pointer);
+            }
+        };
+
+        this._onWorldPointerUp = (pointer) => {
+            if (!pointer || pointer.button !== 2) {
+                this._isHoldingMove = false;
+            }
+        };
+
+        this.input.on('pointermove', this._onWorldPointerMove, this);
+        this.input.on('pointerdown', this._onWorldPointerDown, this);
+        this.input.on('pointerup', this._onWorldPointerUp, this);
+    }
+
+    handleWorldRightClick(worldX, worldY) {
+        this._isHoldingMove = false;
+        // 1. Annuler un ciblage de compétence / AoE en cours
+        if (this.activeTargetingSkill && typeof this.cancelSkillTargeting === 'function') {
+            this.cancelSkillTargeting(true);
+            return true;
+        }
+        // 2. Esquive directionnelle vers le curseur souris (combat / exploration fluide 100 % souris)
+        if (this.player && this.player.active && typeof this.player.performDodge === 'function') {
+            const dx = worldX - this.player.x;
+            const dy = worldY - this.player.y;
+            this.cancelPendingAction('dodge');
+            this.player.clearMovePath();
+            const dodged = this.player.performDodge(dx, dy);
+            if (!dodged && typeof window !== 'undefined' && window.notificationManager && this.player.stamina < this.player.dodgeCost) {
+                window.notificationManager.show('Endurance insuffisante pour esquiver.', 'warn', 1400);
+            }
+            return dodged;
+        }
+        return false;
+    }
+
+    handleWorldLeftClick(worldX, worldY, pointer = null) {
+        if (!this.player || !this.player.active || this.isDead) return false;
+
+        // 1. Si une compétence ciblée / AoE est en attente de validation : lancer la compétence ici !
+        if (this.activeTargetingSkill && typeof this.confirmSkillTargeting === 'function') {
+            return this.confirmSkillTargeting(worldX, worldY);
+        }
+
+        const nowMs = (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
+        const isDoubleClick = (nowMs - (this._lastGroundClickAt || 0) <= 320) &&
+            Math.hypot(worldX - this._lastGroundClickPos.x, worldY - this._lastGroundClickPos.y) <= 44;
+        this._lastGroundClickAt = nowMs;
+        this._lastGroundClickPos = { x: worldX, y: worldY };
+
+        const picked = this.interactionManager && typeof this.interactionManager.pickWorldTarget === 'function'
+            ? this.interactionManager.pickWorldTarget(worldX, worldY, this)
+            : null;
+
+        if (picked) {
+            this._isHoldingMove = false;
+            if (picked.canInteract === false) {
+                this._showInvalidClickMarker(picked.x, picked.y);
+                if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+                if (typeof window !== 'undefined' && window.notificationManager) {
+                    window.notificationManager.show(picked.reasonIfInvalid || 'Action impossible.', 'error', 1800);
+                }
+                return false;
+            }
+            return this.startSmartInteraction(picked, { sprint: isDoubleClick });
+        }
+
+        // Clic sur le terrain : annule le ciblage/poursuite en cours (désengagement instantané) et déplace Toya
+        this.cancelPendingAction('ground_click');
+        const moved = this.navigateToWorldPoint(worldX, worldY, { sprint: isDoubleClick, showMarker: true });
+        if (moved) {
+            this._isHoldingMove = Boolean(pointer && pointer.isDown !== false);
+        } else {
+            this._isHoldingMove = false;
+        }
+        return moved;
+    }
+
+    /**
+     * Démarre une interaction intelligente : vérifie la portée, calcule le chemin A* adjacent si nécessaire,
+     * puis exécute automatiquement l'action une fois arrivé à portée.
+     */
+    startSmartInteraction(picked, opts = {}) {
+        if (!picked || !this.player || !this.player.active) return false;
+        this.pendingAction = Object.assign({}, picked, { lastPathAt: 0 });
+
+        if (picked.kind === 'enemy' || picked.kind === 'boss') {
+            this.selectCombatTarget(picked.target);
+        }
+
+        const dist = Math.hypot(picked.x - this.player.x, picked.y - this.player.y);
+        if (dist <= (picked.interactRange || 72)) {
+            this.player.clearMovePath();
+            return this._executePendingAction();
+        }
+
+        if (this.pathfinding) {
+            const res = this.pathfinding.findPath(this.player.x, this.player.y, picked.x, picked.y, {
+                allowAdjacentGoal: true,
+                adjacentRadius: 4
+            });
+            if (!res.found || res.path.length === 0) {
+                this.pendingAction = null;
+                this._showInvalidClickMarker(picked.x, picked.y);
+                if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+                if (typeof window !== 'undefined' && window.notificationManager) {
+                    window.notificationManager.show("Impossible d'atteindre cette cible.", 'error', 1800);
+                }
+                return false;
+            }
+            this.player.setMovePath(res.path, { sprint: Boolean(opts.sprint) });
+            this._showDestinationMarker(picked.x, picked.y, picked.kind === 'enemy' || picked.kind === 'boss' ? 0xff5252 : 0xffe37d);
+            return true;
+        }
+
+        // Fallback sans grille
+        this.player.setMovePath([{ x: picked.x, y: picked.y }], { sprint: Boolean(opts.sprint) });
+        return true;
+    }
+
+    /**
+     * Déplace Toya vers un point monde (ex: clic terrain ou clic minicarte) via A*.
+     */
+    navigateToWorldPoint(worldX, worldY, opts = {}) {
+        if (!this.player || !this.player.active) return false;
+        const allowAdjacent = Boolean(opts.allowAdjacentGoal);
+
+        if (this.pathfinding) {
+            const res = this.pathfinding.findPath(this.player.x, this.player.y, worldX, worldY, {
+                allowAdjacentGoal: allowAdjacent,
+                adjacentRadius: allowAdjacent ? 4 : 0
+            });
+            if (!res.found || res.path.length === 0) {
+                if (opts.showMarker !== false) {
+                    this._showInvalidClickMarker(worldX, worldY);
+                }
+                if (!opts.silent) {
+                    if (typeof window !== 'undefined' && window.audioManager) window.audioManager.play('hit');
+                    if (typeof window !== 'undefined' && window.notificationManager) {
+                        window.notificationManager.show('Zone inaccessible !', 'warn', 1400);
+                    }
+                }
+                return false;
+            }
+            this.player.setMovePath(res.path, { sprint: Boolean(opts.sprint) });
+            const endPt = res.path[res.path.length - 1];
+            if (opts.showMarker !== false) {
+                this._showDestinationMarker(endPt.x, endPt.y, 0x8ae645);
+            }
+            return true;
+        }
+
+        this.player.setMovePath([{ x: worldX, y: worldY }], { sprint: Boolean(opts.sprint) });
+        if (opts.showMarker !== false) {
+            this._showDestinationMarker(worldX, worldY, 0x8ae645);
+        }
+        return true;
+    }
+
+    selectCombatTarget(target) {
+        this.selectedTarget = target || null;
+        if (this.events) {
+            this.events.emit('TargetSelected', this.selectedTarget);
+        }
+    }
+
+    cancelPendingAction(reason = '') {
+        this.pendingAction = null;
+        if (reason === 'ground_click' || reason === 'manual_move' || reason === 'dodge') {
+            this._isHoldingMove = false;
+        }
+        if (reason === 'ground_click' && this.selectedTarget) {
+            // Clic sur le sol = désengagement propre du combat
+            this.selectCombatTarget(null);
+        }
+    }
+
+    _onAutoMoveStuck() {
+        if (this.pendingAction) {
+            const tgt = this.pendingAction.target;
+            const tx = tgt && typeof tgt.x === 'number' ? tgt.x : this.pendingAction.x;
+            const ty = tgt && typeof tgt.y === 'number' ? tgt.y : this.pendingAction.y;
+            if (this.pathfinding) {
+                const retry = this.pathfinding.findPath(this.player.x, this.player.y, tx, ty, {
+                    allowAdjacentGoal: true,
+                    adjacentRadius: 5
+                });
+                if (retry.found && retry.path.length > 0) {
+                    this.player.setMovePath(retry.path, { sprint: false });
+                    return;
+                }
+            }
+            this.pendingAction = null;
+        }
+        if (this.player) this.player.clearMovePath();
+    }
+
+    _showDestinationMarker(x, y, color = 0x8ae645) {
+        const nowMs = (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
+        this._destMarkerState = {
+            kind: 'move',
+            x: Math.round(x),
+            y: Math.round(y),
+            color,
+            startedAt: nowMs,
+            durationMs: 650
+        };
+    }
+
+    _showInvalidClickMarker(x, y) {
+        const nowMs = (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
+        this._destMarkerState = {
+            kind: 'invalid',
+            x: Math.round(x),
+            y: Math.round(y),
+            color: 0xff5252,
+            startedAt: nowMs,
+            durationMs: 520
+        };
+    }
+
+    _executePendingAction() {
+        const act = this.pendingAction;
+        if (!act || !this.player || !this.player.active) {
+            this.pendingAction = null;
+            return false;
+        }
+        const tgt = act.target;
+        const tx = (tgt && typeof tgt.x === 'number') ? tgt.x : act.x;
+        const ty = (tgt && typeof tgt.y === 'number') ? tgt.y : act.y;
+        if (typeof this.player.faceToward === 'function') {
+            this.player.faceToward(tx, ty);
+        }
+
+        if (act.kind === 'enemy') {
+            if (!tgt || !tgt.active || tgt.isDead || (typeof tgt.hp === 'number' && tgt.hp <= 0)) {
+                this.pendingAction = null;
+                if (this.selectedTarget === tgt) this.selectCombatTarget(null);
+                return false;
+            }
+            const dx = tgt.x - this.player.x;
+            const dy = (tgt.y - 10) - (this.player.y - 12);
+            const len = Math.hypot(dx, dy) || 1;
+            const aimDir = {
+                x: dx / len,
+                y: dy / len,
+                facing: Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : (dy >= 0 ? 'down' : 'up'),
+                source: 'mouse'
+            };
+            if (this.player.canAttack && !this.player.isAttacking && !this.player.isDodging) {
+                this.player.performActionAttack(aimDir);
+            }
+            // Conserver pendingAction actif pour auto-attaquer jusqu'à la victoire ou le désengagement joueur
+            return true;
+        }
+
+        if (act.kind === 'boss') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && tgt.active) {
+                this.startBossBattle(this.player, tgt);
+                return true;
+            }
+            return false;
+        }
+
+        if (act.kind === 'resource') {
+            if (!tgt || tgt.active === false || tgt.isDestroyed || tgt.isDepleted) {
+                this.pendingAction = null;
+                return false;
+            }
+            this.player.clearMovePath();
+            const nowMs = (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
+            if (!act._lastHarvestAt || nowMs - act._lastHarvestAt >= 380) {
+                act._lastHarvestAt = nowMs;
+                this.hitResource(null, tgt);
+            }
+            if (!tgt || tgt.active === false || tgt.isDestroyed || tgt.isDepleted) {
+                this.pendingAction = null;
+            }
+            return true;
+        }
+
+        if (act.kind === 'pickup') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && tgt.active && !tgt.collected) {
+                return this.collectPickup(this.player, tgt);
+            }
+            return false;
+        }
+
+        if (act.kind === 'workbench') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            return this.openWorkbench();
+        }
+
+        if (act.kind === 'altar') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && tgt.altarData) {
+                return this._handleAltarInteraction(tgt.altarData, tgt.sprite);
+            }
+            return false;
+        }
+
+        if (act.kind === 'gate') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && !tgt.isOpen) {
+                this.events.emit(
+                    'StartDialogue',
+                    'Barrière',
+                    "La barrière bloque le Vieux Sentier.\nParle au Guide après avoir fabriqué ton Bâton renforcé.",
+                    () => {}
+                );
+                return true;
+            }
+            return false;
+        }
+
+        if (act.kind === 'door') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && tgt.doorData) {
+                this.enterDoor(this.player, tgt);
+                return true;
+            }
+            return false;
+        }
+
+        if (act.kind === 'npc' || act.kind === 'chest' || act.kind === 'sign') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt) {
+                this.handleInteraction(this.player.interactionHitbox, tgt);
+                return true;
+            }
+            return false;
+        }
+
+        this.pendingAction = null;
+        return false;
+    }
+
+    _updateMouseNavigationAndActions(time, deltaMs) {
+        const nowMs = (typeof time === 'number' && time > 0) ? time : ((this.time && this.time.now) || Date.now());
+
+        // 1. Maintien du clic gauche : recalcul fluide et bridé vers le curseur souris
+        if (this._isHoldingMove && this.player && this.player.active && !this.pendingAction) {
+            const ptr = this.input && this.input.activePointer;
+            if (!ptr || !ptr.isDown || this._isPointerBlockedByUI(ptr)) {
+                this._isHoldingMove = false;
+            } else if (!this.pathfinding || this.pathfinding.shouldRecalculate(nowMs, 130)) {
+                const wp = this._screenToWorld(ptr);
+                this.navigateToWorldPoint(wp.x, wp.y, { showMarker: false, silent: true });
+            }
+        }
+
+        // 2. Exécution de l'action intelligente en attente (walk -> interact/attack/harvest)
+        if (this.pendingAction && this.player && this.player.active) {
+            const act = this.pendingAction;
+            const tgt = act.target;
+            // Vérification de validité de la cible
+            const invalidTarget = Boolean(
+                !tgt ||
+                (tgt.active === false) ||
+                tgt.isDead ||
+                tgt.isDestroyed ||
+                tgt.isDepleted ||
+                tgt.collected ||
+                (act.kind === 'enemy' && typeof tgt.hp === 'number' && tgt.hp <= 0) ||
+                (act.kind === 'chest' && tgt.chestData && tgt.chestData.opened)
+            );
+            if (invalidTarget) {
+                if (this.selectedTarget === tgt) this.selectCombatTarget(null);
+                this.pendingAction = null;
+                this.player.clearMovePath();
+            } else {
+                const tx = typeof tgt.x === 'number' ? tgt.x : act.x;
+                const ty = typeof tgt.y === 'number' ? tgt.y : act.y;
+                const dist = Math.hypot(tx - this.player.x, ty - this.player.y);
+                const range = act.interactRange || 72;
+                if (dist <= range) {
+                    this.player.clearMovePath();
+                    this._executePendingAction();
+                } else if (
+                    (act.kind === 'enemy' || act.kind === 'npc' || !this.player.isFollowingPath()) &&
+                    (!this.pathfinding || this.pathfinding.shouldRecalculate(nowMs, 180))
+                ) {
+                    if (this.pathfinding) {
+                        const res = this.pathfinding.findPath(this.player.x, this.player.y, tx, ty, {
+                            allowAdjacentGoal: true,
+                            adjacentRadius: 4
+                        });
+                        if (res.found && res.path.length > 0) {
+                            this.player.setMovePath(res.path, { sprint: false });
+                        } else {
+                            this.pendingAction = null;
+                        }
+                    } else {
+                        this.player.setMovePath([{ x: tx, y: ty }], { sprint: false });
+                    }
+                }
+            }
+        }
+
+        // 3. Nettoyer la cible sélectionnée si morte
+        if (this.selectedTarget && (!this.selectedTarget.active || this.selectedTarget.isDead || (typeof this.selectedTarget.hp === 'number' && this.selectedTarget.hp <= 0))) {
+            this.selectCombatTarget(null);
+        }
+
+        // 4. Dessin de l'anneau de cible sélectionnée au sol
+        if (this._targetRingGraphics && typeof this._targetRingGraphics.clear === 'function') {
+            this._targetRingGraphics.clear();
+            if (this.selectedTarget && this.selectedTarget.active && !this.selectedTarget.isDead) {
+                const pulse = 1 + Math.sin(nowMs * 0.008) * 0.08;
+                this._targetRingGraphics.lineStyle(2, 0xff5252, 0.92);
+                this._targetRingGraphics.strokeEllipse(
+                    Math.round(this.selectedTarget.x),
+                    Math.round(this.selectedTarget.y + 4),
+                    Math.round(44 * pulse),
+                    Math.round(22 * pulse)
+                );
+            }
+        }
+
+        // 5. Dessin du marqueur de destination animé ou de la croix d'action impossible
+        if (this._destMarkerGraphics && typeof this._destMarkerGraphics.clear === 'function') {
+            this._destMarkerGraphics.clear();
+            const m = this._destMarkerState;
+            if (m) {
+                const elapsed = Math.max(0, nowMs - m.startedAt);
+                const t = Math.min(1, elapsed / Math.max(1, m.durationMs));
+                const alpha = Math.max(0, 1 - t);
+                if (t >= 1) {
+                    this._destMarkerState = null;
+                } else if (m.kind === 'invalid') {
+                    const s = 8;
+                    this._destMarkerGraphics.lineStyle(3, 0xff5252, alpha);
+                    this._destMarkerGraphics.beginPath();
+                    this._destMarkerGraphics.moveTo(m.x - s, m.y - s);
+                    this._destMarkerGraphics.lineTo(m.x + s, m.y + s);
+                    this._destMarkerGraphics.moveTo(m.x + s, m.y - s);
+                    this._destMarkerGraphics.lineTo(m.x - s, m.y + s);
+                    this._destMarkerGraphics.strokePath();
+                } else {
+                    const r = Math.round(6 + (1 - t) * 14);
+                    this._destMarkerGraphics.lineStyle(2, m.color, alpha);
+                    this._destMarkerGraphics.strokeEllipse(m.x, m.y, r * 2, Math.max(6, Math.round(r * 1.0)));
+                    // Petit chevron descendant animé
+                    const cy = Math.round(m.y - 10 - (1 - t) * 8);
+                    this._destMarkerGraphics.fillStyle(m.color, alpha);
+                    this._destMarkerGraphics.fillRect(m.x - 2, cy, 4, 4);
+                }
+            }
         }
     }
 }

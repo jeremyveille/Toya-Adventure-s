@@ -1522,6 +1522,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const DepthSortSystem = require(path.join(rootDir, 'src/systems/DepthSortSystem.js'));
     const { TerrainRenderer } = require(path.join(rootDir, 'src/systems/TerrainRenderer.js'));
     const { InteractionManager, Interactable } = require(path.join(rootDir, 'src/systems/InteractionManager.js'));
+    const { PathfindingManager } = require(path.join(rootDir, 'src/systems/PathfindingManager.js'));
     const AmbientLifeSystem = require(path.join(rootDir, 'src/systems/AmbientLifeSystem.js'));
     const { ThemeManager, TOYA_PALETTE, themeManager } = require(path.join(rootDir, 'src/ui/ThemeManager.js'));
     const { CursorManager, CURSOR_TYPES, PIXEL_CURSORS, cursorManager } = require(path.join(rootDir, 'src/ui/CursorManager.js'));
@@ -1549,6 +1550,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     global.TerrainRenderer = TerrainRenderer;
     global.InteractionManager = InteractionManager;
     global.Interactable = Interactable;
+    global.PathfindingManager = PathfindingManager;
     global.AmbientLifeSystem = AmbientLifeSystem;
     global.ThemeManager = ThemeManager;
     global.TOYA_PALETTE = TOYA_PALETTE;
@@ -1667,6 +1669,7 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         TerrainRenderer,
         InteractionManager,
         Interactable,
+        PathfindingManager,
         AmbientLifeSystem,
         ThemeManager,
         TOYA_PALETTE,

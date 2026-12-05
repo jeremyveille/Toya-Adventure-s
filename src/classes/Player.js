@@ -88,6 +88,13 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._knockbackUntil = 0;
         this.equipmentLayers = {};
 
+        // Navigation Click-to-Move (A* waypoints)
+        this.movePath = [];
+        this.moveTarget = null;
+        this._autoSprint = false;
+        this._stuckMs = 0;
+        this._lastProgressPos = null;
+
         // Direction actuelle (4 cardinaux canoniques + 8 directions SpriteKiln)
         this.facing = 'down';
         this.facing8 = 'S';
@@ -124,6 +131,31 @@ class Player extends Phaser.Physics.Arcade.Sprite {
 
     set facingDir(dir) {
         this.facing = dir;
+    }
+
+    setMovePath(waypoints, opts = {}) {
+        if (!Array.isArray(waypoints) || waypoints.length === 0) {
+            this.clearMovePath();
+            return false;
+        }
+        this.movePath = waypoints.map(pt => ({ x: pt.x, y: pt.y }));
+        this.moveTarget = Object.assign({}, this.movePath[this.movePath.length - 1]);
+        this._autoSprint = Boolean(opts && opts.sprint);
+        this._stuckMs = 0;
+        this._lastProgressPos = { x: this.x, y: this.y };
+        return true;
+    }
+
+    clearMovePath() {
+        this.movePath = [];
+        this.moveTarget = null;
+        this._autoSprint = false;
+        this._stuckMs = 0;
+        this._lastProgressPos = null;
+    }
+
+    isFollowingPath() {
+        return Array.isArray(this.movePath) && this.movePath.length > 0;
     }
 
     createAnimations() {
@@ -480,7 +512,63 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             }
         }
 
+        const hasManualMove = (moveX !== 0 || moveY !== 0);
+        if (hasManualMove) {
+            // Le joueur reprend instantanément la main : annule tout déplacement automatique en cours
+            if (this.isFollowingPath()) {
+                this.clearMovePath();
+            }
+            if (this.scene && typeof this.scene.cancelPendingAction === 'function') {
+                this.scene.cancelPendingAction('manual_move');
+            }
+        } else if (this.isFollowingPath()) {
+            // Suivi fluide des points A* (Click-to-Move / Hold-to-Move)
+            while (this.movePath.length > 0) {
+                const wp = this.movePath[0];
+                const dx = wp.x - this.x;
+                const dy = wp.y - this.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist <= 12) {
+                    this.movePath.shift();
+                    if (this.movePath.length === 0) {
+                        this.moveTarget = null;
+                        this._autoSprint = false;
+                    }
+                    continue;
+                }
+                moveX = dx / dist;
+                moveY = dy / dist;
+                if (this._autoSprint && canSprint) {
+                    currentSpeed = this.speed * 1.45;
+                }
+                // Détection blocage (stuck) pour ne jamais frotter contre un obstacle
+                if (this._lastProgressPos) {
+                    const moved = Math.hypot(this.x - this._lastProgressPos.x, this.y - this._lastProgressPos.y);
+                    if (moved < 1.2) {
+                        this._stuckMs += dtSec * 1000;
+                        if (this._stuckMs >= 360) {
+                            this._stuckMs = 0;
+                            if (this.scene && typeof this.scene._onAutoMoveStuck === 'function') {
+                                this.scene._onAutoMoveStuck();
+                            } else {
+                                this.clearMovePath();
+                            }
+                            moveX = 0;
+                            moveY = 0;
+                        }
+                    } else {
+                        this._stuckMs = 0;
+                        this._lastProgressPos = { x: this.x, y: this.y };
+                    }
+                } else {
+                    this._lastProgressPos = { x: this.x, y: this.y };
+                }
+                break;
+            }
+        }
+
         if (dodgeJustPressed && this.performDodge(moveX, moveY)) {
+            this.clearMovePath();
             return;
         }
 
@@ -558,10 +646,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         // Mise à jour de la zone d'interaction (calibrée sur les pieds 2.5D)
         this._updateInteractionHitbox();
 
-        // Gestion de l'attaque (Espace, Clic gauche ou Bouton manette X/Carré)
+        // Gestion de l'attaque (Espace, Manette X/Carré ; les clics souris monde sont gérés par WorldScene Click-to-Move / Combat)
         const spaceAttack = Phaser.Input.Keyboard.JustDown(this.spaceBar);
         const mouseAttack = Boolean(im && im._mouseState && im._mouseState.leftJustDown);
-        const imAttack = Boolean(im && im.justDown('ATTACK'));
+        const worldHandlesMouse = Boolean(this.scene && this.scene._clickToMoveEnabled);
+        const imAttack = Boolean(im && (!worldHandlesMouse || !mouseAttack) && im.justDown('ATTACK'));
         if (spaceAttack || imAttack) {
             let aimDir = null;
             if (im) {
@@ -570,7 +659,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                     : [];
                 const candidate = im.getAimDirection(this.x, this.y - 12, this.facing, targets);
                 // Ne jamais détourner une frappe clavier [Espace] vers une ancienne position souris immobile
-                if (candidate && (candidate.source !== 'mouse' || mouseAttack)) {
+                if (candidate && (candidate.source !== 'mouse' || (mouseAttack && !worldHandlesMouse))) {
                     aimDir = candidate;
                 }
             }
