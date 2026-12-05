@@ -162,3 +162,33 @@
   - `npm test` : **344 / 344 PASS** (`SK-08..SK-31` actualisés pour le canon V3).
   - Chrome headless live (10 vues) : **0 erreur console, 0 exception, 0 404**.
 - **Note qualité** : **94.5 / 100 → 95.5 / 100 (+1.0 pt)**.
+
+## Itération 11 — Refonte Qualitative Globale V3 (Falaises Autotilées, Terrains Veloutés Sans Couture, 2.5D, Monde Vivant, HUD Portrait, Boutique Lyra & Game Feel)
+- **Date** : 2026-12-05
+- **Audit initial réel AVANT** (`scratch/audit_before/`, 11 captures Chrome) :
+  - Falaises encore rendues comme une suite de rectangles rayés sombres avec bordures noires `fillRect`.
+  - Chemins de terre trop bruités, eau ponctuée de taches, dalles de donjon chargées, arbres en bordure trop alignés en grille.
+  - Page `index.html` débordant verticalement du viewport (`822 px > 749 px`, boutons RGPD/Sauvegarde rognés), bug `baseY` d'occlusion sur `createExtraBuilding()`, oiseau ambiant réduit à un ovale blanc plat, absence de portrait Toya / barre d'endurance dans le HUD, absence de boutique interactive pour Lyra (`IMP-29`) et d'armure/pioche craftables (`IMP-30`).
+- **Modifications réalisées (12 commits atomiques stricts)** :
+  1. `b764f21` (`art(cliffs)`): générateur `scripts/v3_world/generate_cliffs.js` (`cliff_autotile_64.png`, `dungeon_cliff_64.png`, `props/cliff.png`) + réécriture autotiling 4-bits `WorldScene.createCliff()`.
+  2. `d78a9a4` (`fix(25d)`): cascade animée 4 frames (`waterfall_sheet.png`), emprises/ombres maisons resserrées avec barrière arrière anti-intrusion, correction `baseY` sur `createExtraBuilding()`, verrouillage entier `Player.syncEquipmentLayers()`, garde-corps de pont en chêne chanfreiné à profondeur N/S indépendante.
+  3. `1cefedf` (`art(terrain)`): `scripts/v3_world/generate_terrains_v3.js` régénérant 26 tuiles biomes + 7 planches Dual-Grid/atlas (herbe veloutée 100 % sans couture, terre chaude sans bruit, eau azur fluide, dalles Sanctuaire propres) + `TerrainRenderer.js`.
+  4. `20af8f6` (`feat(forest)`): placement forestier organique à micro-décalages déterministes, espèces variées (chênes, pins, érables rouges, arbres morts), canopée de bordure et micro-détails au sol (`WorldScene.createTree`).
+  5. `b8c478a` (`feat(ambiance)`): sprites faune redessinés (`bird.png` rouge-gorge, `butterfly.png`, `leaf.png`) + `AmbientLifeSystem` enrichi (lucioles, reflets d'eau, fumée de cheminée, halos de lanternes, plafond `40`).
+  6. `b8b48ee` (`feat(movement)`): endurance de sprint (`stamina: 100`), bruits de pas par surface (`step_grass/dirt/wood/stone` dans `AudioManager.js`), patrouilles douces des villageois (`WorldScene.js`).
+  7. `6f778d8` (`feat(craft)`): `pickaxe_miner` (`+1` minage), `armor_leather` (`+5 DÉF`) et `food_stew` (`+50 PV/END`) dans `config.js` et `GameManager.js`.
+  8. `987aaaf` (`fix(viewport)`): ajustement responsive de `index.html` (`overflowPx: 0` sur `749/749 px`).
+  9. `83d0e2c` (`feat(ui)`): portrait HUD `toya_portrait.png` (`48×48`), HUD bois sculpté compact `286×92` avec barres `PV`/`PM`/`END`/`XP` alignées, raccourcis bas-gauche, prompt `y=548`, `BOUTIQUE DE LYRA` (`SHOP`) et menu Crafting dynamique 6–7 recettes (`1-7`).
+  10. `8b4812f` (`feat(combat)`): dégâts flottants & étincelles `vfx_impact` (`Enemy.js`), aimantation fluide du butin (`< 64 px`), déclencheur `OpenShop` de Lyra et texte tutoriel Village dégagé (`WorldScene.js`).
+  11. `9695133` (`test(v3)`): mise à jour `SK-21` pour la Boutique Lyra, ajout `SK-32` et synchronisation `HeadlessPhaser.js` / `tests/run_tests.js` (**345 tests**).
+  12. `docs(qa)`: mise à jour complète `AGENTS.md`, `ASSET_REGISTRY.md`, `QUALITY_AUDIT.md`, `IMPROVEMENT_BACKLOG.md` et `ITERATION_LOG.md`.
+- **Autocritique visuelle réelle (3 passes Chrome headless live)** :
+  - **Pass #1 (`audit_after/`)** a révélé 4 défauts concrets : saut de luminosité entre variantes d'herbe, libellé `PM/END` mal aligné dans les deux barres, bannière découverte chevauchant `[I]Sac [J]Quêtes`, sous-titre Crafting resté `1-5` avec icône `[6]` proche de `Ressources disponibles :`, et texte tutoriel Village frôlant Milo.
+  - **Pass #2 (`audit_after_pass2/`)** a validé le HUD (`PM 50/50` + `END 100`), la barre de raccourcis en bas à gauche, le menu Crafting à 6 recettes et le Village, mais a débusqué un effet de quadrillage en coussins sur l'herbe provoqué par l'atténuation des bords (`edgeBlend`).
+  - **Pass #3 (`audit_after_pass3/`)** a validé l'herbe veloutée 100 % sans couture (base et bruit périodique unifiés sur toutes les variantes) et repéré un micro-contact de 2 px entre le prompt contextuel (`y=566`) et la barre raccourcis bas-gauche → relevé à `y=548`.
+- **Tests & Validation** :
+  - `node scripts/spritekiln/validate_assets.js` : **245 / 245 PASS (0 erreur, 0 avertissement)**, `collection.webp` (`1 422 058 o`) intact.
+  - `npm test` : **345 / 345 PASS**.
+  - Chrome headless live (3 passes, 12 vues) : **0 erreur console, 0 exception, 0 requête échouée**, `overflowPx: 0`.
+- **Note qualité** : **95.5 / 100 → 98.0 / 100 (+2.5 pts)**.
+- **Prochaines priorités** : `IMP-31` (modularisation progressive de `WorldScene.js` & `HUDScene.js`), test physique en conditions réelles sur manette USB/BT, et future 2e zone/donjon d'aventure.

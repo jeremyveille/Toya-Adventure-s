@@ -9,10 +9,10 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 
 ## Commandes
 - `npm start` : `npx serve -l 3000` → http://localhost:3000. Pas de hot reload : recharger le navigateur.
-- `npm test` : 344 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 31 Refonte SpriteKiln & Personnages + 10 Bande-son Adaptative), sans navigateur.
+- `npm test` : 345 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 32 Refonte SpriteKiln & Personnages + 10 Bande-son Adaptative), sans navigateur.
 - Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js`, `node tests/test_intro_clearing_suite.js`, `node tests/test_spritekiln_refonte_suite.js` ou `node tests/test_soundtrack_suite.js`.
 - Les logs `Sauvegarde ignorée (pas de consentement RGPD)` sont normaux ; se fier au résumé final et au code de sortie.
-- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 31 et 10 : les mettre à jour si des tests sont ajoutés.
+- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 32 et 10 : les mettre à jour si des tests sont ajoutés.
 - Pipeline graphique local SpriteKiln : `node scripts/spritekiln/run_pipeline.js --phase=<terrains|vegetation|buildings|toya|equipment|npcs|resources|all>` et QA `node scripts/spritekiln/validate_assets.js` (ComfyUI local `127.0.0.1:8188`, 100 % modèles open-weight Apache 2.0 / MIT / GPL).
 
 ## Contraintes browser/Node (important)
