@@ -226,26 +226,36 @@ class TerrainRenderer {
                     if (useBiomesAtlas && typeof this.scene.add.image === 'function' && (biome === 'forest' || biome === 'dungeon' || biome === 'mine' || biome === 'swamp' || biome === 'beach')) {
                         let biomeFrame = biome === 'forest' ? 12 : biome === 'mine' ? 13 : biome === 'swamp' ? 11 : 3;
                         if (biome === 'dungeon') {
-                            // Varied carved flagstones (clean, cracked, mossy, runic) — eliminates grid repetition!
+                            // Varied carved flagstones (clean, cracked, mossy, ceremonial runic center — never under pillars!)
                             const dh = ((x * 29 + y * 53 + x * y * 7) & 15);
-                            if (x === 7 && y === 5) biomeFrame = 18;
-                            else if (dh === 0 || dh === 9) biomeFrame = 16; // cracked
-                            else if (dh === 3 || dh === 12) biomeFrame = 17; // mossy
-                            else if (dh === 7 && x >= 3 && x <= 11 && y >= 2 && y <= 8) biomeFrame = 18; // ancient rune
+                            const isCeremonialCenter = (x === 7 && (y === 4 || y === 5 || y === 6)) || ((x === 5 || x === 9) && y === 5);
+                            if (isCeremonialCenter && cell === '.') biomeFrame = 18;
+                            else if (dh === 0 || dh === 9) biomeFrame = 16; // hairline crack
+                            else if (dh === 3 || dh === 12) biomeFrame = 17; // damp seam moss
                             else biomeFrame = 14;
                         }
                         const tileImg = this.scene.add.image(cx, cy, this.biomesAtlasKey, biomeFrame);
                         if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
                     } else if (useTileset && typeof this.scene.add.image === 'function') {
-                        const h = (x * 37 + y * 17) & 15;
-                        if (!isWildTile && useBiomesAtlas && h === 15 && cell === '.') {
+                        // Distribution déterministe organique par nappes (clairières ensoleillées, herbe ombrée près des arbres)
+                        const adjTree = (y > 0 && (layout[y - 1][x] === 'T' || layout[y - 1][x] === 't')) ||
+                            (y < height - 1 && (layout[y + 1][x] === 'T' || layout[y + 1][x] === 't')) ||
+                            (x > 0 && (layout[y][x - 1] === 'T' || layout[y][x - 1] === 't')) ||
+                            (x < width - 1 && (layout[y][x + 1] === 'T' || layout[y][x + 1] === 't'));
+                        const h = (x * 37 + y * 17 + x * y * 5) & 31;
+                        const macro = Math.sin(x * 0.48 + y * 0.31) + Math.cos(x * 0.27 - y * 0.52);
+                        if (!isWildTile && useBiomesAtlas && cell === '.' && !adjTree && h === 29) {
                             const flowerTile = this.scene.add.image(cx, cy, this.biomesAtlasKey, 0);
                             if (flowerTile && typeof flowerTile.setDepth === 'function') flowerTile.setDepth(0);
+                        } else if (isWildTile) {
+                            const frameIdx = (macro > 0.25 || (h & 3) === 0) ? 4 : 5;
+                            const tileImg = this.scene.add.image(cx, cy, this.tilesetKey, frameIdx);
+                            if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
                         } else {
-                            const h8 = h & 7;
-                            const frameIdx = isWildTile
-                                ? (h8 < 5 ? 4 : 5)
-                                : (h8 < 4 ? 0 : h8 === 4 ? 1 : h8 === 5 ? 2 : 3);
+                            let frameIdx = 0;
+                            if (adjTree || macro < -0.55) frameIdx = 2; // Herbe plus dense/ombrée sous couvert
+                            else if (macro > 0.65) frameIdx = 1;        // Clairière ensoleillée
+                            else if (cell === '.' && (h === 7 || h === 19)) frameIdx = 3; // Trèfles & micro-fleurs
                             const tileImg = this.scene.add.image(cx, cy, this.tilesetKey, frameIdx);
                             if (tileImg && typeof tileImg.setDepth === 'function') tileImg.setDepth(0);
                         }
