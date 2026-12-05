@@ -141,6 +141,13 @@ class AmbientLifeSystem {
                     const s = pickSpot(i, 7);
                     this.spawnFirefly(s.x, s.y, { color: 0x8be3f7 });
                 }
+                if (mapData.altar) {
+                    const ax = mapData.altar.tileX * ts + ts * 0.5;
+                    const ay = mapData.altar.tileY * ts + ts * 0.25;
+                    this.spawnLanternGlow(ax, ay, 0x58c2e0);
+                    this.spawnCampfireEmber(ax - 8, ay + 4, 0xbef5ff);
+                    this.spawnCampfireEmber(ax + 8, ay + 4, 0x58c2e0);
+                }
                 if (Array.isArray(mapData.extraProps)) {
                     mapData.extraProps.forEach((prp) => {
                         if (prp && prp.texture === 'prop_lantern') {
@@ -205,11 +212,17 @@ class AmbientLifeSystem {
                 mapData.extraProps.forEach((prp) => {
                     if (!prp) return;
                     if (prp.texture === 'prop_lantern' || prp.texture === 'prop_campfire') {
+                        const lx = prp.tileX * ts + ts * 0.5;
+                        const ly = prp.tileY * ts + ts * 0.35;
                         this.spawnLanternGlow(
-                            prp.tileX * ts + ts * 0.5,
-                            prp.tileY * ts + ts * 0.35,
+                            lx,
+                            ly,
                             prp.texture === 'prop_campfire' ? 0xff9e3d : 0xffd56b
                         );
+                        if (prp.texture === 'prop_campfire') {
+                            this.spawnCampfireEmber(lx - 4, ly + 2, 0xffb74d);
+                            this.spawnCampfireEmber(lx + 4, ly + 2, 0xff7043);
+                        }
                     }
                 });
             }
@@ -481,6 +494,32 @@ class AmbientLifeSystem {
     }
 
     /**
+     * Braise / étincelle ascendante animée au-dessus des feux de camp ou autels runiques.
+     */
+    spawnCampfireEmber(x, y, color = 0xffb74d) {
+        if (!this._canSpawn()) return null;
+        let sprite = null;
+        if (typeof this.scene.add.rectangle === 'function') {
+            sprite = this.scene.add.rectangle(x, y, 4, 4, color);
+        }
+        if (!sprite) return null;
+        if (typeof sprite.setAlpha === 'function') sprite.setAlpha(0.85);
+        this._setVisualDepth(sprite, this._computeDepth(y, 16));
+        const entity = {
+            kind: 'ember',
+            sprite,
+            x,
+            y,
+            homeX: x,
+            homeY: y,
+            cycle: (this.entities.length * 0.53) % 1.8,
+            active: true
+        };
+        this.entities.push(entity);
+        return entity;
+    }
+
+    /**
      * Halo chaleureux animé sur lanternes et feux de camp.
      */
     spawnLanternGlow(x, y, color = 0xffd56b) {
@@ -647,6 +686,16 @@ class AmbientLifeSystem {
                 const sc = 0.7 + progress * 1.1;
                 if (typeof spr.setScale === 'function') spr.setScale(sc);
                 const al = Math.sin(progress * Math.PI) * 0.34;
+                if (typeof spr.setAlpha === 'function') spr.setAlpha(al);
+                else spr.alpha = al;
+            } else if (ent.kind === 'ember') {
+                ent.cycle = (ent.cycle + dt) % 1.8;
+                const progress = ent.cycle / 1.8;
+                ent.x = ent.homeX + Math.sin(progress * Math.PI * 3 + ent.homeX) * 5;
+                ent.y = ent.homeY - progress * 28;
+                if (typeof spr.setPosition === 'function') spr.setPosition(Math.round(ent.x), Math.round(ent.y));
+                else { spr.x = ent.x; spr.y = ent.y; }
+                const al = Math.sin(progress * Math.PI) * 0.9;
                 if (typeof spr.setAlpha === 'function') spr.setAlpha(al);
                 else spr.alpha = al;
             } else if (ent.kind === 'lantern_glow') {

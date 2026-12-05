@@ -356,27 +356,27 @@ class WorldScene extends Phaser.Scene {
                     if (adjTree && h < 8 && hasTex('prop_fern')) {
                         const fn = this.add.sprite(dx, dy, 'prop_fern');
                         fn.setOrigin(0.5, 0.85);
-                        fn.setScale(0.55);
+                        fn.setScale(0.5);
                         fn.setDepth(2.4);
                     } else if (adjTree && h >= 8 && h < 13 && hasTex('prop_mushroom_patch')) {
                         const ms = this.add.sprite(dx, dy, 'prop_mushroom_patch');
                         ms.setOrigin(0.5, 0.85);
-                        ms.setScale(0.52);
+                        ms.setScale(0.5);
                         ms.setDepth(2.4);
                     } else if (adjTree && h === 14 && hasTex('prop_roots')) {
                         const rt = this.add.sprite(dx, dy, 'prop_roots');
                         rt.setOrigin(0.5, 0.85);
-                        rt.setScale(0.6);
+                        rt.setScale(0.5);
                         rt.setDepth(2.3);
                     } else if (!adjTree && h >= 20 && h < 24 && hasTex('prop_flower_patch')) {
                         const fl = this.add.sprite(dx, dy, 'prop_flower_patch');
                         fl.setOrigin(0.5, 0.85);
-                        fl.setScale(0.52);
+                        fl.setScale(0.5);
                         fl.setDepth(2.4);
                     } else if (!adjTree && h === 31 && hasTex('prop_flower_wild')) {
                         const fw = this.add.sprite(dx, dy, 'prop_flower_wild');
                         fw.setOrigin(0.5, 0.85);
-                        fw.setScale(0.52);
+                        fw.setScale(0.5);
                         fw.setDepth(2.4);
                     }
                 }
@@ -955,7 +955,7 @@ class WorldScene extends Phaser.Scene {
             if (!isDungeonCliff && hasTex('prop_rock_small') && ((x * 17 + y * 31) % 5 === 0) && (hasLeft || hasRight)) {
                 const talus = this.add.sprite(cx + (((x * 11) % 15) - 7), cy + ts * 0.46, 'prop_rock_small');
                 talus.setOrigin(0.5, 0.85);
-                talus.setScale(0.42);
+                talus.setScale(0.5);
                 this._applyDepth(talus, 0, { baseY: cy + ts * 0.46 });
             }
         } else {

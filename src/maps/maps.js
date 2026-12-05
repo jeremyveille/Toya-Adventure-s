@@ -69,6 +69,7 @@ const MapsData = {
                 name: "Lyra la Marchande",
                 role: "merchant",
                 texture: "npc_merchant",
+                questMarker: false,
                 tileX: 14.5,
                 tileY: 6,
                 dialogue: "Bonjour voyageur ! Je vends des Potions de Soin (15 Or) et j'achète ton Bois ou ta Fibre (10 Or les 3)."
@@ -78,6 +79,7 @@ const MapsData = {
                 name: "Milo l'Artisan",
                 role: "artisan",
                 texture: "npc_artisan",
+                questMarker: false,
                 tileX: 28.6,
                 tileY: 12.6,
                 dialogue: "Mon établi est à ta disposition, Toya ! Récolte herbes, fibres et minerais puis appuie sur [K] ou interagis avec l'établi pour fabriquer ton équipement."
@@ -87,6 +89,7 @@ const MapsData = {
                 name: "Elen la Jardinière",
                 role: "villager",
                 texture: "npc_villager",
+                questMarker: false,
                 tileX: 19.0,
                 tileY: 11.6,
                 dialogue: "Les herbes médicinales et baies sauvages poussent à merveille près de la cascade. N'hésite pas à en récolter avant de franchir le pont !"
@@ -138,7 +141,8 @@ const MapsData = {
             { id: "wild_goblin_1", type: "goblin_shooter", tileX: 29, tileY: 22, hp: 40 }
         ],
         extraDoors: [
-            { id: "sanctuary_entrance_door", tileX: 13, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } }
+            { id: "sanctuary_entrance_door", tileX: 13, tileY: 20.1, width: 56, height: 34, targetMap: "AncientSanctuary", targetSpawn: { x: 7, y: 8 } },
+            { id: "village_to_clairiere_door", tileX: 1.4, tileY: 13.0, width: 44, height: 64, targetMap: "Clairiere", targetSpawn: { x: 25, y: 15 } }
         ],
         extraResources: [
             { id: "herb_meadow_1", type: "herb", yields: "herb", tileX: 13, tileY: 11 },
@@ -158,7 +162,7 @@ const MapsData = {
             "TCC.......T.....TT............T....d...T",
             "TTT..........T..TT..t...t..........d...T",
             "TT....T...N.....TT...TTT...........d...T",
-            "TT......>...d.....TT...T......x..ddddd.T",
+            "TT......>.........TT...T......x..ddddd.T",
             "TTT......ddd.........T........x..d...x.T",
             "TTTT...ddddddd..T....T...........d.....T",
             "TTTT...d.....d.......T...t.......d.....T",

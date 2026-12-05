@@ -200,8 +200,9 @@ function buildOutdoorCliffFrame(mask) {
         }
     } else if (isNarrowVerticalRidge) {
         // ============================================================
-        // CONTINUOUS NARROW VERTICAL RIDGE (e.g. Clairiere east cliff wall)
-        // Zero horizontal seams between stacked tiles!
+        // CONTINUOUS NARROW VERTICAL ROCKY RIDGE (e.g. Clairiere east cliff wall)
+        // Solid 3/4 craggy stone ridge (lit top-left, shaded right) with subtle moss pockets —
+        // zero artificial "green highway" stripe down the center!
         // ============================================================
         const topStart = hasN ? 0 : 2;
         for (let y = topStart; y < 32; y++) {
@@ -215,43 +216,50 @@ function buildOutdoorCliffFrame(mask) {
                     continue;
                 }
                 if (!hasN && y === topStart) {
-                    c.px(x, y, CPAL.MOSS_DARK);
+                    c.px(x, y, CPAL.OUTLINE);
                     continue;
                 }
-                const distCenter = Math.abs(x - mid) / halfW;
-                const spineWav = Math.sin((y / 32) * Math.PI * 2) * 0.14;
-                if (distCenter < 0.44 + spineWav) {
-                    // Lush grassy/mossy ridge crest running continuously down the middle
-                    let gcol = samplePlateauGrass(x, y, 211);
-                    if (distCenter > 0.34 + spineWav) {
-                        gcol = (x < mid) ? CPAL.TOP_LT : CPAL.MOSS_DARK;
-                    } else if (!hasN && y < topStart + 3) {
-                        gcol = CPAL.TOP_HI;
-                    }
-                    c.px(x, y, gcol);
-                } else {
-                    // Continuous vertical rock flanks on West (lit) and East (shaded)
-                    const isWestFlank = x < mid;
-                    const band = Math.floor((y + Math.sin(x * 0.5) * 1.5) / 8);
-                    const bLoc = ((y % 8) + 8) % 8;
-                    const n = periodicNoise(x, y, 32, 4, 307) - 0.5;
-                    let col;
-                    if (isWestFlank) {
-                        if (x === lx + 1) col = CPAL.ROCK_DARK;
-                        else if (bLoc <= 1 || n > 0.18) col = CPAL.ROCK_HI;
-                        else if (bLoc >= 7) col = CPAL.ROCK_SH;
-                        else col = CPAL.ROCK_LT;
+                // Natural craggy ridge spine shifted slightly toward top-left light source
+                const spineX = mid - 1.5 + Math.sin((y / 32) * Math.PI * 2) * 1.4;
+                const rel = (x - spineX) / halfW; // negative = lit west slope, positive = shaded east slope
+                const strata = Math.sin((x * 0.35) + (y / 32) * Math.PI * 2) * 1.1;
+                const bLoc = (((y + strata) % 8) + 8) % 8;
+                const n = periodicNoise(x, y, 32, 4, 307) - 0.5;
+                const mossPatch = periodicNoise(x, y, 32, 6, 419);
+
+                let col;
+                // Natural northern grassy cap only when top of ridge is exposed (!hasN)
+                if (!hasN && y < topStart + 6 + Math.round(Math.sin(x * 0.45))) {
+                    col = samplePlateauGrass(x, y, 211);
+                    if (y === topStart + 1) col = CPAL.TOP_HI;
+                    else if (y >= topStart + 5) col = CPAL.MOSS_DARK;
+                } else if (rel < -0.58) {
+                    // Western rim edge (light bevel)
+                    col = (x === lx + 1) ? CPAL.ROCK_DARK : (bLoc <= 1.6 ? CPAL.ROCK_HI : CPAL.ROCK_LT);
+                } else if (rel < 0.08) {
+                    // Sunlit upper-left rocky crest with organic moss tufts (not a solid stripe!)
+                    if (mossPatch > 0.72 && Math.abs(rel + 0.15) < 0.32) {
+                        col = (mossPatch > 0.82) ? CPAL.MOSS_LT : CPAL.MOSS_BASE;
+                    } else if (bLoc <= 1.2 || n > 0.22) {
+                        col = CPAL.ROCK_HI;
+                    } else if (bLoc >= 6.8) {
+                        col = CPAL.ROCK_SH;
                     } else {
-                        if (x === rx - 1) col = CPAL.ROCK_DEEP;
-                        else if (bLoc >= 6) col = CPAL.ROCK_DARK;
-                        else if (bLoc <= 1 && n > 0) col = CPAL.ROCK_BASE;
-                        else col = CPAL.ROCK_SH;
+                        col = CPAL.ROCK_LT;
                     }
-                    if (band % 2 === 1 && Math.abs(distCenter - 0.55) < 0.08 && bLoc === 4) {
-                        col = CPAL.MOSS_BASE;
-                    }
-                    c.px(x, y, col);
+                } else if (rel < 0.58) {
+                    // Mid shaded eastern rock slope
+                    if (bLoc >= 6.4) col = CPAL.ROCK_DARK;
+                    else if (bLoc <= 1.0 && n > 0.05) col = CPAL.ROCK_LT;
+                    else if (n < -0.18) col = CPAL.ROCK_SH;
+                    else col = CPAL.ROCK_BASE;
+                } else {
+                    // Deep eastern cliff shadow flank
+                    if (x === rx - 1) col = CPAL.ROCK_DEEP;
+                    else if (bLoc >= 5.8 || n < -0.05) col = CPAL.ROCK_DARK;
+                    else col = CPAL.ROCK_SH;
                 }
+                c.px(x, y, col);
             }
         }
     } else {
