@@ -808,6 +808,171 @@ test('SK-32 Global V3 Overhaul: autotiled cliffs, waterfall, stamina, armor/pick
     assert.ok(hud.hudPortrait && hud.hudPortrait.texture.key === 'ui_toya_portrait', 'HUD must display Toya framed portrait');
 });
 
+test('SK-33 Combat Game Feel: Dodge roll i-frames, stamina cost, 3-hit directional combo & shaped hitbox', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Clairiere' });
+    ws.create();
+    const p = ws.player;
+
+    // InputManager exposes DODGE action
+    assert.strictEqual(window.InputActions.DODGE, 'DODGE', 'InputActions must expose DODGE');
+    assert.ok(window.inputManager.getActionLabel('DODGE').includes('Ctrl'), 'Keyboard DODGE prompt must include Ctrl');
+
+    // Dodge consumes stamina, activates i-frames (blocking takeDamage), and enforces cooldown
+    const stamBefore = p.stamina;
+    assert.strictEqual(p.performDodge(1, 0), true, 'Dodge must succeed with full stamina');
+    assert.strictEqual(p.isDodging, true);
+    assert.strictEqual(p.isInvulnerable, true);
+    assert.strictEqual(p.stamina, stamBefore - p.dodgeCost, 'Dodge must consume dodgeCost stamina');
+    assert.strictEqual(p.takeDamage(25, p.x + 20, p.y), false, 'Dodge i-frames must block incoming damage');
+    assert.strictEqual(p.performDodge(1, 0), false, 'Cannot re-dodge while already dodging');
+
+    ws.time.flush();
+    assert.strictEqual(p.isDodging, false, 'Dodge ends cleanly');
+    assert.strictEqual(p.canDodge, true, 'Dodge cooldown resets cleanly');
+
+    // 3-hit directional combo with shaped hitbox and heavy 3rd-hit multiplier
+    p.facing = 'right';
+    assert.strictEqual(p.performActionAttack(), true);
+    assert.strictEqual(p.comboStep, 1);
+    assert.strictEqual(p.attackDamageMultiplier, 1.0);
+    assert.ok(p.weaponHitbox.width > p.weaponHitbox.height, 'Horizontal slash hitbox must be wider than tall');
+    ws.time.flush();
+
+    assert.strictEqual(p.performActionAttack(), true);
+    assert.strictEqual(p.comboStep, 2);
+    ws.time.flush();
+
+    p.facing = 'down';
+    assert.strictEqual(p.performActionAttack(), true);
+    assert.strictEqual(p.comboStep, 3, '3rd consecutive strike triggers Heavy Combo step');
+    assert.strictEqual(p.isHeavySwing, true);
+    assert.strictEqual(p.attackDamageMultiplier, 1.35, 'Heavy 3rd strike deals 1.35x damage');
+    assert.ok(p.weaponHitbox.height > p.weaponHitbox.width, 'Vertical heavy slash hitbox must be taller than wide');
+});
+
+test('SK-34 Distinct Enemy AI (wolf flanker, boar juggernaut, goblin kiting without cyan tint) & Sanctuary guardians', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.textures.add('monster_shooter_sheet');
+    ws.init({ map: 'Village' });
+    ws.create();
+
+    const wolf = ws.enemies.getChildren().find(e => e && e.enemyType === 'wolf');
+    const boar = ws.enemies.getChildren().find(e => e && e.enemyType === 'boar');
+    const goblin = ws.enemies.getChildren().find(e => e && e.enemyType === 'goblin_shooter');
+    assert.ok(wolf && boar && goblin, 'Village must spawn wolf, boar, and goblin_shooter');
+    assert.strictEqual(wolf.aiRole, 'flanker', 'Wolf uses flanker archetype');
+    assert.strictEqual(boar.aiRole, 'juggernaut', 'Boar uses juggernaut archetype');
+    assert.strictEqual(goblin.aiRole, 'shooter', 'Goblin uses shooter archetype');
+    assert.ok(wolf.moveEvent && boar.moveEvent, 'Wolf and Boar must register active moveEvent (never frozen)');
+
+    // Boar telegraphs & charges when Toya approaches
+    ws.player.setPosition(boar.x - 90, boar.y);
+    boar.updateAI(false);
+    assert.strictEqual(boar.aiState, 'telegraph', 'Boar must telegraph charge when player is in range');
+
+    // Goblin kites backward when Toya gets too close and has no cyan tint on pixel-art sheet
+    assert.notStrictEqual(goblin.tint, 0x00ffff, 'SpriteKiln goblin must not be tinted ugly cyan');
+    ws.player.setPosition(goblin.x - 50, goblin.y);
+    goblin.updateAI(false);
+    assert.strictEqual(goblin.aiState, 'kite', 'Goblin shooter must kite away at close range');
+    assert.ok(goblin.body.velocity.x > 0, 'Goblin must move away from player on left');
+
+    // Hitstop activates on heavy hit & restores cleanly
+    wolf.takeDamage(10, { heavy: true, dirX: 1, dirY: 0, hitstopMs: 60 });
+    assert.strictEqual(wolf.isInHitstop, true, 'Heavy hit triggers enemy hitstop state');
+    assert.ok(wolf.body.velocity.x > 200, 'Directional heavy knockback applied cleanly');
+
+    // AncientSanctuary spawns thematic skeleton & ancient_spirit instead of green meadow slimes
+    ws.init({ map: 'AncientSanctuary' });
+    ws.create();
+    const sanctTypes = ws.enemies.getChildren().map(e => e.enemyType);
+    assert.ok(sanctTypes.includes('skeleton') && sanctTypes.includes('ancient_spirit'), 'AncientSanctuary must spawn skeleton and ancient_spirit guardians');
+});
+
+test('SK-35 Tactical 2-Phase Boss Battle (Phase 2 awakening, Seismic Slash telegraph & Perfect Defend counter)', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const bs = harness.battleScene;
+    bs.create();
+    assert.strictEqual(bs.bossPhase, 1);
+
+    // Trigger Phase 2 when HP <= 50%
+    bs.enemyHp = 95;
+    bs.enemyTurn();
+    assert.strictEqual(bs.bossPhase, 2, 'Boss enters Phase 2 at <= 50% HP');
+    assert.strictEqual(bs.bossCharged, true, 'Phase 2 awakens with telegraphed Seismic Slash charge');
+
+    // Player selects Defend -> Perfect Parry reduces heavy damage, restores MP, and counter-hits Boss!
+    bs.playerMp = 20;
+    const bossHpBefore = bs.enemyHp;
+    bs.receivePlayerSelection('defend');
+    assert.strictEqual(bs.isDefending, true);
+    bs.time.flush();
+    assert.ok(bs.enemyHp < bossHpBefore, 'Perfect Defend must counter-attack the charging Boss');
+    assert.ok(bs.playerMp > 20, 'Defend + Perfect Parry must restore MP');
+
+    // Defeating Boss completes long-term guardian_trial quest
+    window.gameState.startQuest('guardian_trial');
+    bs.enemyHp = 0;
+    bs.endBattle({ victory: true });
+    const gt = window.gameState.quests.find(q => q.id === 'guardian_trial');
+    assert.ok(gt && gt.status === 'completed', 'Victory over Guardian must complete long-term guardian_trial quest');
+});
+
+test('SK-36 Village resource yields, Stew/Sun Amulet recipes, accessory slot, Village->Clairiere door & 3/4 Altar', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.init({ map: 'Village' });
+    ws.create();
+    const gs = window.gameState;
+
+    // 1. Village copper/fiber/berry extraResources drop their real resource (not wood!)
+    const copperZone = ws.resourceGroup.getChildren().find(r => r && r.resData && r.resData.yields === 'copper');
+    const berryZone = ws.resourceGroup.getChildren().find(r => r && r.resData && r.resData.yields === 'berry');
+    assert.ok(copperZone && berryZone, 'Village must register real copper and berry yields');
+    ws.hitResource(null, copperZone);
+    ws.hitResource(null, berryZone);
+    assert.strictEqual(gs.getItemCount('copper'), 1, 'Village copper vein must yield copper');
+    assert.strictEqual(gs.getItemCount('berry'), 1, 'Village berry bush must yield berry');
+
+    // 2. Return door Village -> Clairiere exists
+    assert.ok(ws.doorGroup.getChildren().some(d => d && d.doorData && d.doorData.targetMap === 'Clairiere'), 'Village must have return portal to Clairiere');
+
+    // 3. Completing q1 starts long-term guardian_trial quest
+    const guideZone = ws.interactiveZones.getChildren().find(z => z && z.npcData && z.npcData.id === 'npc1');
+    ws.handleInteraction(null, guideZone);
+    assert.ok(gs.quests.some(q => q.id === 'guardian_trial' && q.status === 'active'), 'Completing Village q1 must unlock long-term guardian_trial quest');
+
+    // 4. Food Stew & Sun Amulet craft cleanly and accessory bonuses apply to ATK & DEF
+    gs.addItem({ id: 'berry', name: 'Baie sauvage', qty: 2 });
+    gs.addItem({ id: 'herb', name: 'Herbe Médicinale', qty: 2 });
+    gs.addItem({ id: 'crystal', name: 'Cristal Runique', qty: 1 });
+    gs.unlockRecipe('amulet_sun');
+    assert.strictEqual(gs.craftItem('food_stew'), true, 'Food Stew recipe must craft from berry + herb');
+    assert.strictEqual(gs.craftItem('amulet_sun'), true, 'Sun Amulet recipe must craft from crystal + copper + herb');
+    assert.strictEqual(gs.equipment.accessory && gs.equipment.accessory.id, 'amulet_sun', 'Sun Amulet auto-equips into accessory slot');
+    assert.strictEqual(gs.getEffectiveDamage(), (gs.player.damage || 20) + 5, 'Sun Amulet grants +5 ATK');
+    assert.strictEqual(gs.getEffectiveDefense(), 4, 'Sun Amulet grants +4 DEF');
+
+    // 5. New 3/4 orthogonal Runic Altar is 96x96 with crisp binary alpha & slate/cyan palette (not flat green)
+    const altarImg = decodePNG(path.join(rootDir, 'assets/props/buildings/altar.png'));
+    assert.strictEqual(altarImg.width, 96);
+    assert.strictEqual(altarImg.height, 96);
+    let cyanRunes = 0;
+    for (let i = 0; i < altarImg.data.length; i += 4) {
+        const a = altarImg.data[i + 3];
+        assert.ok(a === 0 || a === 255, 'altar.png must have binary alpha');
+        if (a === 255 && altarImg.data[i + 2] > 180 && altarImg.data[i + 1] > 150) cyanRunes++;
+    }
+    assert.ok(cyanRunes >= 40, '3/4 Runic Altar must render glowing cyan runes/crystal');
+});
+
 console.log('================================================================================');
 console.log(`  SPRITEKILN REFONTE SUITE SUMMARY: ${passed} / ${passed + failed} PASS`);
 console.log('================================================================================');

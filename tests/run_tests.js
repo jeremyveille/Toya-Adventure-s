@@ -135,8 +135,8 @@ function runTests() {
     const resIntro = child_process.spawnSync(process.execPath, [suiteIntroPath], { stdio: 'inherit' });
     const suiteIntroPassed = resIntro.status === 0;
 
-    // --- 6. SPRITEKILN GRAPHICAL OVERHAUL SUITE (32 TESTS) ---
-    console.log("\n--- 6. SPRITEKILN GRAPHICAL OVERHAUL SUITE (32 TESTS) ---");
+    // --- 6. SPRITEKILN GRAPHICAL OVERHAUL SUITE (36 TESTS) ---
+    console.log("\n--- 6. SPRITEKILN GRAPHICAL OVERHAUL SUITE (36 TESTS) ---");
     const suiteSpriteKilnPath = path.join(__dirname, 'test_spritekiln_refonte_suite.js');
     const resSpriteKiln = child_process.spawnSync(process.execPath, [suiteSpriteKilnPath], { stdio: 'inherit' });
     const suiteSpriteKilnPassed = resSpriteKiln.status === 0;
@@ -165,9 +165,9 @@ function runTests() {
     const passedIntro = suiteIntroPassed ? 138 : 0;
     const failedIntro = suiteIntroPassed ? 0 : 138;
 
-    const totalSpriteKiln = 32;
-    const passedSpriteKiln = suiteSpriteKilnPassed ? 32 : 0;
-    const failedSpriteKiln = suiteSpriteKilnPassed ? 0 : 32;
+    const totalSpriteKiln = 36;
+    const passedSpriteKiln = suiteSpriteKilnPassed ? 36 : 0;
+    const failedSpriteKiln = suiteSpriteKilnPassed ? 0 : 36;
 
     const totalSoundtrack = 10;
     const passedSoundtrack = suiteSoundtrackPassed ? 10 : 0;
