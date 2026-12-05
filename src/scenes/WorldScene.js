@@ -110,6 +110,7 @@ class WorldScene extends Phaser.Scene {
         this.passageGate = null;
         this.resourceNodes = [];
         this.pickups = [];
+        this.ambientNPCs = [];
         this.tutorialTexts = [];
         this._interactHandledByKeyDown = false;
         this._swingHitNodes = new Set();
@@ -173,6 +174,7 @@ class WorldScene extends Phaser.Scene {
         this.pickupGroup = this.physics.add.group();
         this.pickups = [];
         this.resourceNodes = [];
+        this.ambientNPCs = [];
         this.workbench = null;
         this.gate = null;
         this.passageGate = null;
@@ -185,7 +187,7 @@ class WorldScene extends Phaser.Scene {
         this.depthSortSystem = (typeof DepthSortSystem !== 'undefined') ? new DepthSortSystem(this) : null;
         this.depthSort = this.depthSortSystem;
         this.interactionManager = (typeof InteractionManager !== 'undefined') ? new InteractionManager(this) : null;
-        this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap && this.currentMapData.biome !== 'dungeon')
+        this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap)
             ? new AmbientLifeSystem(this, { worldWidth: width * ts, worldHeight: height * ts })
             : null;
 
@@ -1029,7 +1031,62 @@ class WorldScene extends Phaser.Scene {
                 onInteract: (player) => this.handleInteraction(player && player.interactionHitbox, zone)
             });
         }
+
+        // Déplacement doux ambiant pour certains villageois (ex: jardinière, guérisseuse) pour rendre le Village vivant
+        if (data && (data.role === 'villager' || data.role === 'healer') && Array.isArray(this.ambientNPCs)) {
+            this.ambientNPCs.push({
+                sprite,
+                shadow,
+                zone,
+                homeX: cx,
+                homeY: footY,
+                phase: this.ambientNPCs.length * 1.9,
+                radiusX: 18
+            });
+        }
         return zone;
+    }
+
+    getTerrainSurfaceAt(wx, wy) {
+        if (this.isIndoorMap) return 'wood';
+        if (this.currentMapData && this.currentMapData.biome === 'dungeon') return 'stone';
+        const layout = this.currentMapData && this.currentMapData.layoutText;
+        const ts = (this.currentMapData && this.currentMapData.tileSize) || 64;
+        if (!Array.isArray(layout) || layout.length === 0) return 'grass';
+        const tx = Math.floor(wx / ts);
+        const ty = Math.floor(wy / ts);
+        if (ty < 0 || ty >= layout.length || tx < 0 || tx >= layout[0].length) return 'grass';
+        const ch = layout[ty][tx];
+        if (ch === 'B' || ch === 'f') return 'wood';
+        if (ch === 'd') return 'dirt';
+        if (ch === 'R' || ch === 'C') return 'stone';
+        return 'grass';
+    }
+
+    _updateAmbientNPCs(deltaMs = 16) {
+        if (!Array.isArray(this.ambientNPCs) || this.ambientNPCs.length === 0) return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (gs && gs.accessibility && gs.accessibility.reducedMotion === true) return;
+        const dt = Math.min(0.1, Math.max(0, deltaMs / 1000));
+        for (let i = 0; i < this.ambientNPCs.length; i++) {
+            const entry = this.ambientNPCs[i];
+            if (!entry || !entry.sprite || !entry.sprite.active) continue;
+            // Pause douce si Toya s'approche pour parler
+            if (this.player && Math.hypot(this.player.x - entry.sprite.x, this.player.y - entry.sprite.y) < 96) {
+                continue;
+            }
+            entry.phase += dt * 0.55;
+            const prevX = entry.sprite.x;
+            const nextX = Math.round(entry.homeX + Math.sin(entry.phase) * entry.radiusX);
+            if (nextX !== prevX) {
+                entry.sprite.x = nextX;
+                if (typeof entry.sprite.setFlipX === 'function') {
+                    entry.sprite.setFlipX(nextX < prevX);
+                }
+                if (entry.shadow) entry.shadow.x = nextX;
+                if (entry.zone) entry.zone.x = nextX;
+            }
+        }
     }
 
     createEnemy(cx, cy, type, config = {}) {
@@ -2469,7 +2526,7 @@ class WorldScene extends Phaser.Scene {
             }
         }
 
-        this.player.update();
+        this.player.update(typeof delta === 'number' ? delta : 16);
 
         if (this.depthSortSystem && typeof this.depthSortSystem.update === 'function') {
             this.depthSortSystem.update();
@@ -2509,6 +2566,9 @@ class WorldScene extends Phaser.Scene {
         if (this.ambientLife && typeof this.ambientLife.update === 'function') {
             this.ambientLife.update(typeof delta === 'number' ? delta : 16, this.player);
         }
+
+        // Petits déplacements ambiants des PNJ villageois (pausés si Toya est proche ou en dialogue)
+        this._updateAmbientNPCs(typeof delta === 'number' ? delta : 16);
 
         // Mise à jour de l'OcclusionManager (transparence dynamique des toits et canopées)
         if (this.occlusionManager) {

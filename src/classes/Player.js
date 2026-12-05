@@ -50,6 +50,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.hp = (gsPlayer && typeof gsPlayer.hp === 'number') ? Math.max(0, Math.min(this.maxHp, gsPlayer.hp)) : this.maxHp;
         this.maxMp = (gsPlayer && typeof gsPlayer.maxMp === 'number' && gsPlayer.maxMp > 0) ? gsPlayer.maxMp : 50;
         this.mp = (gsPlayer && typeof gsPlayer.mp === 'number') ? Math.max(0, Math.min(this.maxMp, gsPlayer.mp)) : this.maxMp;
+        this.maxStamina = (gsPlayer && typeof gsPlayer.maxStamina === 'number' && gsPlayer.maxStamina > 0) ? gsPlayer.maxStamina : 100;
+        this.stamina = (gsPlayer && typeof gsPlayer.stamina === 'number') ? Math.max(0, Math.min(this.maxStamina, gsPlayer.stamina)) : this.maxStamina;
+        this._staminaExhausted = false;
+        this._footstepAccumMs = 0;
         this.speed = 250;
         this.isAttacking = false;
         this.isInvulnerable = false;
@@ -350,12 +354,14 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         return this.facing;
     }
 
-    update() {
+    update(deltaMs = 16) {
         // Garde 2.5D : bloque les mouvements pendant les dialogues ou la mort
         if (!this.active) {
             this.setVelocity(0);
             return;
         }
+
+        const dtSec = Math.min(0.1, Math.max(0.001, (typeof deltaMs === 'number' && Number.isFinite(deltaMs) ? deltaMs : 16) / 1000));
 
         if (this.isAttacking) {
             this.setVelocity(0); // On ne bouge pas pendant qu'on donne un coup d'épée
@@ -377,7 +383,9 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.setVelocity(0);
         let isMoving = false;
         const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
-        const isSprinting = Boolean(this.shiftKey.isDown || (im && im.isDown('SPRINT')));
+        const wantsSprint = Boolean(this.shiftKey.isDown || (im && im.isDown('SPRINT')));
+        const canSprint = !this._staminaExhausted && this.stamina > 1;
+        const isSprinting = wantsSprint && canSprint;
         let currentSpeed = isSprinting ? this.speed * 1.6 : this.speed;
 
         let left = this.cursors.left.isDown || this.keys.Q.isDown;
@@ -436,6 +444,36 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             }
             // Retour au frame / animation de repos
             this._applyIdleFrame();
+        }
+
+        // Gestion de l'endurance (course Maj / RB) et bruits de pas adaptatifs selon le terrain
+        if (isMoving && isSprinting) {
+            this.stamina = Math.max(0, this.stamina - 22 * dtSec);
+            if (this.stamina <= 0.5) this._staminaExhausted = true;
+        } else {
+            const regenRate = isMoving ? 14 : 28;
+            this.stamina = Math.min(this.maxStamina, this.stamina + regenRate * dtSec);
+            if (this._staminaExhausted && this.stamina >= 16) this._staminaExhausted = false;
+        }
+        if (typeof window !== 'undefined' && window.gameState && window.gameState.player) {
+            window.gameState.player.stamina = Math.round(this.stamina);
+            window.gameState.player.maxStamina = this.maxStamina;
+        }
+
+        if (isMoving) {
+            this._footstepAccumMs += dtSec * 1000;
+            const stepInterval = isSprinting ? 215 : 330;
+            if (this._footstepAccumMs >= stepInterval) {
+                this._footstepAccumMs = 0;
+                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                    const surface = (this.scene && typeof this.scene.getTerrainSurfaceAt === 'function')
+                        ? this.scene.getTerrainSurfaceAt(this.x, this.y)
+                        : 'grass';
+                    window.audioManager.play(`step_${surface}`);
+                }
+            }
+        } else {
+            this._footstepAccumMs = 160;
         }
 
         // Mise à jour de la zone d'interaction (calibrée sur les pieds 2.5D)

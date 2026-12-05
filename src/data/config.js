@@ -10,6 +10,8 @@ const GameConfig = {
         maxHp: 100,
         mp: 50,
         maxMp: 50,
+        stamina: 100,
+        maxStamina: 100,
         gold: 0,
         damage: 20
     },

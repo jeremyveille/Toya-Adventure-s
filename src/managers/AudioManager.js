@@ -605,6 +605,35 @@ class AudioManager {
                 gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.01 * sfxScale), now + 0.07);
                 osc.start(now);
                 osc.stop(now + 0.07);
+            } else if (type === 'step_grass' || type === 'step_dirt' || type === 'step_wood' || type === 'step_stone') {
+                const pitchJitter = 0.92 + Math.random() * 0.16;
+                if (type === 'step_grass') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(145 * pitchJitter, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.045);
+                    gain.gain.setValueAtTime(0.025 * sfxScale, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.045);
+                } else if (type === 'step_dirt') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(190 * pitchJitter, now);
+                    osc.frequency.exponentialRampToValueAtTime(95, now + 0.04);
+                    gain.gain.setValueAtTime(0.03 * sfxScale, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+                } else if (type === 'step_wood') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240 * pitchJitter, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.055);
+                    gain.gain.setValueAtTime(0.036 * sfxScale, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.055);
+                } else {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(360 * pitchJitter, now);
+                    osc.frequency.exponentialRampToValueAtTime(170, now + 0.04);
+                    gain.gain.setValueAtTime(0.03 * sfxScale, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
+                }
+                osc.start(now);
+                osc.stop(now + 0.06);
             }
         } catch (_) {
             // Safe no-op in headless or restricted audio environments
