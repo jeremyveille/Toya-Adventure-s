@@ -583,6 +583,8 @@ class WorldScene extends Phaser.Scene {
         this.scene.launch('HUDScene');
         if (this.targetMapName === "Village" && !tutorialCompleted) {
             this.setupTutorial();
+        } else if (this.targetMapName === "Clairiere" && !tutorialCompleted) {
+            this.setupClearingTutorial();
         }
         this.updateDiscovery(true);
         this._syncWorldMusic();
@@ -1236,32 +1238,53 @@ class WorldScene extends Phaser.Scene {
             return node;
         }
 
-        const wallW = isRock ? 32 : (isHerb ? 24 : 28);
-        const wallH = isHerb ? 16 : 20;
+        const normType = (typeof ResourceNode !== 'undefined' && typeof ResourceNode.normalizeType === 'function')
+            ? ResourceNode.normalizeType(meta && meta.yields ? meta.yields : type)
+            : (isRock ? 'stone' : (isHerb ? 'herb' : 'wood'));
+        const isMineral = ['stone', 'copper', 'iron', 'crystal', 'rare_ore'].includes(normType);
+        const wallW = isMineral ? 32 : (normType === 'herb' || normType === 'fiber' ? 24 : 28);
+        const wallH = (normType === 'herb' || normType === 'fiber') ? 16 : 20;
         let zone = this.createWall(cx, cy + ts * 0.2, wallW, wallH);
-        
+
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
         let textureKey;
-        if (isRock) {
-            textureKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_rock')) ? 'prop_rock' : 'tex_ruin_small';
+        if (normType === 'copper') {
+            textureKey = hasTex('res_copper_states') ? 'res_copper_states' : (hasTex('prop_rock') ? 'prop_rock' : 'tex_ruin_small');
+        } else if (normType === 'crystal') {
+            textureKey = hasTex('res_crystal_states') ? 'res_crystal_states' : (hasTex('prop_rock') ? 'prop_rock' : 'tex_ruin_small');
+        } else if (normType === 'fiber') {
+            textureKey = hasTex('res_fiber_states') ? 'res_fiber_states' : (hasTex('prop_herb_patch') ? 'prop_herb_patch' : 'tex_herb');
+        } else if (normType === 'berry') {
+            textureKey = hasTex('prop_bush_berry') ? 'prop_bush_berry' : (hasTex('prop_bush') ? 'prop_bush' : 'tex_bush');
+        } else if (isRock) {
+            textureKey = hasTex('prop_rock') ? 'prop_rock' : 'tex_ruin_small';
         } else if (isHerb) {
-            textureKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_herb_patch')) ? 'prop_herb_patch' : 'tex_herb';
+            textureKey = hasTex('prop_herb_patch') ? 'prop_herb_patch' : 'tex_herb';
         } else {
-            textureKey = (this.textures && typeof this.textures.exists === 'function' && this.textures.exists('prop_bush')) ? 'prop_bush' : 'tex_bush';
+            textureKey = hasTex('prop_bush') ? 'prop_bush' : 'tex_bush';
         }
-            
+
         let sprite = this.add.sprite(cx, cy + ts * 0.2, textureKey);
         sprite.setOrigin(0.5, 0.85);
         let shadow = this.add.sprite(cx, cy + ts * 0.2, 'tex_shadow');
-        shadow.setScale(isRock ? 1.1 : (isHerb ? 0.9 : 1.0), 0.7);
+        shadow.setScale(isMineral ? 1.1 : (normType === 'herb' || normType === 'fiber' ? 0.9 : 1.0), 0.7);
         this._applyDepth(sprite, 0, { shadow });
-        
-        const yields = isRock ? 'stone' : (isHerb ? 'herb' : 'wood');
+
+        const yields = normType;
         zone.resData = { type, yields };
         zone.sprite = sprite;
         zone.shadow = shadow;
         this.resourceGroup.add(zone);
         if (this.interactionManager) {
-            const label = yields === 'herb' ? 'Cueillir Herbe' : (yields === 'stone' ? 'Miner Pierre' : 'Récolter Bois');
+            const labelMap = {
+                herb: 'Cueillir Herbe',
+                fiber: 'Couper Fibre',
+                berry: 'Cueillir Baies',
+                stone: 'Miner Pierre',
+                copper: 'Miner Cuivre',
+                crystal: 'Extraire Cristal'
+            };
+            const label = labelMap[yields] || 'Récolter Bois';
             this.interactionManager.register(zone, {
                 type: 'harvest',
                 radius: 78,
@@ -1595,7 +1618,10 @@ class WorldScene extends Phaser.Scene {
         gs.removeItem(reqId, reqQty);
         if (!gs.storyFlags) gs.storyFlags = {};
         gs.storyFlags[flagKey] = true;
-        if (typeof gs.unlockRecipe === 'function') gs.unlockRecipe('sword_iron');
+        if (typeof gs.unlockRecipe === 'function') {
+            gs.unlockRecipe('sword_iron');
+            gs.unlockRecipe('amulet_sun');
+        }
 
         if (altarCfg.rewardItem) {
             const rewardCopy = Object.assign({}, altarCfg.rewardItem);
@@ -1645,6 +1671,7 @@ class WorldScene extends Phaser.Scene {
         if (gs) {
             if (typeof gs.unlockRecipe === 'function') {
                 gs.unlockRecipe('sword_iron');
+                gs.unlockRecipe('amulet_sun');
             }
             const altarActivated = Boolean(
                 (gs.storyFlags && gs.storyFlags.sanctuary_altar_activated) ||
@@ -2433,6 +2460,14 @@ class WorldScene extends Phaser.Scene {
             this.events.emit('StartDialogue', npc.name, dialogueText, () => {});
             if (window.gameState && window.gameState.completeQuestGoal) {
                 if (window.gameState.completeQuestGoal('talk', npc.id)) {
+                    // Débloquer l'objectif long terme L'Épreuve du Gardien dès que le Guide du Village a briefé Toya
+                    if (npc.id === 'npc1' && typeof window.gameState.startQuest === 'function') {
+                        const alreadyDefeated = Boolean(window.gameState.storyFlags && window.gameState.storyFlags.boss_guardian_defeated);
+                        const hasTrial = Array.isArray(window.gameState.quests) && window.gameState.quests.some(q => q && q.id === 'guardian_trial');
+                        if (!alreadyDefeated && !hasTrial) {
+                            window.gameState.startQuest('guardian_trial');
+                        }
+                    }
                     this.events.emit('QuestUpdated');
                     this.events.emit('HudDirty');
                 }
@@ -2616,7 +2651,7 @@ class WorldScene extends Phaser.Scene {
         this.updateDiscovery(false);
         this.updateContextPrompt();
 
-        if (this.targetMapName === "Village" && !(window.gameState && window.gameState.tutorialState && window.gameState.tutorialState.completed)) {
+        if ((this.targetMapName === "Village" || this.targetMapName === "Clairiere") && !(window.gameState && window.gameState.tutorialState && window.gameState.tutorialState.completed)) {
             this.updateTutorial();
         }
 
@@ -2692,6 +2727,57 @@ class WorldScene extends Phaser.Scene {
         }
     }
 
+    setupClearingTutorial() {
+        this.tutorialTexts = [];
+        const ts = this.currentMapData.tileSize;
+        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
+        const fmt = (fn) => fn(im);
+        const addHint = (x, y, textFactory) => {
+            const initialText = typeof textFactory === 'function' ? fmt(textFactory) : textFactory;
+            let t = this.add.text(x * ts + ts / 2, y * ts, initialText, {
+                fontSize: '8px',
+                fontFamily: '"Press Start 2P"',
+                color: '#ffe57f',
+                backgroundColor: '#161018cc',
+                padding: { x: 6, y: 4 },
+                align: 'center',
+                stroke: '#000',
+                strokeThickness: 2
+            }).setOrigin(0.5).setAlpha(0);
+            t.setDepth(9002);
+            this.tutorialTexts.push({
+                obj: t,
+                textFactory: typeof textFactory === 'function' ? textFactory : () => textFactory,
+                triggerX: x * ts + ts / 2,
+                triggerY: y * ts + ts / 2,
+                active: false,
+                done: false,
+                condition: null
+            });
+            return t;
+        };
+
+        // 1. Déplacement naturel devant la cabane (disparaît dès les premiers pas)
+        addHint(5, 6.2, (m) => m && m.inputMode === 'gamepad'
+            ? "Stick G : Bouger  |  RB : Courir"
+            : "ZQSD / Flèches : Bouger  |  Maj : Courir");
+        this.tutorialTexts[0].condition = () => Boolean(this.player && this.player.body && this.player.body.velocity.length() > 10);
+        this.tutorialTexts[0].active = true;
+        this.tutorialTexts[0].obj.setAlpha(1);
+
+        // 2. Récolte naturelle près du premier bois/buisson
+        addHint(7, 4.3, (m) => m ? m.getPrompt('INTERACT', 'Récolter') : "[E] Récolter");
+        this.tutorialTexts[1].triggerDist = 150;
+        this.tutorialTexts[1].condition = () => Boolean(this.hasHarvestedResource);
+
+        // 3. Combat & Esquive à l'entrée du Vieux Sentier
+        addHint(20.2, 10.6, (m) => m
+            ? `${m.getPrompt('ATTACK', 'Attaquer')}  |  ${m.getPrompt('DODGE', 'Esquiver')}`
+            : "[Espace/Clic] Attaquer  |  [Ctrl/V] Esquiver");
+        this.tutorialTexts[2].triggerDist = 180;
+        this.tutorialTexts[2].condition = () => Boolean(this.player && (this.player.isAttacking || this.player.isDodging));
+    }
+
     setupTutorial() {
         this.tutorialTexts = [];
         const ts = this.currentMapData.tileSize;
@@ -2731,9 +2817,9 @@ class WorldScene extends Phaser.Scene {
         this.tutorialTexts[0].active = true;
         this.tutorialTexts[0].obj.setAlpha(1);
 
-        // 2. Interaction avec le Guide (placé juste au-dessus du marqueur ! du PNJ 64x96, sans masquer le chemin)
-        addTutorialText(10, 5.85, (m) => m ? m.getPrompt('INTERACT', 'Parler') : "[E] Parler");
-        this.tutorialTexts[1].triggerDist = 150;
+        // 2. Interaction avec le Guide (placé sous le chemin dégagé, jamais sur l'arbre)
+        addTutorialText(10, 8.65, (m) => m ? m.getPrompt('INTERACT', 'Parler') : "[E] Parler");
+        this.tutorialTexts[1].triggerDist = 135;
         this.tutorialTexts[1].condition = () => this.scene.get('HUDScene').isDialogueActive;
 
         // 3. Récolte (buisson ou herbe)
@@ -2850,12 +2936,23 @@ class WorldScene extends Phaser.Scene {
         
         this._shakeCamera(50, 0.005);
         
-        const isRock = (resZone.resData && (resZone.resData.type === 'rock' || resZone.resData.type === 'stone' || resZone.resData.yields === 'stone'));
-        const isHerb = (resZone.resData && (resZone.resData.type === 'herb' || resZone.resData.type === 'plant' || resZone.resData.yields === 'herb'));
-        const itemId = isRock ? 'stone' : (isHerb ? 'herb' : 'wood');
-        const itemName = isRock ? 'Pierre' : (isHerb ? 'Herbe Médicinale' : 'Bois');
-        const iconKey = isRock ? 'item_stone' : (isHerb ? 'item_herb' : 'item_wood');
-        const particleColor = isRock ? 0x888888 : (isHerb ? 0xffe066 : 0x4caf50);
+        const rawYield = (resZone.resData && resZone.resData.yields) || (resZone.resData && resZone.resData.type) || 'wood';
+        const itemId = (typeof ResourceNode !== 'undefined' && typeof ResourceNode.normalizeType === 'function')
+            ? ResourceNode.normalizeType(rawYield)
+            : (rawYield === 'rock' ? 'stone' : (rawYield === 'plant' ? 'herb' : rawYield));
+        const metaMap = {
+            wood: { name: 'Bois', iconKey: 'item_wood', color: 0x4caf50 },
+            stone: { name: 'Pierre', iconKey: 'item_stone', color: 0x888888 },
+            herb: { name: 'Herbe Médicinale', iconKey: 'item_herb', color: 0xffe066 },
+            fiber: { name: 'Fibre sauvage', iconKey: 'item_fiber', color: 0x9ccc65 },
+            berry: { name: 'Baie sauvage', iconKey: 'item_berry', color: 0xe53935 },
+            copper: { name: 'Minerai de Cuivre', iconKey: 'item_copper', color: 0xd97a36 },
+            crystal: { name: 'Cristal Runique', iconKey: 'item_crystal', color: 0x4fc3f7 }
+        };
+        const resMeta = metaMap[itemId] || metaMap.wood;
+        const itemName = resMeta.name;
+        const iconKey = resMeta.iconKey;
+        const particleColor = resMeta.color;
         const qty = (window.gameState && typeof window.gameState.getHarvestYield === 'function')
             ? window.gameState.getHarvestYield(itemId)
             : 1;

@@ -249,6 +249,8 @@ class HUDScene extends Phaser.Scene {
         this.num5Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.FIVE);
         this.num6Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SIX);
         this.num7Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SEVEN);
+        this.num8Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.EIGHT);
+        this.num9Key = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.NINE);
 
         // Placement d'un repère personnel à la souris lorsque la carte est ouverte
         if (this.input && typeof this.input.on === 'function') {
@@ -579,8 +581,9 @@ class HUDScene extends Phaser.Scene {
         const eq = gs.equipment || {};
         const inv = Array.isArray(gs.inventory) ? gs.inventory : [];
         const potion = inv.find(i => i && i.id === 'potion' && i.qty > 0);
+        const stew = inv.find(i => i && i.id === 'food_stew' && i.qty > 0);
         const berry = inv.find(i => i && i.id === 'berry' && i.qty > 0);
-        const healEntry = potion || berry || null;
+        const healEntry = potion || stew || berry || null;
 
         const targets = [
             { id: 'tool', x: 10, item: eq.tool || null },
@@ -608,7 +611,7 @@ class HUDScene extends Phaser.Scene {
         });
 
         if (this._hudQuickSlots.healCount) {
-            const totalHeal = (potion ? potion.qty : 0) + (berry ? berry.qty : 0);
+            const totalHeal = (potion ? potion.qty : 0) + (stew ? stew.qty : 0) + (berry ? berry.qty : 0);
             this._hudQuickSlots.healCount.setText(totalHeal > 0 ? `x${totalHeal}` : '');
         }
     }
@@ -826,13 +829,17 @@ class HUDScene extends Phaser.Scene {
                 this.togglePauseMenu();
                 return;
             }
-            // Raccourci rapide de soin [H] en exploration (Potion puis Baie sauvage)
+            // Raccourci rapide de soin [H] en exploration (Ragoût si PV <= 55%, sinon Potion, puis Baie)
             if (this._isKeyJustDown(this.hKey)) {
                 const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
                 if (gs && Array.isArray(gs.inventory)) {
+                    const hasStew = gs.inventory.some(i => i && i.id === 'food_stew' && i.qty > 0);
                     const hasPot = gs.inventory.some(i => i && i.id === 'potion' && i.qty > 0);
                     const hasBerry = gs.inventory.some(i => i && i.id === 'berry' && i.qty > 0);
-                    if (hasPot) this._tryUseConsumable('potion');
+                    const lowHp = gs.player && gs.player.hp <= (gs.player.maxHp || 100) * 0.55;
+                    if (lowHp && hasStew) this._tryUseConsumable('food_stew');
+                    else if (hasPot) this._tryUseConsumable('potion');
+                    else if (hasStew) this._tryUseConsumable('food_stew');
                     else if (hasBerry) this._tryUseConsumable('berry');
                 }
             }
@@ -898,6 +905,8 @@ class HUDScene extends Phaser.Scene {
             if (this._isKeyJustDown(this.num5Key) && recipes[4]) this._tryCraft(recipes[4].id);
             if (this._isKeyJustDown(this.num6Key) && recipes[5]) this._tryCraft(recipes[5].id);
             if (this._isKeyJustDown(this.num7Key) && recipes[6]) this._tryCraft(recipes[6].id);
+            if (this._isKeyJustDown(this.num8Key) && recipes[7]) this._tryCraft(recipes[7].id);
+            if (this._isKeyJustDown(this.num9Key) && recipes[8]) this._tryCraft(recipes[8].id);
         } else if (menuKind === "SHOP") {
             const offers = this._getShopOffers();
             const maxItems = Math.max(1, offers.length);
@@ -1073,7 +1082,9 @@ class HUDScene extends Phaser.Scene {
             if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
                 window.audioManager.play('collect');
             }
-            const label = itemId === 'berry' ? 'Baie sauvage utilisée !' : 'Potion de Soin utilisée !';
+            const label = itemId === 'berry'
+                ? 'Baie sauvage utilisée !'
+                : (itemId === 'food_stew' ? 'Ragoût du Voyageur consommé (+50 PV/END) !' : 'Potion de Soin utilisée !');
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce(label);
             }
@@ -1242,6 +1253,7 @@ class HUDScene extends Phaser.Scene {
             'sword_iron': 'equip_icon_sword_iron',
             'pickaxe_miner': 'equip_icon_pickaxe_miner',
             'armor_leather': 'equip_icon_armor_leather',
+            'amulet_sun': 'equip_icon_amulet_sun',
             'food_stew': 'item_food_stew'
         };
         if (keyMap[rawKey]) return keyMap[rawKey];
@@ -1686,6 +1698,7 @@ class HUDScene extends Phaser.Scene {
                 if (item.id === 'hatchet' || item.id === 'pickaxe_miner') return 'tool';
                 if (item.id === 'reinforced_staff' || item.id === 'sword_iron') return 'weapon';
                 if (item.id === 'armor_leather') return 'armor';
+                if (item.id === 'amulet_sun') return 'accessory';
                 return null;
             };
             content = `Or : ${gs.player.gold} G   |   HP : ${gs.player.hp}/${gs.player.maxHp}   |   Nv. ${gs.player.level}\n\nObjets :\n`;
@@ -1761,6 +1774,8 @@ class HUDScene extends Phaser.Scene {
             });
             sortedQuests.forEach(q => {
                 const statusIcon = q.status === "completed" ? "[✓]" : "[ ]";
+                const horizonMap = { short: '[Court]', medium: '[Moyen]', long: '[Long]' };
+                const horizonTag = horizonMap[q.horizon] ? `${horizonMap[q.horizon]} ` : '';
                 const isVillageOnly = q.id === 'q1' && (activeMap === 'Clairiere' || activeMap === 'ClearingCabin');
                 const regionTag = isVillageOnly ? " (Village)" : "";
                 let stepTag = "";
@@ -1770,7 +1785,7 @@ class HUDScene extends Phaser.Scene {
                     stepTag = ` (${(q.stepIndex || 0) + 1}/${q.steps.length})`;
                     if (st && st.objectiveText) desc = st.objectiveText;
                 }
-                content += `${statusIcon} ${q.title}${stepTag}${regionTag}\n    ${desc}\n\n`;
+                content += `${statusIcon} ${horizonTag}${q.title}${stepTag}${regionTag}\n    ${desc}\n\n`;
             });
         } else if (type === "CRAFTING" || type === "WORKBENCH") {
             const recipes = this._getAvailableRecipes();
@@ -1778,10 +1793,16 @@ class HUDScene extends Phaser.Scene {
             if (this.menuSelectionIndex >= recipes.length) this.menuSelectionIndex = 0;
 
             const isWorkbench = (type === "WORKBENCH");
-            const maxCraftKey = Math.min(7, Math.max(1, recipes.length));
+            const maxCraftKey = Math.min(9, Math.max(1, recipes.length));
+            const maxVisible = 6;
+            const startIdx = recipes.length > maxVisible
+                ? Math.max(0, Math.min(this.menuSelectionIndex - (maxVisible - 1), recipes.length - maxVisible))
+                : 0;
+            const visibleRecipes = recipes.slice(startIdx, startIdx + maxVisible);
+            const scrollHint = recipes.length > maxVisible ? `  (↑/↓ ${startIdx + 1}-${startIdx + visibleRecipes.length}/${recipes.length})` : '';
             content += (isWorkbench
-                ? "Atelier : choisissez une recette (Souris/Clavier/Manette)\n\n"
-                : `Choisissez une recette (touches 1-${maxCraftKey} ou clic) :\n\n`);
+                ? `Atelier : choisissez une recette${scrollHint}\n\n`
+                : `Choisissez une recette (1-${maxCraftKey} ou clic)${scrollHint} :\n\n`);
 
             const getOwned = (id) => {
                 const f = gs.inventory.find(i => i.id === id);
@@ -1789,8 +1810,8 @@ class HUDScene extends Phaser.Scene {
             };
             const resNames = { wood: 'Bois', stone: 'Pierre', herb: 'Herbe', fiber: 'Fibre', berry: 'Baie', copper: 'Cuivre', crystal: 'Cristal' };
 
-            const compactMode = recipes.length >= 6;
-            const rowStep = compactMode ? 39 : 48;
+            const compactMode = visibleRecipes.length >= 6;
+            const rowStep = compactMode ? 42 : 48;
             const rowBaseY = compactMode ? 132 : 140;
             if (this.menuContent && typeof this.menuContent.setFontSize === 'function') {
                 this.menuContent.setFontSize(compactMode ? '9px' : '10px');
@@ -1799,17 +1820,27 @@ class HUDScene extends Phaser.Scene {
                 this.menuContent.setLineSpacing(compactMode ? 4 : 6);
             }
 
-            recipes.forEach((recipe, idx) => {
-                const rowY = rowBaseY + idx * rowStep;
+            visibleRecipes.forEach((recipe, localIdx) => {
+                const idx = startIdx + localIdx;
+                const rowY = rowBaseY + localIdx * rowStep;
                 const sel = this.menuSelectionIndex === idx ? "> " : "  ";
                 const canCraft = this._canCraftRecipe(recipe);
-                const statusTag = canCraft ? "[PRÊT ✓]" : "[MANQUE ✗]";
+                const statusTag = canCraft ? "[PRÊT]" : "[MANQUE]";
                 const costStr = (recipe.cost || []).map(c => `${c.qty} ${resNames[c.id] || c.id}`).join(', ');
-                const statHint = recipe.result && recipe.result.damageBonus
-                    ? ` (+${recipe.result.damageBonus} ATQ)`
-                    : (recipe.result && recipe.result.defenseBonus
-                        ? ` (+${recipe.result.defenseBonus} DÉF)`
-                        : (recipe.result && recipe.result.harvestBonus ? ' (+1 Récolte)' : ''));
+                let statHint = '';
+                if (recipe.result) {
+                    if (recipe.result.damageBonus && recipe.result.defenseBonus) {
+                        statHint = ` (+${recipe.result.damageBonus} ATQ, +${recipe.result.defenseBonus} DÉF)`;
+                    } else if (recipe.result.damageBonus) {
+                        statHint = ` (+${recipe.result.damageBonus} ATQ)`;
+                    } else if (recipe.result.defenseBonus) {
+                        statHint = ` (+${recipe.result.defenseBonus} DÉF)`;
+                    } else if (recipe.result.harvestBonus) {
+                        statHint = ' (+1 Récolte)';
+                    } else if (recipe.id === 'food_stew') {
+                        statHint = ' (+50 PV/END)';
+                    }
+                }
 
                 if (!isWorkbench && (recipe.id === 'bridge' || recipe.id === 'potion')) {
                     this.createItemIcon(74, rowY, recipe.id);
@@ -1829,18 +1860,19 @@ class HUDScene extends Phaser.Scene {
             const stoneQty = getOwned('stone');
             const herbQty = getOwned('herb');
             const fiberQty = getOwned('fiber');
+            const berryQty = getOwned('berry');
             const copperQty = getOwned('copper');
             const showCopper = copperQty > 0 || (Array.isArray(gs.unlockedRecipes) && gs.unlockedRecipes.includes('sword_iron'));
 
-            const resY = Math.min(450, rowBaseY + recipes.length * rowStep + (compactMode ? 36 : 32));
-            content += (compactMode ? "\nRessources disponibles :\n" : "Ressources disponibles :\n");
+            const resY = Math.min(448, rowBaseY + visibleRecipes.length * rowStep + 34);
+            content += "\nRessources disponibles :\n";
             const resItems = showCopper
                 ? [
                     { id: 'wood', label: `${woodQty} Bois`, x: 66 },
                     { id: 'stone', label: `${stoneQty} Pierre`, x: 196 },
                     { id: 'herb', label: `${herbQty} Herbe`, x: 336 },
                     { id: 'copper', label: `${copperQty} Cuivre`, x: 468 },
-                    { id: 'fiber', label: `${fiberQty} Fibre`, x: 604 }
+                    { id: 'berry', label: `${berryQty} Baie`, x: 604 }
                 ]
                 : [
                     { id: 'wood', label: `${woodQty} Bois`, x: 74 },
@@ -1920,16 +1952,17 @@ class HUDScene extends Phaser.Scene {
             content += "Attaque / Défense: " + effDmg + " ATQ / " + effDef + " DÉF\n\n";
             content += "Outil équipé     : " + (eq.tool ? `${eq.tool.name} (+1 récolte)` : "Aucun") + "\n";
             content += "Arme équipée     : " + (eq.weapon ? `${eq.weapon.name} (+${eq.weapon.damageBonus || 0} ATQ)` : "Aucune") + "\n";
-            content += "Armure équipée   : " + (eq.armor ? `${eq.armor.name} (+${eq.armor.defenseBonus || 0} DÉF)` : "Aucune") + "\n\n";
+            content += "Armure équipée   : " + (eq.armor ? `${eq.armor.name} (+${eq.armor.defenseBonus || 0} DÉF)` : "Aucune") + "\n";
+            content += "Accessoire       : " + (eq.accessory ? `${eq.accessory.name} (+${eq.accessory.damageBonus || 0} ATQ/+${eq.accessory.defenseBonus || 0} DÉF)` : "Aucun") + "\n\n";
             const sel0 = this.menuSelectionIndex === 0 ? '> ' : '  ';
             const sel1 = this.menuSelectionIndex === 1 ? '> ' : '  ';
-            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
-            const motionStr = acc.reducedMotion ? '[ACTIVÉ ✓]' : '[DÉSACTIVÉ ✗]';
+            const shakeStr = acc.cameraShakeEnabled !== false ? '[ACTIF]' : '[INACTIF]';
+            const motionStr = acc.reducedMotion ? '[ACTIF]' : '[INACTIF]';
             content += `${sel0}[1] Secousses caméra : ${shakeStr}\n`;
             content += `${sel1}[2] Animations réduites : ${motionStr}`;
 
-            this._addMenuButton(560, 326, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
-            this._addMenuButton(560, 344, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
+            this._addMenuButton(560, 344, '[Basculer 1]', () => this._toggleAccessibility('cameraShakeEnabled'), { fontSize: '9px' });
+            this._addMenuButton(560, 362, '[Basculer 2]', () => this._toggleAccessibility('reducedMotion'), { fontSize: '9px' });
         } else if (type === "PAUSE") {
             const acc = gs.accessibility || { cameraShakeEnabled: true, reducedMotion: false };
             const sel = (idx) => (this.menuSelectionIndex === idx ? "> " : "  ");

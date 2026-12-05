@@ -5,6 +5,7 @@
 const QuestsData = {
     first_steps: {
         id: 'first_steps',
+        horizon: 'short',
         title: 'Premiers Pas dans la Clairière',
         desc: 'Explorer les environs',
         status: 'not_started',
@@ -86,6 +87,7 @@ const QuestsData = {
     },
     leave_clearing: {
         id: 'leave_clearing',
+        horizon: 'short',
         title: 'Quitter la Clairière des Premiers Pas',
         desc: 'Emprunter la sortie de la Clairière des Premiers Pas',
         status: 'not_started',
@@ -107,6 +109,7 @@ const QuestsData = {
     },
     q1: {
         id: 'q1',
+        horizon: 'short',
         title: "L'Eveil du Héros",
         desc: "Parlez à l'Ancien du village.",
         status: 'active',
@@ -115,6 +118,7 @@ const QuestsData = {
     },
     sanctuary_forge: {
         id: 'sanctuary_forge',
+        horizon: 'medium',
         title: 'Les Runes du Sanctuaire',
         desc: "Activer l'Autel Runique du Sanctuaire Ancien (au sud du pont)",
         status: 'not_started',
@@ -139,8 +143,36 @@ const QuestsData = {
         reward: {
             xp: 100,
             gold: 40,
+            unlockRecipes: ['amulet_sun'],
             items: [
                 { id: 'potion', name: 'Potion de Soin', qty: 2, iconKey: 'item_potion' }
+            ]
+        }
+    },
+    guardian_trial: {
+        id: 'guardian_trial',
+        horizon: 'long',
+        title: "L'Épreuve du Gardien",
+        desc: 'Terrasser le Gardien des Lieux dans les Ruines du Sud',
+        status: 'not_started',
+        stepIndex: 0,
+        stepProgress: 0,
+        steps: [
+            {
+                id: 'defeat_boss_guardian',
+                title: 'Vaincre le Gardien des Lieux',
+                objectiveText: 'Préparez votre équipement et vainquez le Gardien des Lieux (Ruines du Sud)',
+                type: 'defeat',
+                target: 'boss_guardian',
+                countNeeded: 1,
+                counterLabel: 'Gardien vaincu'
+            }
+        ],
+        reward: {
+            xp: 120,
+            gold: 60,
+            items: [
+                { id: 'food_stew', name: 'Ragoût du Voyageur', qty: 2, iconKey: 'item_food_stew' }
             ]
         }
     }
