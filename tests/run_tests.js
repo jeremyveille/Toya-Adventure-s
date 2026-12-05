@@ -147,7 +147,13 @@ function runTests() {
     const resSoundtrack = child_process.spawnSync(process.execPath, [suiteSoundtrackPath], { stdio: 'inherit' });
     const suiteSoundtrackPassed = resSoundtrack.status === 0;
 
-    // --- 8. AGGREGATED REPORT ---
+    // --- 8. 100% MOUSE UX/UI & GAMEPLAY SUITE (18 TESTS) ---
+    console.log("\n--- 8. 100% MOUSE UX/UI & GAMEPLAY SUITE (18 TESTS) ---");
+    const suiteMouseUxPath = path.join(__dirname, 'test_mouse_ux_suite.js');
+    const resMouseUx = child_process.spawnSync(process.execPath, [suiteMouseUxPath], { stdio: 'inherit' });
+    const suiteMouseUxPassed = resMouseUx.status === 0;
+
+    // --- 9. AGGREGATED REPORT ---
     const totalLegacy = legacyPassed + legacyFailed;
     const total25d = 52;
     const passed25d = suite25dPassed ? 52 : 0;
@@ -173,9 +179,13 @@ function runTests() {
     const passedSoundtrack = suiteSoundtrackPassed ? 10 : 0;
     const failedSoundtrack = suiteSoundtrackPassed ? 0 : 10;
 
-    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack;
-    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack;
-    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack;
+    const totalMouseUx = 18;
+    const passedMouseUx = suiteMouseUxPassed ? 18 : 0;
+    const failedMouseUx = suiteMouseUxPassed ? 0 : 18;
+
+    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack + totalMouseUx;
+    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack + passedMouseUx;
+    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack + failedMouseUx;
 
     console.log("\n================================================================================");
     console.log("                  GRAND TOTAL TEST EXECUTION SUMMARY");
@@ -187,13 +197,14 @@ function runTests() {
     console.log(`  5. Intro Clearing E2E Suite       : ${passedIntro} / ${totalIntro} PASS`);
     console.log(`  6. SpriteKiln Overhaul QA Suite   : ${passedSpriteKiln} / ${totalSpriteKiln} PASS`);
     console.log(`  7. Adaptive Soundtrack Suite      : ${passedSoundtrack} / ${totalSoundtrack} PASS`);
+    console.log(`  8. 100% Mouse UX/UI Suite         : ${passedMouseUx} / ${totalMouseUx} PASS`);
     console.log("--------------------------------------------------------------------------------");
     console.log(`  TOTAL TESTS AGGREGATED            : ${grandTotal}`);
     console.log(`  TOTAL PASSED                      : ${grandPassed}`);
     console.log(`  TOTAL FAILED                      : ${grandFailed}`);
     console.log("================================================================================");
 
-    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed) {
+    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed || !suiteMouseUxPassed) {
         console.error("\n>>> EXECUTION COMPLETED WITH FAILURES <<<\n");
         process.exit(1);
     } else {
