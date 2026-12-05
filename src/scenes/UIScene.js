@@ -34,13 +34,13 @@ class UIScene extends Phaser.Scene {
         };
         this._drawFantasyBox(this.graphics, 10, 450, 780, 140, 0.96);
 
-        // Zone de message (police pixel-art harmonisée avec HUDScene)
-        this.messageText = this.add.text(28, 468, "", {
+        // Zone de message (police pixel-art harmonisée avec HUDScene, strictement au-dessus de la barre PV y=520)
+        this.messageText = this.add.text(28, 464, "", {
             color: '#f5ead0',
-            fontSize: '11px',
+            fontSize: '10px',
             fontFamily: '"Press Start 2P", monospace',
             wordWrap: { width: 365 },
-            lineSpacing: 6,
+            lineSpacing: 4,
             stroke: '#000',
             strokeThickness: 2
         });

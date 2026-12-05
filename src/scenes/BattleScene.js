@@ -447,7 +447,7 @@ class BattleScene extends Phaser.Scene {
                 window.audioManager.play('boss_charge');
             }
             this.updateUIBars();
-            this.events.emit('Message', `PHASE 2 — Le Gardien brise son sceau et charge Lame Sismique ! [Défendre] conseillé !`);
+            this.events.emit('Message', `PHASE 2 ! Lame Sismique chargée !\n[Défendre] pour parer & contrer !`);
             this.time.delayedCall(1400, () => this.events.emit('EnableMenu'));
             return;
         }
@@ -465,7 +465,7 @@ class BattleScene extends Phaser.Scene {
                 window.audioManager.play('boss_charge');
             }
             this.updateUIBars();
-            this.events.emit('Message', `Le Gardien concentre une Lame Sismique ! Choisissez [Défendre] pour parer et contrer !`);
+            this.events.emit('Message', `Lame Sismique en charge !\n[Défendre] pour parer & contrer !`);
             this.time.delayedCall(1200, () => this.events.emit('EnableMenu'));
             return;
         }
@@ -527,7 +527,7 @@ class BattleScene extends Phaser.Scene {
                     if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
                         window.audioManager.play('parry');
                     }
-                    this.events.emit('Message', `PARADE PARFAITE ! +12 PM et Contre-Éclair (-${counterDmg} PV au Gardien) !`);
+                    this.events.emit('Message', `PARADE PARFAITE ! +12 PM\nContre-Éclair (-${counterDmg} PV) !`);
                 } else if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
                     window.audioManager.play('hurt');
                 }
