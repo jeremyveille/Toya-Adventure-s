@@ -563,6 +563,38 @@ class AudioManager {
                 gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.01 * sfxScale), now + 0.08);
                 osc.start(now);
                 osc.stop(now + 0.08);
+            } else if (type === 'dodge') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(120, now + 0.11);
+                gain.gain.setValueAtTime(0.075 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.005 * sfxScale), now + 0.11);
+                osc.start(now);
+                osc.stop(now + 0.11);
+            } else if (type === 'heavy_hit') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+                gain.gain.setValueAtTime(0.14 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.008 * sfxScale), now + 0.16);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            } else if (type === 'parry') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1480, now + 0.14);
+                gain.gain.setValueAtTime(0.11 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.006 * sfxScale), now + 0.14);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } else if (type === 'boss_charge') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(110, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.32);
+                gain.gain.setValueAtTime(0.09 * sfxScale, now);
+                gain.gain.linearRampToValueAtTime(0.005 * sfxScale, now + 0.34);
+                osc.start(now);
+                osc.stop(now + 0.34);
             } else if (type === 'hurt') {
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(180, now);

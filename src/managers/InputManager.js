@@ -17,6 +17,7 @@ const InputActions = {
     MOVE_LEFT: 'MOVE_LEFT',
     MOVE_RIGHT: 'MOVE_RIGHT',
     ATTACK: 'ATTACK',
+    DODGE: 'DODGE',
     INTERACT: 'INTERACT',
     SECONDARY_ACTION: 'SECONDARY_ACTION',
     SPRINT: 'SPRINT',
@@ -43,6 +44,7 @@ const DEFAULT_INPUT_PREFERENCES = {
         MOVE_LEFT: ['Q', 'A', 'LEFT'],
         MOVE_RIGHT: ['D', 'RIGHT'],
         ATTACK: ['SPACE'],
+        DODGE: ['CTRL', 'V'],
         INTERACT: ['E'],
         SECONDARY_ACTION: ['F'],
         SPRINT: ['SHIFT'],
@@ -83,6 +85,7 @@ const ACTION_GAMEPAD_MAP = {
     CONFIRM: [GAMEPAD_BUTTONS.A_CROSS],
     CANCEL: [GAMEPAD_BUTTONS.B_CIRCLE],
     ATTACK: [GAMEPAD_BUTTONS.X_SQUARE],
+    DODGE: [GAMEPAD_BUTTONS.B_CIRCLE],
     INVENTORY: [GAMEPAD_BUTTONS.Y_TRIANGLE],
     SPRINT: [GAMEPAD_BUTTONS.R1_RB, GAMEPAD_BUTTONS.L3],
     SECONDARY_ACTION: [GAMEPAD_BUTTONS.R2_RT],
@@ -802,6 +805,7 @@ class InputManager {
                 case InputActions.CONFIRM:
                     return isPS ? 'Croix' : 'A';
                 case InputActions.CANCEL:
+                case InputActions.DODGE:
                     return isPS ? 'Rond' : 'B';
                 case InputActions.ATTACK:
                     return isPS ? 'Carré' : 'X';
@@ -834,6 +838,7 @@ class InputManager {
 
         // Keyboard / Mouse labels
         if (action === InputActions.ATTACK) return 'Clic / Espace';
+        if (action === InputActions.DODGE) return 'Ctrl / V';
         if (action === InputActions.SECONDARY_ACTION) return 'Clic Droit';
         const keys = this.preferences.bindings[action];
         if (!keys || keys.length === 0) return '?';

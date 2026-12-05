@@ -56,10 +56,29 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._footstepAccumMs = 0;
         this.speed = 250;
         this.isAttacking = false;
+        this.isDodging = false;
+        this.canDodge = true;
+        this.dodgeCost = 24;
+        this.dodgeSpeed = 430;
+        this.dodgeDurationMs = 240;
+        this.dodgeCooldownMs = 520;
+        this._dodgeDir = { x: 0, y: 1 };
+        this._dodgeTimer = null;
+        this._dodgeCooldownTimer = null;
         this.isInvulnerable = false;
+        this._hurtInvulnActive = false;
         this.canAttack = true;
         this.attackWindowMs = 150;
-        this.attackCooldownMs = 400;
+        this.attackCooldownMs = 360;
+        this.comboStep = 0;
+        this.attackDamageMultiplier = 1.0;
+        this.isHeavySwing = false;
+        this.lastAttackDir = { x: 0, y: 1 };
+        this._lastAttackEndAt = 0;
+        this._comboResetWindowMs = 750;
+        this._bufferedAction = null;
+        this._bufferExpiresAt = 0;
+        this._lungeUntil = 0;
         this._attackWindowTimer = null;
         this._attackCooldownTimer = null;
         this._hurtTintTimer = null;
@@ -78,6 +97,8 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this.keys = scene.input.keyboard.addKeys('Z,Q,S,D');
         this.spaceBar = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
         this.shiftKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT);
+        this.ctrlKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.CTRL);
+        this.vKey = scene.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.V);
 
         // Zone d'interaction (pour parler, ouvrir des coffres)
         this.interactionHitbox = scene.add.zone(0, 0, 40, 40);
@@ -362,16 +383,59 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         const dtSec = Math.min(0.1, Math.max(0.001, (typeof deltaMs === 'number' && Number.isFinite(deltaMs) ? deltaMs : 16) / 1000));
+        const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+            ? this.scene.time.now
+            : Date.now();
+        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
+
+        // Détection esquive (Ctrl / V / Manette B-Rond) — autorisée même en fin d'attaque (annulation fluide)
+        const dodgeJustPressed = Boolean(
+            Phaser.Input.Keyboard.JustDown(this.ctrlKey) ||
+            Phaser.Input.Keyboard.JustDown(this.vKey) ||
+            (im && typeof im.justDown === 'function' && im.justDown('DODGE'))
+        );
+
+        // Pendant une roulade / esquive active : maintient la vélocité d'esquive et la mise à jour profondeur
+        if (this.isDodging) {
+            this.setVelocity(this._dodgeDir.x * this.dodgeSpeed, this._dodgeDir.y * this.dodgeSpeed);
+            this._updateInteractionHitbox();
+            this.setDepth(Math.floor(this.y));
+            this.syncEquipmentLayers();
+            // Input buffering : mémoriser une attaque pressée pendant les dernières frames d'esquive
+            const bufAtk = Phaser.Input.Keyboard.JustDown(this.spaceBar) || Boolean(im && im.justDown('ATTACK'));
+            if (bufAtk) {
+                this._bufferedAction = { type: 'attack', aimDir: null };
+                this._bufferExpiresAt = nowMs + 160;
+            }
+            return;
+        }
 
         if (this.isAttacking) {
-            this.setVelocity(0); // On ne bouge pas pendant qu'on donne un coup d'épée
+            if (dodgeJustPressed && this.canDodge && this.stamina >= this.dodgeCost) {
+                if (this.performDodge()) return;
+            }
+            // Conserve le micro-élan avant de 65ms au début du coup, puis stabilise Toya
+            if (!this._lungeUntil || nowMs >= this._lungeUntil) {
+                this.setVelocity(0);
+            }
+            // Maintient la hitbox d'arme synchronisée avec le déplacement de Toya pendant l'élan
+            if (this.weaponHitbox && this.lastAttackDir) {
+                const atkOff = this.isHeavySwing ? 44 : 38;
+                this.weaponHitbox.x = this.x + this.lastAttackDir.x * atkOff;
+                this.weaponHitbox.y = (this.y - 12) + this.lastAttackDir.y * atkOff;
+            }
+            // Input buffering pour enchaîner le combo de façon fluide
+            const bufAtk = Phaser.Input.Keyboard.JustDown(this.spaceBar) || Boolean(im && im.justDown('ATTACK'));
+            if (bufAtk) {
+                this._bufferedAction = { type: 'attack', aimDir: null };
+                this._bufferExpiresAt = nowMs + 150;
+            }
+            this.setDepth(Math.floor(this.y));
+            this.syncEquipmentLayers();
             return;
         }
 
         // Laisser le recul (knockback) s'exprimer sur une courte fenêtre (~140ms) sans l'écraser dès la frame suivante
-        const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
-            ? this.scene.time.now
-            : Date.now();
         if (this._knockbackUntil && nowMs < this._knockbackUntil) {
             this._updateInteractionHitbox();
             this.setDepth(Math.floor(this.y));
@@ -380,9 +444,20 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
         this._knockbackUntil = 0;
 
+        // Déclenche une action mise en buffer dès que Toya redevient disponible
+        if (this._bufferedAction && nowMs <= this._bufferExpiresAt) {
+            const pending = this._bufferedAction;
+            if (pending.type === 'attack' && this.canAttack) {
+                this._bufferedAction = null;
+                this.performActionAttack(pending.aimDir);
+                return;
+            }
+        } else if (this._bufferedAction && nowMs > this._bufferExpiresAt) {
+            this._bufferedAction = null;
+        }
+
         this.setVelocity(0);
         let isMoving = false;
-        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
         const wantsSprint = Boolean(this.shiftKey.isDown || (im && im.isDown('SPRINT')));
         const canSprint = !this._staminaExhausted && this.stamina > 1;
         const isSprinting = wantsSprint && canSprint;
@@ -403,6 +478,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 if (moveX === 0 && imMove.x !== 0) moveX = imMove.x;
                 if (moveY === 0 && imMove.y !== 0) moveY = imMove.y;
             }
+        }
+
+        if (dodgeJustPressed && this.performDodge(moveX, moveY)) {
+            return;
         }
 
         if (moveX !== 0 || moveY !== 0) {
@@ -504,8 +583,9 @@ class Player extends Phaser.Physics.Arcade.Sprite {
     }
 
     takeDamage(amount, sourceX = null, sourceY = null) {
-        if (!this.active || this.isInvulnerable) return false;
+        if (!this.active || this.isInvulnerable || this.isDodging) return false;
         this.isInvulnerable = true;
+        this._hurtInvulnActive = true;
 
         const rawDmg = (typeof amount === 'number' && Number.isFinite(amount)) ? Math.max(0, amount) : 0;
         const gsRef = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
@@ -558,56 +638,222 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 if (this.active) this.clearTint();
             });
             this._invulnTimer = this.scene.time.delayedCall(600, () => {
-                if (this.active) this.isInvulnerable = false;
+                this._hurtInvulnActive = false;
+                if (this.active && !this.isDodging) this.isInvulnerable = false;
             });
         } else {
+            this._hurtInvulnActive = false;
             this.isInvulnerable = false;
         }
         return true;
     }
 
+    /**
+     * Esquive équilibrée avec i-frames, consommation d'endurance, nuage de poussière et cooldown.
+     */
+    performDodge(inputX = 0, inputY = 0) {
+        if (!this.active || this.isDodging || !this.canDodge) return false;
+        if (this.stamina < this.dodgeCost) return false;
+
+        // Annule proprement une attaque en cours pour un game feel ultra-réactif
+        if (this.isAttacking) {
+            this.isAttacking = false;
+            if (this.weaponHitbox && this.weaponHitbox.body && typeof this.weaponHitbox.body.setEnable === 'function') {
+                this.weaponHitbox.body.setEnable(false);
+            }
+            if (this._attackWindowTimer && typeof this._attackWindowTimer.remove === 'function') {
+                this._attackWindowTimer.remove();
+                this._attackWindowTimer = null;
+            }
+        }
+
+        let dx = (typeof inputX === 'number' && Number.isFinite(inputX)) ? inputX : 0;
+        let dy = (typeof inputY === 'number' && Number.isFinite(inputY)) ? inputY : 0;
+        if (Math.abs(dx) < 1e-3 && Math.abs(dy) < 1e-3) {
+            dx = this.facing === 'right' ? 1 : (this.facing === 'left' ? -1 : 0);
+            dy = this.facing === 'down' ? 1 : (this.facing === 'up' ? -1 : 0);
+        }
+        const len = Math.hypot(dx, dy) || 1;
+        dx /= len;
+        dy /= len;
+
+        this._dodgeDir = { x: dx, y: dy };
+        if (Math.abs(dx) >= Math.abs(dy)) {
+            this.facing = dx >= 0 ? 'right' : 'left';
+        } else {
+            this.facing = dy >= 0 ? 'down' : 'up';
+        }
+        this.facing8 = Player.resolveFacing8(dx, dy, Player.facing4To8(this.facing));
+
+        this.stamina = Math.max(0, this.stamina - this.dodgeCost);
+        if (this.stamina <= 0.5) this._staminaExhausted = true;
+        if (typeof window !== 'undefined' && window.gameState && window.gameState.player) {
+            window.gameState.player.stamina = Math.round(this.stamina);
+        }
+
+        this.isDodging = true;
+        this.canDodge = false;
+        this.isInvulnerable = true;
+        this.setVelocity(dx * this.dodgeSpeed, dy * this.dodgeSpeed);
+        if (typeof this.setAlpha === 'function') this.setAlpha(0.78);
+
+        if (this.useSpriteKilnToya && this.anims && this.scene && this.scene.anims && this.scene.anims.exists(`toya-dodge-${this.facing}`)) {
+            this.anims.play(`toya-dodge-${this.facing}`, true);
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('dodge');
+        }
+        if (typeof window !== 'undefined' && window.inputManager && typeof window.inputManager.vibrate === 'function') {
+            window.inputManager.vibrate('light');
+        }
+
+        // Nuage de poussière pixel-art au départ de l'esquive (respecte reducedMotion)
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const reducedMotion = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
+        if (!reducedMotion && this.scene && this.scene.add) {
+            const hasDust = Boolean(this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists('vfx_dust'));
+            if (hasDust && typeof this.scene.add.sprite === 'function') {
+                if (this.scene.anims && typeof this.scene.anims.exists === 'function' && !this.scene.anims.exists('fx-dust-play') && typeof this.scene.anims.create === 'function') {
+                    this.scene.anims.create({
+                        key: 'fx-dust-play',
+                        frames: this.scene.anims.generateFrameNumbers('vfx_dust', { start: 0, end: 3 }),
+                        frameRate: 18,
+                        repeat: 0
+                    });
+                }
+                const dust = this.scene.add.sprite(Math.round(this.x), Math.round(this.y - 4), 'vfx_dust', 0);
+                if (typeof dust.setDepth === 'function') dust.setDepth(Math.floor(this.y) - 0.2);
+                if (dust.anims && typeof dust.play === 'function' && this.scene.anims.exists('fx-dust-play')) {
+                    dust.play('fx-dust-play');
+                }
+                if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                    this.scene.time.delayedCall(220, () => { if (dust && typeof dust.destroy === 'function') dust.destroy(); });
+                } else if (typeof dust.destroy === 'function') {
+                    dust.destroy();
+                }
+            }
+        }
+
+        const finishDodge = () => {
+            this._dodgeTimer = null;
+            this.isDodging = false;
+            if (!this._hurtInvulnActive) this.isInvulnerable = false;
+            if (this.active) {
+                if (typeof this.setAlpha === 'function') this.setAlpha(1);
+                this.setVelocity(0);
+                this._applyIdleFrame();
+            }
+        };
+        const finishCooldown = () => {
+            this._dodgeCooldownTimer = null;
+            this.canDodge = true;
+        };
+
+        if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+            if (this._dodgeTimer && typeof this._dodgeTimer.remove === 'function') this._dodgeTimer.remove();
+            if (this._dodgeCooldownTimer && typeof this._dodgeCooldownTimer.remove === 'function') this._dodgeCooldownTimer.remove();
+            this._dodgeTimer = this.scene.time.delayedCall(this.dodgeDurationMs, finishDodge);
+            this._dodgeCooldownTimer = this.scene.time.delayedCall(this.dodgeCooldownMs, finishCooldown);
+        } else {
+            finishDodge();
+            finishCooldown();
+        }
+        return true;
+    }
+
     performActionAttack(aimDir = null) {
-        if (!this.active || this.isAttacking || !this.canAttack) return false;
+        if (!this.active || this.isAttacking || this.isDodging || !this.canAttack) return false;
+
+        const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+            ? this.scene.time.now
+            : Date.now();
+        if (this._lastAttackEndAt && (nowMs - this._lastAttackEndAt) <= this._comboResetWindowMs) {
+            this.comboStep = (this.comboStep % 3) + 1;
+        } else {
+            this.comboStep = 1;
+        }
+        const isHeavy = this.comboStep === 3;
+        this.isHeavySwing = isHeavy;
+        this.attackDamageMultiplier = isHeavy ? 1.35 : 1.0;
 
         this.isAttacking = true;
         this.canAttack = false;
-        this.setVelocity(0);
 
         if (aimDir && (aimDir.source === 'mouse' || aimDir.source === 'rightStick') && aimDir.facing) {
             this.facing = aimDir.facing;
         }
 
-        if (this.anims && typeof this.anims.play === 'function') {
-            this.anims.play(`attack-${this.facing}`, true);
-        }
-        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-            window.audioManager.play('attack');
-        }
-
-        // On positionne la hitbox devant le joueur selon sa direction (ou l'orientation souris/stick droit)
-        const offset = 40;
         let dirX = this.facing === 'right' ? 1 : this.facing === 'left' ? -1 : 0;
         let dirY = this.facing === 'down' ? 1 : this.facing === 'up' ? -1 : 0;
         if (aimDir && (aimDir.source === 'mouse' || aimDir.source === 'rightStick')) {
             dirX = aimDir.x;
             dirY = aimDir.y;
         }
+        const dLen = Math.hypot(dirX, dirY) || 1;
+        dirX /= dLen;
+        dirY /= dLen;
+        this.lastAttackDir = { x: dirX, y: dirY };
+        this.facing8 = Player.resolveFacing8(dirX, dirY, Player.facing4To8(this.facing));
+
+        // Micro-élan vers l'avant (65ms) pour donner de l'allonge et du poids à la frappe
+        const lungeSpeed = isHeavy ? 115 : 80;
+        this.setVelocity(dirX * lungeSpeed, dirY * lungeSpeed);
+        this._lungeUntil = nowMs + 65;
+
+        const heavyAnimKey = `toya-attack_heavy-${this.facing}`;
+        if (this.anims && typeof this.anims.play === 'function') {
+            if (isHeavy && this.useSpriteKilnToya && this.scene && this.scene.anims && this.scene.anims.exists(heavyAnimKey)) {
+                this.anims.play(heavyAnimKey, true);
+            } else {
+                this.anims.play(`attack-${this.facing}`, true);
+            }
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('attack');
+        }
+
+        // Hitbox directionnelle calibrée (horizontale ou verticale, élargie sur la 3e frappe lourde)
+        const offset = isHeavy ? 44 : 38;
+        const isHoriz = Math.abs(dirX) >= Math.abs(dirY);
+        const hbW = isHoriz ? (isHeavy ? 88 : 74) : (isHeavy ? 64 : 54);
+        const hbH = isHoriz ? (isHeavy ? 64 : 54) : (isHeavy ? 88 : 74);
         if (this.weaponHitbox) {
+            if (typeof this.weaponHitbox.setSize === 'function') {
+                this.weaponHitbox.setSize(hbW, hbH);
+            } else {
+                this.weaponHitbox.width = hbW;
+                this.weaponHitbox.height = hbH;
+            }
             this.weaponHitbox.x = this.x + dirX * offset;
             this.weaponHitbox.y = (this.y - 12) + dirY * offset;
-            if (this.weaponHitbox.body && typeof this.weaponHitbox.body.setEnable === 'function') {
-                this.weaponHitbox.body.setEnable(true);
+            if (this.weaponHitbox.body) {
+                if (typeof this.weaponHitbox.body.setSize === 'function') {
+                    this.weaponHitbox.body.setSize(hbW, hbH);
+                }
+                if (typeof this.weaponHitbox.body.setEnable === 'function') {
+                    this.weaponHitbox.body.setEnable(true);
+                }
             }
         }
 
+        const activeMs = isHeavy ? Math.max(this.attackWindowMs, 195) : this.attackWindowMs;
+        const cooldownMs = isHeavy ? Math.max(this.attackCooldownMs, 420) : Math.min(this.attackCooldownMs, 340);
+
         const endActiveWindow = () => {
             this.isAttacking = false;
+            this._lungeUntil = 0;
+            this._lastAttackEndAt = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+                ? this.scene.time.now
+                : Date.now();
             if (this.weaponHitbox && this.weaponHitbox.body && typeof this.weaponHitbox.body.setEnable === 'function') {
                 this.weaponHitbox.body.setEnable(false); // Désactive la hitbox
             }
-            if (this.active && this.anims && typeof this.anims.stop === 'function') {
-                this.anims.stop();
-                this._applyIdleFrame();
+            if (this.active && !this.isDodging) {
+                this.setVelocity(0);
+                if (this.anims && typeof this.anims.stop === 'function') {
+                    this.anims.stop();
+                    this._applyIdleFrame();
+                }
             }
         };
         const endCooldown = () => {
@@ -621,8 +867,8 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             if (this._attackCooldownTimer && typeof this._attackCooldownTimer.remove === 'function') {
                 this._attackCooldownTimer.remove();
             }
-            this._attackWindowTimer = this.scene.time.delayedCall(this.attackWindowMs, endActiveWindow);
-            this._attackCooldownTimer = this.scene.time.delayedCall(this.attackCooldownMs, endCooldown);
+            this._attackWindowTimer = this.scene.time.delayedCall(activeMs, endActiveWindow);
+            this._attackCooldownTimer = this.scene.time.delayedCall(cooldownMs, endCooldown);
         } else {
             endActiveWindow();
             endCooldown();
@@ -658,6 +904,12 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             const slashSpr = this.scene.add.sprite(fxX, fxY, 'vfx_slash', 0);
             if (typeof slashSpr.setDepth === 'function') slashSpr.setDepth(this.depth + 2);
             else slashSpr.depth = this.depth + 2;
+            if (this.isHeavySwing) {
+                if (typeof slashSpr.setScale === 'function') slashSpr.setScale(1.25);
+                if (typeof slashSpr.setTint === 'function') slashSpr.setTint(0xffe37d);
+            } else if (this.comboStep === 2 && typeof slashSpr.setFlipY === 'function') {
+                slashSpr.setFlipY(true);
+            }
             const slashRot = Phaser.Math.DegToRad(baseRotation);
             if (typeof slashSpr.setRotation === 'function') slashSpr.setRotation(slashRot);
             else slashSpr.rotation = slashRot;
@@ -734,6 +986,14 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         if (this._actionAnimTimer && typeof this._actionAnimTimer.remove === 'function') {
             this._actionAnimTimer.remove();
             this._actionAnimTimer = null;
+        }
+        if (this._dodgeTimer && typeof this._dodgeTimer.remove === 'function') {
+            this._dodgeTimer.remove();
+            this._dodgeTimer = null;
+        }
+        if (this._dodgeCooldownTimer && typeof this._dodgeCooldownTimer.remove === 'function') {
+            this._dodgeCooldownTimer.remove();
+            this._dodgeCooldownTimer = null;
         }
         if (this.equipmentLayers) {
             if (!fromScene) {
