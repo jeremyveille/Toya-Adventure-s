@@ -248,6 +248,7 @@ const ASSET_KEYS = {
     UI_MINIMAP_FRAME: 'ui_minimap_frame',
     UI_HUD_FRAME: 'ui_hud_frame',
     UI_DIALOGUE_FRAME: 'ui_dialogue_frame',
+    UI_TOYA_PORTRAIT: 'ui_toya_portrait',
     UI_SKILL_SLASH: 'skill_slash',
     UI_SKILL_BOW: 'skill_bow',
     UI_SKILL_DODGE: 'skill_dodge',
@@ -1778,6 +1779,17 @@ const ASSET_MANIFEST = {
         height: 136,
         anchor: { x: 0, y: 0 },
         scale: 1.0
+    },
+    [ASSET_KEYS.UI_TOYA_PORTRAIT]: {
+        key: ASSET_KEYS.UI_TOYA_PORTRAIT,
+        path: 'assets/ui/toya_portrait.png',
+        category: 'ui',
+        type: 'image',
+        width: 48,
+        height: 48,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Portrait HUD de Toya'
     },
     ...[
         ['SLASH', 'skill_slash'],
