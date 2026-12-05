@@ -2838,25 +2838,34 @@ class WorldScene extends Phaser.Scene {
             return t;
         };
 
-        // 1. Déplacement naturel devant la cabane (disparaît dès les premiers pas)
+        // 1. Déplacement naturel 100 % souris devant la cabane (disparaît dès les premiers pas)
         addHint(5, 6.2, (m) => m && m.inputMode === 'gamepad'
             ? "Stick G : Bouger  |  RB : Courir"
-            : "ZQSD / Flèches : Bouger  |  Maj : Courir");
+            : "Clic gauche : marcher  |  Double-clic : courir");
         this.tutorialTexts[0].condition = () => Boolean(this.player && this.player.body && this.player.body.velocity.length() > 10);
         this.tutorialTexts[0].active = true;
         this.tutorialTexts[0].obj.setAlpha(1);
 
-        // 2. Récolte naturelle près du premier bois/buisson
-        addHint(7, 4.3, (m) => m ? m.getPrompt('INTERACT', 'Récolter') : "[E] Récolter");
-        this.tutorialTexts[1].triggerDist = 150;
+        // 2. Récolte intelligente par simple clic sur bois / pierre / herbe
+        addHint(7, 4.3, (m) => m && m.inputMode === 'gamepad'
+            ? m.getPrompt('INTERACT', 'Récolter')
+            : "Clic gauche : récolter bois / pierre");
+        this.tutorialTexts[1].triggerDist = 160;
         this.tutorialTexts[1].condition = () => Boolean(this.hasHarvestedResource);
 
-        // 3. Combat & Esquive à l'entrée du Vieux Sentier
-        addHint(20.2, 10.6, (m) => m
+        // 3. Établi & Inventaire à la souris
+        addHint(11.4, 9.0, (m) => m && m.inputMode === 'gamepad'
+            ? m.getPrompt('INTERACT', "Utiliser l'établi")
+            : "Clic Établi : fabriquer & équiper");
+        this.tutorialTexts[2].triggerDist = 170;
+        this.tutorialTexts[2].condition = () => Boolean(window.gameState && window.gameState.equipment && window.gameState.equipment.weapon);
+
+        // 4. Combat, Compétences & Esquive à l'entrée du Vieux Sentier
+        addHint(20.2, 10.6, (m) => m && m.inputMode === 'gamepad'
             ? `${m.getPrompt('ATTACK', 'Attaquer')}  |  ${m.getPrompt('DODGE', 'Esquiver')}`
-            : "[Espace/Clic] Attaquer  |  [Ctrl/V] Esquiver");
-        this.tutorialTexts[2].triggerDist = 180;
-        this.tutorialTexts[2].condition = () => Boolean(this.player && (this.player.isAttacking || this.player.isDodging));
+            : "Clic ennemi : attaquer  |  Barre bas : sort  |  Clic D : esquive");
+        this.tutorialTexts[3].triggerDist = 190;
+        this.tutorialTexts[3].condition = () => Boolean(this.hasUsedSkill || (this.player && (this.player.isAttacking || this.player.isDodging)));
     }
 
     setupTutorial() {

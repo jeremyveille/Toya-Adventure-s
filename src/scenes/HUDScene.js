@@ -259,6 +259,20 @@ class HUDScene extends Phaser.Scene {
         // 3c. Prompt contextuel bas (au-dessus d'ActionBar) & Bannière découverte
         this.contextPromptText = this.add.text(400, 524, "", { fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#161018dd', padding: { x: 8, y: 4 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
         this.contextPromptText.setVisible(false);
+        this.mouseTutorialPill = this.add.text(400, 504, "", {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#e6d6b5',
+            backgroundColor: '#1e1513e6',
+            padding: { x: 8, y: 4 },
+            stroke: '#120b10',
+            strokeThickness: 2
+        }).setOrigin(0.5).setDepth(15);
+        this.mouseTutorialPill.setVisible(false);
+        this._mouseTutorialOpenedBag = false;
+        this._mouseTutorialMoved = false;
+        this._mouseTutorialTalked = false;
+        this._mouseTutorialDismissed = false;
         this.discoveryBannerText = this.add.text(400, 74, "", { fontSize: '10px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 12, y: 6 }, stroke: '#000', strokeThickness: 3 }).setOrigin(0.5).setDepth(16);
         this.discoveryBannerText.setVisible(false);
 
@@ -1075,6 +1089,7 @@ class HUDScene extends Phaser.Scene {
             this.minimap.update(time);
         }
         this._updateTargetFrame();
+        this._updateMouseTutorialCoach();
 
         if (this.isMainMenuActive || this.isDefeatModalActive) {
             return;
@@ -1756,6 +1771,7 @@ class HUDScene extends Phaser.Scene {
         this.dialogueName.setText(npcName || '');
         this.dialogueText.setText("");
         this.isDialogueActive = true;
+        this._mouseTutorialTalked = true;
         this.dialogueCallback = callback;
         if (this.contextPromptText) this.contextPromptText.setVisible(false);
 
@@ -1995,6 +2011,9 @@ class HUDScene extends Phaser.Scene {
 
         this.isMenuActive = true;
         this.activeMenuType = type;
+        if (type === 'INVENTAIRE') {
+            this._mouseTutorialOpenedBag = true;
+        }
         if (type === 'PAUSE' || type === 'PERSONNAGE' || type === 'STATS' || type === 'INVENTAIRE') {
             this.menuSelectionIndex = 0;
         } else if (type === 'CRAFTING') {
@@ -3276,5 +3295,58 @@ class HUDScene extends Phaser.Scene {
         this.isDefeatModalActive = false;
         (this._defeatModalObjects || []).forEach(o => { if (o && typeof o.destroy === 'function') o.destroy(); });
         this._defeatModalObjects = [];
+    }
+
+    /**
+     * Guide interactif 10 étapes (1 ligne concise, zéro mur de texte) dans la Clairière.
+     */
+    _updateMouseTutorialCoach() {
+        if (!this.mouseTutorialPill) return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;
+        if (!gs || !ws || ws.targetMapName !== 'Clairiere' || this._mouseTutorialDismissed || (gs.tutorialState && gs.tutorialState.completed)) {
+            this.mouseTutorialPill.setVisible(false);
+            return;
+        }
+        if (this.isMenuActive || this.isDialogueActive || this.isMainMenuActive || this.isDefeatModalActive) {
+            this.mouseTutorialPill.setVisible(false);
+            return;
+        }
+
+        if (ws.player && ws.player.body && ws.player.body.velocity && ws.player.body.velocity.length() > 10) {
+            this._mouseTutorialMoved = true;
+        }
+        const q = Array.isArray(gs.quests) ? gs.quests.find(x => x && x.id === 'first_steps') : null;
+        const hasWeapon = Boolean(gs.equipment && gs.equipment.weapon);
+        const hasStaffOrTool = hasWeapon || (typeof gs.hasItem === 'function' && (gs.hasItem('reinforced_staff', 1) || gs.hasItem('hatchet', 1)));
+        const hasHarvested = Boolean(ws.hasHarvestedResource || (typeof gs.getItemCount === 'function' && (gs.getItemCount('wood') > 0 || gs.getItemCount('stone') > 0)));
+        const hasUsedSkill = Boolean(ws.hasUsedSkill);
+        const stepIdx = q ? (q.stepIndex || 0) : 0;
+
+        let stepNum = 1;
+        let msg = '';
+        if (!this._mouseTutorialMoved) {
+            stepNum = 1; msg = 'Clic gauche sur le sol pour déplacer Toya';
+        } else if (!this._mouseTutorialTalked && stepIdx < 1) {
+            stepNum = 2; msg = 'Clique sur le Guide pour lui parler';
+        } else if (!q || q.status === 'not_started') {
+            stepNum = 3; msg = 'Clique Continuer pour accepter la mission';
+        } else if (!hasHarvested) {
+            stepNum = 4; msg = 'Clique sur du bois ou une pierre à récolter';
+        } else if (!this._mouseTutorialOpenedBag) {
+            stepNum = 5; msg = 'Clique sur [Sac] en bas à gauche';
+        } else if (!hasStaffOrTool) {
+            stepNum = 6; msg = "Clique sur l'Établi pour fabriquer ton arme";
+        } else if (!hasWeapon) {
+            stepNum = 7; msg = 'Équipe ton arme dans [Sac] (glisser ou clic)';
+        } else if (stepIdx < 4) {
+            stepNum = 8; msg = 'Clique sur un ennemi du sentier pour attaquer';
+        } else if (!hasUsedSkill) {
+            stepNum = 9; msg = 'Clique une compétence (barre du bas) !';
+        } else {
+            stepNum = 10; msg = 'Parle au Guide ou ouvre un coffre (récompense)';
+        }
+        this.mouseTutorialPill.setText(`Guide ${stepNum}/10 · ${msg}`);
+        this.mouseTutorialPill.setVisible(true);
     }
 }
