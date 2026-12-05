@@ -451,12 +451,20 @@ test('SK-21 Village hub spawns Blacksmith, Merchant, Forge & Sanctuary portal wi
     assert.ok(gs.quests.some(q => q.id === 'sanctuary_forge' && q.status === 'active'), 'Blacksmith starts sanctuary_forge quest');
     assert.ok(ws.doorGroup.getChildren().some(d => d && d.doorData && d.doorData.targetMap === 'AncientSanctuary'), 'Sanctuary entrance door must be registered in doorGroup');
 
-    // Merchant buys 3 wood for +10 gold when gold < 15, then sells a potion for 15 gold
+    // Close Borin's dialogue before visiting Lyra
+    const hud = harness.hudScene;
+    if (hud.isDialogueActive) hud.endDialogue();
+    if (hud.isMenuActive) hud.toggleMenu(hud.activeMenuType);
+
+    // Merchant opens interactive BOUTIQUE DE LYRA (sell 3 wood for +10 gold, then buy Potion for 15 gold)
     gs.player.gold = 5;
     gs.addItem({ id: 'wood', name: 'Bois', qty: 3 });
     ws._handleMerchantInteraction(mNpc);
+    assert.strictEqual(hud.isMenuActive, true, 'Lyra should open interactive SHOP menu');
+    assert.strictEqual(hud.activeMenuType, 'SHOP', 'Active menu type must be SHOP');
+    assert.strictEqual(hud._tryShopOffer(2), true, 'Selling 3 wood should succeed');
     assert.strictEqual(gs.player.gold, 15, 'Merchant should pay 10 gold for 3 wood');
-    ws._handleMerchantInteraction(mNpc);
+    assert.strictEqual(hud._tryShopOffer(0), true, 'Buying potion for 15 gold should succeed');
     assert.strictEqual(gs.player.gold, 0, 'Merchant should charge 15 gold for potion');
     assert.ok(gs.inventory.some(i => i.id === 'potion' && i.qty >= 1), 'Player should receive Potion de Soin');
 });
@@ -743,6 +751,61 @@ test('SK-31 Phaser V3 character integration (1.0 world, 2x battle, 0.95 foot ori
             sc.create();
         }
     }, 'CharacterShowcaseScene must run all 4 modes cleanly');
+});
+
+test('SK-32 Global V3 Overhaul: autotiled cliffs, waterfall, stamina, armor/pickaxe recipes & Toya HUD portrait', () => {
+    const env = setupHeadlessEnvironment();
+    const harness = env.createSceneHarness();
+    const ws = harness.worldScene;
+    ws.textures.add('tileset_cliff_autotile');
+    ws.textures.add('tileset_dungeon_cliff');
+    ws.textures.add('prop_waterfall_sheet');
+    ws.init({ map: 'Village' });
+    ws.create();
+
+    // 1. Autotiled cliffs used in Village (no rectangular fallback)
+    const cliffSprs = ws.children.getChildren().filter(o => o && o.texture && o.texture.key === 'tileset_cliff_autotile');
+    assert.ok(cliffSprs.length >= 10, `Expected autotiled cliff sprites in Village, got ${cliffSprs.length}`);
+
+    // 2. Animated waterfall sprite mounted
+    const wfSpr = ws.children.getChildren().find(o => o && o.texture && o.texture.key === 'prop_waterfall_sheet');
+    assert.ok(wfSpr, 'Village waterfall must use animated prop_waterfall_sheet');
+
+    // 3. Terrain surface detection for footsteps
+    assert.strictEqual(ws.getTerrainSurfaceAt(27 * 64 + 32, 15 * 64 + 32), 'wood', 'Bridge tile must report wood surface');
+    assert.strictEqual(ws.getTerrainSurfaceAt(10 * 64 + 32, 10 * 64 + 32), 'dirt', 'Dirt path must report dirt surface');
+
+    // 4. Stamina drains on sprint and regenerates on idle
+    const gs = window.gameState;
+    assert.strictEqual(ws.player.stamina, 100, 'Player starts with 100 stamina');
+    ws.player.shiftKey.isDown = true;
+    ws.player.keys.D.isDown = true;
+    ws.player.update(500);
+    assert.ok(ws.player.stamina < 100, 'Sprinting must drain stamina');
+    ws.player.shiftKey.isDown = false;
+    ws.player.keys.D.isDown = false;
+    const afterSprint = ws.player.stamina;
+    ws.player.update(500);
+    assert.ok(ws.player.stamina > afterSprint, 'Idle must regenerate stamina');
+
+    // 5. Craftable Pickaxe (+1 mining yield) & Leather Armor (+5 DEF) + Food Stew (+50 HP)
+    gs.addItem({ id: 'stone', name: 'Pierre', qty: 2 });
+    gs.addItem({ id: 'wood', name: 'Bois', qty: 4 });
+    gs.addItem({ id: 'fiber', name: 'Fibre sauvage', qty: 3 });
+    assert.strictEqual(gs.craftItem('pickaxe_miner'), true, 'Pickaxe recipe must craft cleanly');
+    assert.strictEqual(gs.getHarvestYield('copper'), 2, 'Pickaxe must grant +1 copper yield');
+    assert.strictEqual(gs.craftItem('armor_leather'), true, 'Leather armor recipe must craft cleanly');
+    assert.strictEqual(gs.getEffectiveDefense(), 5, 'Equipped Leather Armor must grant +5 DEF');
+    gs.player.hp = 40;
+    gs.addItem({ id: 'food_stew', name: 'Ragoût du Voyageur', qty: 1 });
+    assert.strictEqual(gs.useItem('food_stew'), true, 'Food stew must be usable');
+    assert.strictEqual(gs.player.hp, 90, 'Food stew must heal +50 HP');
+
+    // 6. HUD Portrait texture mounted when loaded
+    const hud = harness.hudScene;
+    hud.textures.add('ui_toya_portrait');
+    hud.create();
+    assert.ok(hud.hudPortrait && hud.hudPortrait.texture.key === 'ui_toya_portrait', 'HUD must display Toya framed portrait');
 });
 
 console.log('================================================================================');
