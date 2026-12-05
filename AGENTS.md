@@ -9,10 +9,10 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 
 ## Commandes
 - `npm start` : `npx serve -l 3000` → http://localhost:3000. Pas de hot reload : recharger le navigateur.
-- `npm test` : 349 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 36 Refonte SpriteKiln & Personnages/Combat + 10 Bande-son Adaptative), sans navigateur.
-- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js`, `node tests/test_intro_clearing_suite.js`, `node tests/test_spritekiln_refonte_suite.js` ou `node tests/test_soundtrack_suite.js`.
+- `npm test` : 367 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 36 Refonte SpriteKiln & Personnages/Combat + 10 Bande-son Adaptative + 18 Refonte UX/UI 100 % Souris), sans navigateur.
+- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js`, `node tests/test_intro_clearing_suite.js`, `node tests/test_spritekiln_refonte_suite.js`, `node tests/test_soundtrack_suite.js` ou `node tests/test_mouse_ux_suite.js`.
 - Les logs `Sauvegarde ignorée (pas de consentement RGPD)` sont normaux ; se fier au résumé final et au code de sortie.
-- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 36 et 10 : les mettre à jour si des tests sont ajoutés.
+- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 36, 10 et 18 : les mettre à jour si des tests sont ajoutés.
 - Pipeline graphique local SpriteKiln : `node scripts/spritekiln/run_pipeline.js --phase=<terrains|vegetation|buildings|toya|equipment|npcs|resources|all>` et QA `node scripts/spritekiln/validate_assets.js` (ComfyUI local `127.0.0.1:8188`, 100 % modèles open-weight Apache 2.0 / MIT / GPL).
 
 ## Contraintes browser/Node (important)
@@ -25,7 +25,8 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 ## Architecture
 - `WorldScene` : exploration, génération procédurale des textures 2.5D, collisions, interactions, tutoriel. Fichier volumineux ; porte aussi le Y-sorting et l'occlusion.
 - `BattleScene` : combat au tour par tour, lancé comme scène séparée et surmonté de `UIScene`.
-- `HUDScene` : overlay persistant (inventaire `I`, quêtes `J`, craft `K`, personnage `C`) ; met `WorldScene` en pause et la reprend.
+- `HUDScene` : overlay persistant 100 % souris (Design System `ThemeManager`, `CursorManager` 12 états, `TooltipManager`, `NotificationManager`, `ContextMenuManager`, `UIManager`, `ActionBar`, `Minimap`, menus à onglets avec glisser-déposer, arbre de talents, options d'accessibilité, menu principal et écran de défaite) ; met `WorldScene` en pause et la reprend.
+- `PathfindingManager` : grille A* 32 px synchronisée aux collisions 2.5D réelles (Click-to-Move, Hold-to-Move, lissage ligne de vue, rejet des zones interdites, recalcul dynamique).
 - `GameManager` (`window.gameState`) : état joueur, inventaire, quêtes, craft, level up, sauvegarde.
 - `AudioManager` (`window.audioManager`) : bande-son adaptative 6 pistes (`assets/audio/ost_*.mp3`, crossfade, ducking intérieur `0.65×`, mute `[N]` persistant sous RGPD) + SFX synthétisés via Web Audio.
 
