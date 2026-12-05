@@ -75,6 +75,8 @@ const ASSET_KEYS = {
     TILESET_GRASS_SAND_DUALGRID: 'tileset_grass_sand_dualgrid',
     TILESET_GRASS_COBBLE_DUALGRID: 'tileset_grass_cobble_dualgrid',
     TILESET_FOREST_DIRT_DUALGRID: 'tileset_forest_dirt_dualgrid',
+    TILESET_CLIFF_AUTOTILE: 'tileset_cliff_autotile',
+    TILESET_DUNGEON_CLIFF: 'tileset_dungeon_cliff',
 
     // Environmental Props & Interactables
     PROP_TREE_LARGE: 'prop_tree_large',
@@ -603,6 +605,30 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
         name: 'Tileset Dual-Grid 15-piece Forêt/Terre 64px'
+    },
+    [ASSET_KEYS.TILESET_CLIFF_AUTOTILE]: {
+        key: ASSET_KEYS.TILESET_CLIFF_AUTOTILE,
+        path: 'assets/tilesets/cliff_autotile_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        pieces: 16,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Autotile 16-piece Falaises Naturelles 64px'
+    },
+    [ASSET_KEYS.TILESET_DUNGEON_CLIFF]: {
+        key: ASSET_KEYS.TILESET_DUNGEON_CLIFF,
+        path: 'assets/tilesets/dungeon_cliff_64.png',
+        category: 'terrain',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        pieces: 16,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Autotile 16-piece Murs de Sanctuaire 64px'
     },
 
     // ==========================================

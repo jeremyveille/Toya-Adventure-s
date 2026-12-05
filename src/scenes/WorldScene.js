@@ -838,62 +838,50 @@ class WorldScene extends Phaser.Scene {
         const hasBelow = y < height - 1 && layout[y + 1][x] === 'C';
         const hasLeft = x > 0 && layout[y][x - 1] === 'C';
         const hasRight = x < width - 1 && layout[y][x + 1] === 'C';
-        let cliff = this.add.sprite(cx, cy, 'tex_cliff');
-        let baseDepth = this._applyDepth(cliff, 0, { baseY: cy + ts * 0.5 });
+        const mask = (hasAbove ? 1 : 0) | (hasRight ? 2 : 0) | (hasBelow ? 4 : 0) | (hasLeft ? 8 : 0);
 
-        // Bordures 2.5D contextuelles uniquement sur les arêtes exposées (herbe en extérieur, pierre taillée en donjon)
         const isDungeonCliff = Boolean(this.currentMapData && this.currentMapData.biome === 'dungeon');
-        if (isDungeonCliff && typeof cliff.setTint === 'function') {
-            cliff.setTint(0x7c8ca3);
-        }
-        if (this.add && typeof this.add.graphics === 'function' && (!hasAbove || !hasBelow || !hasLeft || !hasRight)) {
-            const g = this.add.graphics();
-            const px = cx - ts / 2;
-            const py = cy - ts / 2;
-            g.setDepth(baseDepth + 0.1);
-            if (!hasAbove) {
-                if (isDungeonCliff) {
-                    g.fillStyle(0x596473, 1);
-                    g.fillRect(px, py, ts, 5);
-                    g.fillStyle(0x262b33, 1);
-                    g.fillRect(px, py + 5, ts, 2);
-                } else {
-                    g.fillStyle(0x5c9636, 1);
-                    g.fillRect(px, py, ts, 6);
-                    g.fillStyle(0x7cb84e, 1);
-                    g.fillRect(px, py, ts, 2);
-                    g.fillStyle(0x3a6124, 1);
-                    g.fillRect(px, py + 6, ts, 2);
-                }
-            }
-            if (!hasLeft) {
-                g.fillStyle(0x332b24, 1);
-                g.fillRect(px, py, 2, ts);
-                g.fillStyle(0x9e8f7b, 0.75);
-                g.fillRect(px + 2, py, 2, ts);
-            }
-            if (!hasRight) {
-                g.fillStyle(0x574c40, 0.9);
-                g.fillRect(px + ts - 4, py, 2, ts);
-                g.fillStyle(0x332b24, 1);
-                g.fillRect(px + ts - 2, py, 2, ts);
-            }
-            if (!hasBelow) {
-                g.fillStyle(0x473d33, 1);
-                g.fillRect(px, py + ts - 6, ts, 4);
-                g.fillStyle(0x261f1a, 1);
-                g.fillRect(px, py + ts - 2, ts, 2);
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+
+        let cliff;
+        if (isDungeonCliff && hasTex('tileset_dungeon_cliff')) {
+            cliff = this.add.sprite(cx, cy, 'tileset_dungeon_cliff', mask);
+        } else if (!isDungeonCliff && hasTex('tileset_cliff_autotile')) {
+            cliff = this.add.sprite(cx, cy, 'tileset_cliff_autotile', mask);
+        } else {
+            cliff = this.add.sprite(cx, cy, 'tex_cliff');
+            if (isDungeonCliff && typeof cliff.setTint === 'function') {
+                cliff.setTint(0x7c8ca3);
             }
         }
 
-        // Si la case en-dessous n'est pas une falaise, c'est la paroi verticale frontale
+        // Profondeur 2.5D alignée sur la base de la paroi (permet à Toya de longer devant ET derrière sans artefact)
+        const baseY = hasBelow ? (cy + ts * 0.5) : (cy + ts * 0.44);
+        const baseDepth = this._applyDepth(cliff, 0, { baseY });
+
+        // Collisions naturelles ajustées aux bords arrondis (évite les accrochages dans les coins)
+        const insetL = hasLeft ? 0 : (isDungeonCliff ? 2 : 6);
+        const insetR = hasRight ? 0 : (isDungeonCliff ? 2 : 6);
+        const colW = Math.max(24, ts - insetL - insetR);
+        const colX = cx + (insetL - insetR) * 0.5;
+
         if (!hasBelow) {
-            this.createWall(cx, cy + ts * 0.15, ts, ts * 0.7);
-            let shadow = this.add.sprite(cx, cy + ts * 0.45, 'tex_shadow');
-            shadow.setScale(2.2, 0.8);
+            this.createWall(colX, cy + ts * 0.14, colW, ts * 0.66);
+            const shadow = this.add.sprite(colX, cy + ts * 0.45, 'tex_shadow');
+            shadow.setScale(colW / 28, 0.65);
+            if (typeof shadow.setAlpha === 'function') shadow.setAlpha(0.7);
             shadow.setDepth(baseDepth - 0.5);
+
+            // Détail naturel déterministe au pied des falaises extérieures (petit caillou/mousse sans collision)
+            if (!isDungeonCliff && hasTex('prop_rock_small') && ((x * 17 + y * 31) % 5 === 0) && (hasLeft || hasRight)) {
+                const talus = this.add.sprite(cx + (((x * 11) % 15) - 7), cy + ts * 0.46, 'prop_rock_small');
+                talus.setOrigin(0.5, 0.85);
+                talus.setScale(0.42);
+                this._applyDepth(talus, 0, { baseY: cy + ts * 0.46 });
+            }
         } else {
-            this.createWall(cx, cy, ts, ts);
+            const insetT = hasAbove ? 0 : 4;
+            this.createWall(colX, cy + insetT * 0.5, colW, ts - insetT);
         }
     }
 
