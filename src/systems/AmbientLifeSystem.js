@@ -15,7 +15,7 @@ class AmbientLifeSystem {
         this.scene = scene;
         const requestedMax = (typeof opts.maxEntities === 'number' && Number.isFinite(opts.maxEntities) && opts.maxEntities > 0)
             ? Math.floor(opts.maxEntities)
-            : 28;
+            : 38;
         this.maxEntities = Math.min(40, requestedMax);
         this.worldWidth = (typeof opts.worldWidth === 'number' && Number.isFinite(opts.worldWidth) && opts.worldWidth > 0)
             ? opts.worldWidth
@@ -102,12 +102,15 @@ class AmbientLifeSystem {
             }
 
             const grassSpots = [];
+            const waterSpots = [];
             for (let y = 1; y < rows - 1; y++) {
                 const row = mapData.layoutText[y];
                 for (let x = 1; x < cols - 1; x++) {
                     const ch = row[x];
                     if (ch === '.' || ch === ' ') {
                         grassSpots.push({ x: x * ts + ts * 0.5, y: y * ts + ts * 0.5 });
+                    } else if (ch === 'W') {
+                        waterSpots.push({ x: x * ts + ts * 0.5, y: y * ts + ts * 0.5 });
                     }
                 }
             }
@@ -130,19 +133,37 @@ class AmbientLifeSystem {
                 };
             };
 
-            const grassCount = Math.min(8, this.maxEntities - this.entities.length);
+            const isDungeon = Boolean(mapData && mapData.biome === 'dungeon');
+            if (isDungeon) {
+                // Lucioles arcaniques bleutées & lanternes dans le Sanctuaire Ancien (zéro oiseaux/papillons)
+                const ffCount = Math.min(8, this.maxEntities - this.entities.length);
+                for (let i = 0; i < ffCount; i++) {
+                    const s = pickSpot(i, 7);
+                    this.spawnFirefly(s.x, s.y, { color: 0x8be3f7 });
+                }
+                if (Array.isArray(mapData.extraProps)) {
+                    mapData.extraProps.forEach((prp) => {
+                        if (prp && prp.texture === 'prop_lantern') {
+                            this.spawnLanternGlow(prp.tileX * ts + ts * 0.5, prp.tileY * ts + ts * 0.25);
+                        }
+                    });
+                }
+                return this.entities;
+            }
+
+            const grassCount = Math.min(7, this.maxEntities - this.entities.length);
             for (let i = 0; i < grassCount; i++) {
                 const s = pickSpot(i, 3);
                 this.spawnSwayingGrass(s.x, s.y);
             }
 
-            const butterflyCount = Math.min(6, this.maxEntities - this.entities.length);
+            const butterflyCount = Math.min(5, this.maxEntities - this.entities.length);
             for (let i = 0; i < butterflyCount; i++) {
                 const s = pickSpot(i, 11);
                 this.spawnButterfly(s.x, s.y);
             }
 
-            const pollenCount = Math.min(8, this.maxEntities - this.entities.length);
+            const pollenCount = Math.min(5, this.maxEntities - this.entities.length);
             for (let i = 0; i < pollenCount; i++) {
                 const px = Math.round(((i + 0.5) / Math.max(1, pollenCount)) * this.worldWidth);
                 const py = Math.round((((i * 3) % Math.max(1, pollenCount)) + 0.5) / Math.max(1, pollenCount) * this.worldHeight);
@@ -153,6 +174,44 @@ class AmbientLifeSystem {
             for (let i = 0; i < birdCount; i++) {
                 const s = pickSpot(i, 29);
                 this.spawnBird(s.x, s.y);
+            }
+
+            // Lucioles douces près des lisières boisées
+            const fireflyCount = Math.min(4, this.maxEntities - this.entities.length);
+            for (let i = 0; i < fireflyCount; i++) {
+                const s = pickSpot(i, 43);
+                this.spawnFirefly(s.x, s.y);
+            }
+
+            // Reflets animés sur la rivière et la mare
+            const waterGlintCount = Math.min(5, waterSpots.length, this.maxEntities - this.entities.length);
+            for (let i = 0; i < waterGlintCount; i++) {
+                const ws = waterSpots[(i * 7 + 3) % waterSpots.length];
+                this.spawnWaterGlint(ws.x, ws.y);
+            }
+
+            // Fumée subtile des cheminées (cabane, forge, auberge) & halos chaleureux des lanternes/feux de camp
+            if (Array.isArray(mapData.extraBuildings)) {
+                mapData.extraBuildings.forEach((bld) => {
+                    if (!bld) return;
+                    if (bld.texture === 'prop_forge' || bld.texture === 'prop_inn' || bld.texture === 'prop_house_alt') {
+                        const sx = bld.tileX * ts + ts * 0.85;
+                        const sy = bld.tileY * ts - (bld.height || 192) * 0.42;
+                        this.spawnChimneySmoke(sx, sy);
+                    }
+                });
+            }
+            if (Array.isArray(mapData.extraProps)) {
+                mapData.extraProps.forEach((prp) => {
+                    if (!prp) return;
+                    if (prp.texture === 'prop_lantern' || prp.texture === 'prop_campfire') {
+                        this.spawnLanternGlow(
+                            prp.tileX * ts + ts * 0.5,
+                            prp.tileY * ts + ts * 0.35,
+                            prp.texture === 'prop_campfire' ? 0xff9e3d : 0xffd56b
+                        );
+                    }
+                });
             }
 
             return this.entities;
@@ -335,6 +394,124 @@ class AmbientLifeSystem {
     }
 
     /**
+     * Fait apparaître une luciole lumineuse subtile (forêt / sanctuaire).
+     */
+    spawnFirefly(x, y, options = {}) {
+        if (!this._canSpawn()) return null;
+        const posX = (typeof x === 'number' && Number.isFinite(x)) ? x : 100;
+        const posY = (typeof y === 'number' && Number.isFinite(y)) ? y : 100;
+        const col = options.color || 0xffe87d;
+        let sprite = null;
+        if (typeof this.scene.add.rectangle === 'function') {
+            sprite = this.scene.add.rectangle(posX, posY, 4, 4, col);
+        } else if (typeof this.scene.add.circle === 'function') {
+            sprite = this.scene.add.circle(posX, posY, 2, col);
+        }
+        if (!sprite) return null;
+        if (typeof sprite.setAlpha === 'function') sprite.setAlpha(0.65);
+        this._setVisualDepth(sprite, 9001);
+        const entity = {
+            kind: 'firefly',
+            sprite,
+            x: posX,
+            y: posY,
+            homeX: posX,
+            homeY: posY,
+            phase: this.entities.length * 1.37,
+            radiusX: options.radiusX || 22,
+            radiusY: options.radiusY || 14,
+            active: true
+        };
+        this.entities.push(entity);
+        return entity;
+    }
+
+    /**
+     * Fait apparaître un reflet scintillant sur l'eau.
+     */
+    spawnWaterGlint(x, y) {
+        if (!this._canSpawn()) return null;
+        const posX = (typeof x === 'number' && Number.isFinite(x)) ? x : 100;
+        const posY = (typeof y === 'number' && Number.isFinite(y)) ? y : 100;
+        let sprite = null;
+        if (typeof this.scene.add.rectangle === 'function') {
+            sprite = this.scene.add.rectangle(posX, posY, 8, 2, 0xd9faff);
+        }
+        if (!sprite) return null;
+        if (typeof sprite.setAlpha === 'function') sprite.setAlpha(0.55);
+        this._setVisualDepth(sprite, 2.1);
+        const entity = {
+            kind: 'water_glint',
+            sprite,
+            x: posX,
+            y: posY,
+            homeX: posX,
+            homeY: posY,
+            phase: this.entities.length * 1.11,
+            active: true
+        };
+        this.entities.push(entity);
+        return entity;
+    }
+
+    /**
+     * Fait apparaître une volute de fumée de cheminée douce et non intrusive.
+     */
+    spawnChimneySmoke(x, y) {
+        if (!this._canSpawn()) return null;
+        let sprite = null;
+        if (typeof this.scene.add.rectangle === 'function') {
+            sprite = this.scene.add.rectangle(x, y, 8, 6, 0xede3d2);
+        }
+        if (!sprite) return null;
+        if (typeof sprite.setAlpha === 'function') sprite.setAlpha(0.35);
+        this._setVisualDepth(sprite, 8990);
+        const entity = {
+            kind: 'smoke',
+            sprite,
+            x,
+            y,
+            homeX: x,
+            homeY: y,
+            cycle: (this.entities.length * 0.7) % 3.2,
+            active: true
+        };
+        this.entities.push(entity);
+        return entity;
+    }
+
+    /**
+     * Halo chaleureux animé sur lanternes et feux de camp.
+     */
+    spawnLanternGlow(x, y, color = 0xffd56b) {
+        if (!this._canSpawn()) return null;
+        let sprite = null;
+        if (typeof this.scene.add.circle === 'function') {
+            sprite = this.scene.add.circle(x, y, 22, color, 0.14);
+        } else if (typeof this.scene.add.rectangle === 'function') {
+            sprite = this.scene.add.rectangle(x, y, 28, 28, color);
+        }
+        if (!sprite) return null;
+        if (typeof sprite.setAlpha === 'function') sprite.setAlpha(0.16);
+        if (typeof sprite.setBlendMode === 'function' && typeof Phaser !== 'undefined' && Phaser.BlendModes) {
+            sprite.setBlendMode(Phaser.BlendModes.ADD);
+        }
+        this._setVisualDepth(sprite, this._computeDepth(y, 12));
+        const entity = {
+            kind: 'lantern_glow',
+            sprite,
+            x,
+            y,
+            homeX: x,
+            homeY: y,
+            phase: this.entities.length * 0.85,
+            active: true
+        };
+        this.entities.push(entity);
+        return entity;
+    }
+
+    /**
      * Met à jour les éléments d'ambiance (gelé immédiatement si reducedMotion === true).
      * @param {number} deltaMs
      * @param {Object|null} player
@@ -442,6 +619,40 @@ class AmbientLifeSystem {
                         }
                     }
                 }
+            } else if (ent.kind === 'firefly') {
+                const t = this._elapsed * 0.9 + ent.phase;
+                ent.x = ent.homeX + Math.sin(t) * ent.radiusX;
+                ent.y = ent.homeY + Math.cos(t * 1.4) * ent.radiusY;
+                if (typeof spr.setPosition === 'function') spr.setPosition(Math.round(ent.x), Math.round(ent.y));
+                else { spr.x = ent.x; spr.y = ent.y; }
+                const glow = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(this._elapsed * 3.2 + ent.phase));
+                if (typeof spr.setAlpha === 'function') spr.setAlpha(glow);
+                else spr.alpha = glow;
+            } else if (ent.kind === 'water_glint') {
+                const t = this._elapsed * 1.6 + ent.phase;
+                ent.x = ent.homeX + Math.sin(t) * 10;
+                ent.y = ent.homeY;
+                if (typeof spr.setPosition === 'function') spr.setPosition(Math.round(ent.x), Math.round(ent.y));
+                else { spr.x = ent.x; spr.y = ent.y; }
+                const shimmer = 0.2 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2.1));
+                if (typeof spr.setAlpha === 'function') spr.setAlpha(shimmer);
+                else spr.alpha = shimmer;
+            } else if (ent.kind === 'smoke') {
+                ent.cycle = (ent.cycle + dt) % 3.2;
+                const progress = ent.cycle / 3.2;
+                ent.x = ent.homeX + Math.sin(progress * Math.PI * 2) * 6 + progress * 10;
+                ent.y = ent.homeY - progress * 38;
+                if (typeof spr.setPosition === 'function') spr.setPosition(Math.round(ent.x), Math.round(ent.y));
+                else { spr.x = ent.x; spr.y = ent.y; }
+                const sc = 0.7 + progress * 1.1;
+                if (typeof spr.setScale === 'function') spr.setScale(sc);
+                const al = Math.sin(progress * Math.PI) * 0.34;
+                if (typeof spr.setAlpha === 'function') spr.setAlpha(al);
+                else spr.alpha = al;
+            } else if (ent.kind === 'lantern_glow') {
+                const pulse = 0.11 + 0.07 * Math.sin(this._elapsed * 4.5 + ent.phase);
+                if (typeof spr.setAlpha === 'function') spr.setAlpha(pulse);
+                else spr.alpha = pulse;
             }
         }
     }
