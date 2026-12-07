@@ -299,12 +299,11 @@ class CraftingController {
                 : `${item.name} fabriqué !`;
 
             if (result.autoEquipped) {
-                msg += ' Équipé automatiquement !';
+                msg = craftedQty > 1
+                    ? `${item.name} ×${craftedQty} fabriqué et équipé !`
+                    : `${item.name} fabriqué et équipé !`;
                 this._lastCraftedEquipCandidate = null;
                 if (item.slot === 'weapon') {
-                    const im = this._getInputManager();
-                    const atkLabel = (im && typeof im.getActionLabel === 'function') ? im.getActionLabel('ATTACK') : 'Espace / Clic';
-                    msg += ` [${atkLabel}] Attaquer !`;
                     if (gs.tutorialState) {
                         gs.tutorialState.attackRevealed = true;
                     }
@@ -315,7 +314,7 @@ class CraftingController {
                 }
             } else if (result.canEquip) {
                 this._lastCraftedEquipCandidate = item;
-                msg += ' (Emplacement occupé — utilisez Équiper)';
+                msg = `${item.name} fabriqué (cliquez Équiper).`;
             } else {
                 this._lastCraftedEquipCandidate = null;
             }

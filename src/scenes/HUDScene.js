@@ -280,11 +280,12 @@ class HUDScene extends Phaser.Scene {
         // 3c. Prompt contextuel bas (au-dessus d'ActionBar) & Bannière découverte
         this.contextPromptText = this.add.text(400, 524, "", { fontSize: '9px', fontFamily: '"Press Start 2P", monospace', color: '#fff59d', backgroundColor: '#161018dd', padding: { x: 8, y: 4 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(15);
         this.contextPromptText.setVisible(false);
+        this.mouseTutorialPillBg = this.add.graphics().setDepth(14.8);
+        this.mouseTutorialPillBg.setVisible(false);
         this.mouseTutorialPill = this.add.text(400, 504, "", {
             fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#e6d6b5',
-            backgroundColor: '#1e1513e6',
             padding: { x: 8, y: 4 },
             stroke: '#120b10',
             strokeThickness: 2
@@ -297,7 +298,7 @@ class HUDScene extends Phaser.Scene {
         this._mouseTutorialDismissed = false;
         const tmCoach = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
         if (tmCoach && typeof tmCoach.createButton === 'function') {
-            this.mouseTutorialDismissBtn = tmCoach.createButton(this, 610, 495, 18, 17, '×', () => {
+            this.mouseTutorialDismissBtn = tmCoach.createButton(this, 0, 495, 18, 17, '×', () => {
                 const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
                 if (gs && typeof gs.dismissTutorialCue === 'function' && this._activeTutorialCueId) {
                     gs.dismissTutorialCue(this._activeTutorialCueId);
@@ -306,7 +307,7 @@ class HUDScene extends Phaser.Scene {
                 }
                 this._updateMouseTutorialCoach();
             }, { depth: 15.5, fontSize: 8, variant: 'close', tooltip: { title: 'Fermer ce conseil', lines: ['Masque uniquement cette astuce.'] } });
-            this.mouseTutorialHideAllBtn = tmCoach.createButton(this, 632, 495, 62, 17, 'Masquer', () => {
+            this.mouseTutorialHideAllBtn = tmCoach.createButton(this, 0, 495, 62, 17, 'Masquer', () => {
                 const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
                 if (gs && typeof gs.setTutorialHintsDisabled === 'function') {
                     gs.setTutorialHintsDisabled(true);
@@ -323,6 +324,7 @@ class HUDScene extends Phaser.Scene {
         }
         this.discoveryBannerText = this.add.text(468, 66, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(16);
         this.discoveryBannerText.setVisible(false);
+        this._pendingDiscoveryBanner = null;
 
         // 3d. Indicateur audio discret en bas à droite (touche [N], 100% cliquable)
         this.hudAudioText = this.add.text(790, 588, "SON:ON [N]", {
@@ -1174,6 +1176,11 @@ class HUDScene extends Phaser.Scene {
 
     showDiscoveryBanner(message, color = '#ffd54f') {
         if (!this.discoveryBannerText) return;
+        const hybridOpen = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+        if (hybridOpen || this.isMenuActive || this.isMainMenuActive) {
+            this._pendingDiscoveryBanner = { message, color };
+            return;
+        }
         this.discoveryBannerText.setText(message);
         this.discoveryBannerText.setColor(color);
         this.discoveryBannerText.setAlpha(1);
@@ -1207,6 +1214,13 @@ class HUDScene extends Phaser.Scene {
         }
         this._updateTargetFrame();
         this._updateMouseTutorialCoach();
+
+        const hybridOpenBannerCheck = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+        if (this._pendingDiscoveryBanner && !hybridOpenBannerCheck && !this.isMenuActive && !this.isMainMenuActive && !this.isDefeatModalActive && !this.isDialogueActive) {
+            const pendingBanner = this._pendingDiscoveryBanner;
+            this._pendingDiscoveryBanner = null;
+            this.showDiscoveryBanner(pendingBanner.message, pendingBanner.color);
+        }
 
         if (this.isMainMenuActive || this.isDefeatModalActive) {
             return;
@@ -3650,6 +3664,9 @@ class HUDScene extends Phaser.Scene {
         if (!this.mouseTutorialPill) return;
         const hideCoach = () => {
             this.mouseTutorialPill.setVisible(false);
+            if (this.mouseTutorialPillBg && typeof this.mouseTutorialPillBg.setVisible === 'function') {
+                this.mouseTutorialPillBg.setVisible(false);
+            }
             if (this.mouseTutorialDismissBtn && typeof this.mouseTutorialDismissBtn.setVisible === 'function') {
                 this.mouseTutorialDismissBtn.setVisible(false);
             }
@@ -3746,14 +3763,51 @@ class HUDScene extends Phaser.Scene {
         if (typeof this.mouseTutorialPill.setColor === 'function') {
             this.mouseTutorialPill.setColor(stuckEmphasized ? '#ffe37d' : '#e6d6b5');
         }
-        this.mouseTutorialPill.setPosition(366, 504);
+        const rawTextW = (this.mouseTutorialPill.width && this.mouseTutorialPill.width > 40)
+            ? this.mouseTutorialPill.width
+            : (msg.length * 7 + 16);
+        const pillW = Math.max(160, Math.min(540, Math.round(rawTextW + 6)));
+        const gap = 4;
+        const dismissW = this.mouseTutorialDismissBtn ? 18 : 0;
+        const hideAllW = this.mouseTutorialHideAllBtn ? 62 : 0;
+        const totalW = pillW + (dismissW ? gap + dismissW : 0) + (hideAllW ? gap + hideAllW : 0);
+        const clusterLeft = Math.max(12, Math.round(400 - totalW / 2));
+        const pillCenterX = Math.round(clusterLeft + pillW / 2);
+        const dismissX = clusterLeft + pillW + gap;
+        const hideAllX = dismissX + dismissW + gap;
+
+        if (this.mouseTutorialPillBg) {
+            this.mouseTutorialPillBg.clear();
+            this.mouseTutorialPillBg.fillStyle(0x1b1311, 0.94);
+            if (typeof this.mouseTutorialPillBg.fillRoundedRect === 'function') {
+                this.mouseTutorialPillBg.fillRoundedRect(clusterLeft, 494, pillW, 20, 4);
+            } else {
+                this.mouseTutorialPillBg.fillRect(clusterLeft, 494, pillW, 20);
+            }
+            this.mouseTutorialPillBg.lineStyle(1, stuckEmphasized ? 0xffe37d : 0xc9a24b, 0.88);
+            if (typeof this.mouseTutorialPillBg.strokeRoundedRect === 'function') {
+                this.mouseTutorialPillBg.strokeRoundedRect(clusterLeft, 494, pillW, 20, 4);
+            } else {
+                this.mouseTutorialPillBg.strokeRect(clusterLeft, 494, pillW, 20);
+            }
+            this.mouseTutorialPillBg.setVisible(true);
+        }
+
+        this.mouseTutorialPill.setPosition(pillCenterX, 504);
         this.mouseTutorialPill.setVisible(true);
-        if (this.mouseTutorialDismissBtn && typeof this.mouseTutorialDismissBtn.setVisible === 'function') {
-            this.mouseTutorialDismissBtn.setVisible(true);
-        }
-        if (this.mouseTutorialHideAllBtn && typeof this.mouseTutorialHideAllBtn.setVisible === 'function') {
-            this.mouseTutorialHideAllBtn.setVisible(true);
-        }
-        this._tutorialChipBounds = { x: 136, w: 562 };
+
+        const positionTutorialBtn = (btn, targetX, btnW) => {
+            if (!btn) return;
+            if (btn.bg && typeof btn.bg.setPosition === 'function') btn.bg.setPosition(targetX, 0);
+            const cx = targetX + Math.floor(btnW / 2);
+            const cy = 495 + Math.floor(17 / 2);
+            if (btn.text && typeof btn.text.setPosition === 'function') btn.text.setPosition(cx, cy);
+            if (btn.hitZone && typeof btn.hitZone.setPosition === 'function') btn.hitZone.setPosition(cx, cy);
+            if (btn.bounds) btn.bounds.x = targetX;
+            if (typeof btn.setVisible === 'function') btn.setVisible(true);
+        };
+        positionTutorialBtn(this.mouseTutorialDismissBtn, dismissX, 18);
+        positionTutorialBtn(this.mouseTutorialHideAllBtn, hideAllX, 62);
+        this._tutorialChipBounds = { x: clusterLeft, w: totalW };
     }
 }
