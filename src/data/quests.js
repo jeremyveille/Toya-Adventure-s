@@ -7,73 +7,100 @@ const QuestsData = {
         id: 'first_steps',
         horizon: 'short',
         title: 'Premiers Pas dans la Clairière',
-        desc: 'Explorer les environs',
+        desc: 'Parler à Eldrin sur le sentier de la Clairière.',
         status: 'not_started',
         stepIndex: 0,
         stepProgress: 0,
+        stepRewards: {
+            gather_materials: {
+                xp: 25,
+                items: [
+                    { id: 'berry', name: 'Baie sauvage', qty: 2, iconKey: 'item_berry' }
+                ],
+                flag: 'r2_reward_gather',
+                label: '+25 XP, Baie sauvage ×2'
+            },
+            defeat_trail_enemies: {
+                xp: 25,
+                gold: 15,
+                flag: 'r2_reward_combat',
+                label: '+25 XP, +15 Or'
+            }
+        },
         steps: [
             {
+                id: 'talk_guide',
+                title: 'Parler à Eldrin',
+                objectiveText: 'Parler à Eldrin sur le sentier de la Clairière.',
+                description: 'Parler à Eldrin sur le sentier de la Clairière.',
+                type: 'talk',
+                target: 'npc_guide_intro',
+                count: 1
+            },
+            {
                 id: 'explore_clearing',
-                title: 'Explorer les environs',
-                objectiveText: 'Explorer les environs',
+                title: 'Explorer le bosquet de récolte',
+                objectiveText: "Explorer le bosquet de récolte à l'est du chalet.",
+                description: "Explorer le bosquet de récolte à l'est du chalet.",
                 type: 'explore',
-                target: 'clearing_explore'
+                target: 'clearing_peaceful',
+                count: 1
             },
             {
                 id: 'gather_materials',
                 title: 'Récolter des matériaux',
-                objectiveText: 'Récolter Bois ×3 et Pierre ×2',
+                objectiveText: 'Récolter Bois ×3 et Pierre ×2 dans la clairière.',
+                description: 'Récolter Bois ×3 et Pierre ×2 dans la clairière.',
                 type: 'collect',
+                target: ['wood', 'stone'],
+                count: { wood: 3, stone: 2 },
                 requirements: [
                     { id: 'wood', qty: 3, label: 'Bois' },
                     { id: 'stone', qty: 2, label: 'Pierre' }
-                ]
-            },
-            {
-                id: 'return_workbench',
-                title: 'Retourner voir le Guide',
-                objectiveText: "Retourner voir le Guide près de l'établi",
-                type: 'talk',
-                target: 'npc_guide_intro'
+                ],
+                stepReward: {
+                    xp: 25,
+                    items: [
+                        { id: 'berry', name: 'Baie sauvage', qty: 2, iconKey: 'item_berry' }
+                    ],
+                    flag: 'r2_reward_gather'
+                }
             },
             {
                 id: 'craft_reinforced_staff',
                 title: 'Fabriquer le Bâton renforcé',
-                objectiveText: "Fabriquer le Bâton renforcé à l'établi",
+                objectiveText: "Fabriquer le Bâton renforcé à l'Établi central.",
+                description: "Fabriquer le Bâton renforcé à l'Établi central.",
                 type: 'craft',
                 target: 'reinforced_staff',
+                count: 1,
                 countNeeded: 1,
                 counterLabel: 'Bâton renforcé'
             },
             {
-                id: 'talk_open_passage',
-                title: 'Ouvrir le passage',
-                objectiveText: 'Parler au Guide pour ouvrir le passage',
-                type: 'talk',
-                target: 'npc_guide_intro'
-            },
-            {
-                id: 'explore_old_trail',
-                title: 'Explorer le vieux sentier',
-                objectiveText: 'Explorer le vieux sentier',
-                type: 'explore',
-                target: 'old_trail'
-            },
-            {
                 id: 'defeat_trail_enemies',
-                title: 'Sécuriser le vieux sentier',
-                objectiveText: 'Vaincre les ennemis du vieux sentier',
+                title: 'Sécuriser le Vieux Sentier',
+                objectiveText: 'Vaincre 2 créatures agitées sur le Vieux Sentier.',
+                description: 'Vaincre 2 créatures agitées sur le Vieux Sentier.',
                 type: 'defeat',
                 target: 'clearing_enemy',
+                count: 2,
                 countNeeded: 2,
-                counterLabel: 'Ennemis vaincus'
+                counterLabel: 'Ennemis vaincus',
+                stepReward: {
+                    xp: 25,
+                    gold: 15,
+                    flag: 'r2_reward_combat'
+                }
             },
             {
-                id: 'return_final_reward',
-                title: 'Récompense du Guide',
-                objectiveText: 'Retourner voir le Guide pour votre récompense',
-                type: 'talk',
-                target: 'npc_guide_intro'
+                id: 'inspect_clearing_stele',
+                title: 'Examiner la stèle runique',
+                objectiveText: 'Examiner la stèle runique au bout du Vieux Sentier.',
+                description: 'Examiner la stèle runique au bout du Vieux Sentier.',
+                type: 'explore',
+                target: 'clearing_stele',
+                count: 1
             }
         ],
         reward: {
@@ -81,7 +108,7 @@ const QuestsData = {
             gold: 25,
             unlockQuest: 'leave_clearing',
             items: [
-                { id: 'berry', name: 'Baie sauvage', qty: 2, iconKey: 'item_berry' }
+                { id: 'potion', name: 'Potion de Soin', qty: 1, iconKey: 'item_potion' }
             ]
         }
     },
@@ -98,13 +125,15 @@ const QuestsData = {
                 id: 'exit_clearing',
                 title: 'Quitter la Clairière des Premiers Pas',
                 objectiveText: 'Emprunter la sortie de la Clairière des Premiers Pas',
+                description: 'Emprunter la sortie de la Clairière des Premiers Pas',
                 type: 'explore',
-                target: 'clearing_exit'
+                target: 'clearing_exit',
+                count: 1
             }
         ],
         reward: {
-            xp: 100,
-            gold: 50
+            xp: 30,
+            gold: 10
         }
     },
     q1: {
