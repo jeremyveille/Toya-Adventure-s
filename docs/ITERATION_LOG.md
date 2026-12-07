@@ -245,3 +245,23 @@
   - `npm test` : **367 / 367 PASS** (`0` régression lorsque `#ui-overlay` n'est pas monté).
   - Smoke check headless `env.mountHybridDOM()` : montage, masquage canvas modal, capture clavier DOM, délégation tooltip/menu contextuel, menu contextuel monde et esquive clic droit vérifiés (`SMOKE_OK`).
   - **Suites dédiées & navigateur réel** : suite `tests/test_hybrid_ui_suite.js` et inspection navigateur (`npm start`) en attente de validation finale.
+
+## Itération 15 — Refonte R2 de l'Onboarding « Les 15 Premières Minutes » (`Clairiere` → `Village`)
+- **Date** : 2026-12-07
+- **Cycle appliqué** : `OBSERVER → COMPARER → ANALYSER → IMPLÉMENTER → JOUER → CRITIQUER → CORRIGER → RETESTER`.
+- **Benchmark & Audit initial réel (`BASELINE_PLAYTEST.md`)** :
+  - Analyse comparative de **BrowserQuest**, **Kaetram-Open**, **Reldens**, **Albion Online** et du **RPG Elliot** (*Elliot Quest* & *The Adventures of Elliot*) synthétisée dans `docs/ONBOARDING_BENCHMARK.md` et `docs/FIRST_15_MINUTES.md`.
+  - Playtest Chrome souris seule pré-R2 (`localStorage.clear()`) : **soft-lock P0** à la barrière ouverte `(18, 12)` (`(36..37, 24..25)` scellées par `pad = 4`), porte `ClearingCabin` `(352, 361.6)` et coffre secret `(16, 2)` inatteignables au clic, `2` rochers visibles à l'est derrière la falaise, `respawnMs: 0` et pénurie de pierres (`3`), `3` allers-retours Guide imposés (`first_steps` 8 étapes), pilule `Guide 5/10` figée après craft/équipement via l'Atelier, chevauchement RGPD/Menu Principal, `♪` rogné, `"Clairière des"` tronqué et `q1` `[ ] Active` prématuré.
+- **Implémentation (Jalons M1–M3)** :
+  - **M1 (`e28245c`, `da2fbbc`, `e9adab8`)** : `first_steps` rationalisée en **6 étapes** vers l'avant (`stepIndex === 3` préservé pour `reinforced_staff`) avec récompenses intermédiaires et `inspect_clearing_stele` clôturant la quête sur le sentier ; `tutorialState` étendu (`completedCues`, `hintsDisabled`) + reconnaissance rétroactive (récolte/craft/combat sans double-comptage) + migration déterministe des sauvegardes 8 étapes ; `Clairiere` réorganisée par zones (5+ pierres ouest, indice nord `(10, 3)` vers `Bosquet Caché`, suppression rochers est avant barrière, `clearing_stele`), *lore* `cabin_journal` et arrivée alignée `Village (3, 13)` + `village_welcome_sign`.
+  - **M2 (`79c1a41`, `b33cf4e`, `de87026`)** : correction `PathfindingManager` sur `(18, 12)` et porche `ClearingCabin`, ouverture auto de la barrière au craft, `respawnMs: 15000–20000` + garde anti-blocage slimes, puce adaptative unique `[×]`/`[Masquer]` avec escalade `12 s / 25 s`, dialogues `[Passer]`/`[En savoir plus]`, séparation RGPD/Menu Principal, `SON:ON [N]`, titre minimap `"Clairière"`, badge `[ ] À venir` sur `q1`.
+  - **M3 (`3d2f989`, `c66ef90`)** : rédaction `ONBOARDING_BENCHMARK.md`, `FIRST_15_MINUTES.md`, mise à jour `IMPROVEMENT_BACKLOG.md`, réconciliation des suites existantes et ajout de `tests/test_r2_onboarding_suite.js` (`R2-01..R2-12`).
+- **Playtests Chrome 100 % souris (`JOUER → CRITIQUER → CORRIGER → RETESTER`)** :
+  - **Itération 1 (`7 / 9 PASS`)** : a détecté un **soft-lock P1** sur la porte de sortie intérieure de `ClearingCabin` `(288, 416)` (échec S2 & S6) + défauts **P2** d'alignement `[×]`/`[Masquer]` et chevauchement `DiscoveryBanner` / retour long `CraftingController`.
+  - **Correctifs (`e920cc5`, `6706268`)** : déblocage des cellules d'approche intérieures dans `PathfindingManager.js`, centrage du bandeau `[puce + × + Masquer]`, report de `DiscoveryBanner` après fermeture des modales et message sur 1 ligne dans `CraftingController.js`.
+  - **Itération 2 (`9 / 9 PASS`)** : tous les scénarios **S1–S9** validés en Chrome réel sans clavier (`0 console.error`, `0 pageerror`, `0 HTTP >= 400`), `Clairiere → Village` parcourue en `43 709 ms` (`56` clics) avec **`0` aller-retour Guide imposé** et **`0` clic bloqué en S1** (`docs/PLAYTEST_REPORT.md` + 15 captures `docs/screenshots/r2/`).
+- **Tests automatisés & limites restantes** :
+  - `npm test` : **394 / 394 PASS** ; `node scripts/spritekiln/validate_assets.js` : **245 / 245 PASS**.
+  - **0 session de joueur humain externe** (toutes les sessions navigateur ont été menées par le harnais QA / l'équipe).
+  - **Backlog mineur restant (P2/P3)** : invite `[E]` résiduelle dans `contextPromptText` mondial en mode `keyboardMouse` par défaut (`P2`), brefs chevauchements transitoires de textes flottants en `(16, 2)` / derrière toast Atelier / sur `Slime Forestier`, et abréviation `"ARM:Bâton ren...+10"` (`P3`), en plus des chantiers `IMP-31` (modularisation) et `IMP-41` (R3 graphique).
+- **Note qualité (`QUALITY_AUDIT.md`)** : **79.5 / 100 (recalibré pré-R2) → 92.5 / 100 (+13.0 pts)**.
