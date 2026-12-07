@@ -394,6 +394,60 @@ test('R2-06', 'Deterministic legacy 8-step rpg_save_v1 migration for every stepI
     assert.strictEqual(gmDone.load(), true);
     assert.strictEqual(gmDone.quests.find(x => x.id === 'first_steps').status, 'completed');
     assert.strictEqual(gmDone.quests.find(x => x.id === 'leave_clearing').status, 'active');
+
+    // 1. 6-step _r2Migrated: true save with out-of-bounds / non-integer stepIndex
+    const r2Steps = JSON.parse(JSON.stringify(env.QuestsData.first_steps.steps));
+    const edgeCases = [
+        { rawStep: -1, expected: 0 },
+        { rawStep: 99, expected: 5 },
+        { rawStep: '3', expected: 3 },
+        { rawStep: null, expected: 0 },
+        { rawStep: true, expected: 0 }
+    ];
+    edgeCases.forEach(({ rawStep, expected }) => {
+        global.localStorage.clear();
+        global.localStorage.setItem('rpg_save_v1', JSON.stringify({
+            player: { level: 1, xp: 0, hp: 100, maxHp: 100, mp: 50, maxMp: 50, gold: 0, damage: 20 },
+            inventory: rawStep === '3'
+                ? [{ id: 'wood', name: 'Bois', qty: 2 }, { id: 'stone', name: 'Pierre', qty: 1 }]
+                : [],
+            quests: [{
+                id: 'first_steps',
+                status: 'active',
+                _r2Migrated: true,
+                stepIndex: rawStep,
+                stepProgress: 0,
+                steps: r2Steps
+            }],
+            worldFlags: {},
+            currentMap: 'Clairiere'
+        }));
+        const gmEdge = new env.GameManager(env.GameConfig);
+        assert.strictEqual(gmEdge.load(), true, `6-step save with stepIndex=${JSON.stringify(rawStep)} loads`);
+        const qEdge = gmEdge.quests.find(x => x.id === 'first_steps');
+        assert.strictEqual(qEdge.stepIndex, expected, `stepIndex=${JSON.stringify(rawStep)} normalizes to ${expected}`);
+        if (rawStep === '3') {
+            assert.strictEqual(gmEdge.craftItem('reinforced_staff'), true);
+            assert.strictEqual(qEdge.stepIndex, 4, 'Coerced stepIndex "3" advances cleanly to 4 on craftItem("reinforced_staff")');
+        }
+    });
+
+    // 2. Partial first_steps save missing steps array hydrates 6 steps & completes step 3 cleanly
+    global.localStorage.clear();
+    global.localStorage.setItem('rpg_save_v1', JSON.stringify({
+        player: { level: 1, xp: 0, hp: 100, maxHp: 100, mp: 50, maxMp: 50, gold: 0, damage: 20 },
+        inventory: [{ id: 'wood', name: 'Bois', qty: 2 }, { id: 'stone', name: 'Pierre', qty: 1 }],
+        quests: [{ id: 'first_steps', status: 'active', stepIndex: 3 }],
+        worldFlags: {},
+        currentMap: 'Clairiere'
+    }));
+    const gmPartial = new env.GameManager(env.GameConfig);
+    assert.strictEqual(gmPartial.load(), true, 'Partial first_steps save without steps array loads');
+    const qPartial = gmPartial.quests.find(x => x.id === 'first_steps');
+    assert.ok(Array.isArray(qPartial.steps) && qPartial.steps.length === 6, 'Hydrates missing 6-step array');
+    assert.strictEqual(qPartial.stepIndex, 3, 'Preserves stepIndex 3 on partial save');
+    assert.strictEqual(gmPartial.craftItem('reinforced_staff'), true);
+    assert.strictEqual(qPartial.stepIndex, 4, 'Completes craft_reinforced_staff cleanly without soft-lock');
 });
 
 test('R2-07', 'tutorialState cues, adaptive mouseTutorialPill [x]/Masquer, and dialogue+600ms/modal suppression', () => {
