@@ -372,7 +372,7 @@ async function runSuite() {
 
         // HUDScene : indicateur audio discret & touche [N]
         assert.ok(h.hudScene.hudAudioText, 'HUDScene doit afficher un indicateur audio discret');
-        assert.strictEqual(h.hudScene.hudAudioText.text, '♪ ON [N]');
+        assert.strictEqual(h.hudScene.hudAudioText.text, 'SON:ON [N]');
         assert.strictEqual(env.audioManager.isMuted(), false);
 
         env.announceLogs.length = 0;
@@ -382,7 +382,7 @@ async function runSuite() {
         h.hudScene.input.keyboard.clearJustDown();
 
         assert.strictEqual(env.audioManager.isMuted(), true, 'Touche N doit couper le son');
-        assert.strictEqual(h.hudScene.hudAudioText.text, '♪ OFF [N]');
+        assert.strictEqual(h.hudScene.hudAudioText.text, 'SON:OFF [N]');
         assert.ok(env.announceLogs.some(m => /coupé|muet/i.test(m)), 'window.announce doit signaler le passage en muet');
 
         // Rétablir le son via [N]
@@ -391,7 +391,7 @@ async function runSuite() {
         h.hudScene.input.keyboard.release('N');
         h.hudScene.input.keyboard.clearJustDown();
         assert.strictEqual(env.audioManager.isMuted(), false);
-        assert.strictEqual(h.hudScene.hudAudioText.text, '♪ ON [N]');
+        assert.strictEqual(h.hudScene.hudAudioText.text, 'SON:ON [N]');
 
         // BattleScene.create() -> piste 'boss'
         h.battleScene.preload();

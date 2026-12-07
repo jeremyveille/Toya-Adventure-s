@@ -414,13 +414,14 @@ test('MX-17', 'Accessibility Options (UI scale, text scale, zoom, camera speed, 
     assert.strictEqual(gsReload.accessibility.textScale, 1.15);
 });
 
-test('MX-18', 'Dialogue click-to-advance, Defeat Screen modal respawn & 10-step Mouse Tutorial Coach', () => {
+test('MX-18', 'Dialogue click-to-advance, Defeat Screen modal respawn & adaptive Mouse Tutorial Coach', () => {
     const h = bootClairiere();
 
-    // 1. 10-step mouse tutorial pill visible at step 1 in Clairiere
+    // 1. Adaptive contextual mouse tutorial pill visible on move cue in Clairiere & dismissible
     h.hudScene.update(100, 16);
     assert.strictEqual(h.hudScene.mouseTutorialPill.visible, true);
-    assert.ok(h.hudScene.mouseTutorialPill.text.includes('1/10'));
+    assert.ok(h.hudScene.mouseTutorialPill.text.length > 0 && /clic|marcher/i.test(h.hudScene.mouseTutorialPill.text));
+    assert.ok(h.hudScene.mouseTutorialDismissBtn && h.hudScene.mouseTutorialHideAllBtn, 'Dismiss & Hide-All buttons exist');
 
     // 2. Dialogue clickable advance & close without keyboard
     let cbFired = false;

@@ -902,11 +902,11 @@ runTest('T1', 'T1-F7-02', '[CHECK-13] Ajout immédiat à l inventaire & stacking
 });
 
 runTest('T1', 'T1-F7-03', '[CHECK-14] Mise à jour du compteur de quête on ResourceNode harvest', () => {
-    requireFirstStepsQuestData();
+    const qDef = requireFirstStepsQuestData();
     requireM1M4(env.ResourceNode, 'ResourceNode not yet implemented (M3)');
     const { worldScene } = createClairiereHarness();
     window.gameState.startQuest('first_steps');
-    window.gameState.advanceQuestStep('first_steps', 1); // Step 2: collect Wood x3, Stone x2
+    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect')); // collect Wood x3, Stone x2
 
     const woodNodes = getResourceNodes(worldScene).filter(n => n instanceof env.ResourceNode && n.type === 'wood');
     const stoneNode = getResourceNodes(worldScene).find(n => n instanceof env.ResourceNode && n.type === 'stone');
@@ -964,27 +964,30 @@ runTest('T1', 'T1-F8-01', 'QuestsData.first_steps data-driven multi-step schema'
     assert.ok(env.QuestsData.leave_clearing, 'QuestsData must define leave_clearing follow-up quest');
 });
 
-runTest('T1', 'T1-F8-02', '[CHECK-14] first_steps steps 1->2->3 transition & preserves craft resources on NPC return', () => {
+runTest('T1', 'T1-F8-02', '[CHECK-14] first_steps talk->explore->gather->craft transition preserves craft resources without forced return', () => {
     const qDef = requireFirstStepsQuestData();
     window.gameState.startQuest('first_steps');
     let obj = window.gameState.getActiveObjective();
-    assert.ok(/explorer/i.test(obj.objectiveText), 'Step 1 objective must invite exploration');
+    assert.ok(/eldrin|parler/i.test(obj.objectiveText), 'Step 0 objective must invite talking to Eldrin');
 
-    // Step 2: talk to intro NPC -> asks Wood x3 & Stone x2
+    // Talk to Eldrin -> explore_clearing
+    window.gameState.completeQuestGoal('talk', 'npc_guide_intro', 'first_steps');
+    obj = window.gameState.getActiveObjective();
+    assert.ok(/explorer|bosquet/i.test(obj.objectiveText), 'Step 1 objective must invite exploration');
+
+    // Explore -> gather_materials (Wood x3 & Stone x2) -> auto-advances directly to craft_reinforced_staff
     window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect'));
     window.gameState.addItem({ id: 'wood', name: 'Bois', qty: 3 });
     window.gameState.addItem({ id: 'stone', name: 'Pierre', qty: 2 });
     window.gameState.syncQuestProgress();
 
     obj = window.gameState.getActiveObjective();
-    assert.ok(/guide|pnj|retour|retourner/i.test(obj.objectiveText), '[CHECK-14] Gathering 3 Wood + 2 Stone advances to Return to NPC');
-    // Step 3: talk to NPC -> advances to craft step WITHOUT consuming Wood/Stone needed for craft
-    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'craft'));
-    assert.strictEqual(window.gameState.hasItem('wood', 2), true, 'Returning to NPC must NOT consume wood needed for crafting');
-    assert.strictEqual(window.gameState.hasItem('stone', 1), true, 'Returning to NPC must NOT consume stone needed for crafting');
+    assert.ok(/[ée]tabli|b[âa]ton/i.test(obj.objectiveText), '[CHECK-14] Gathering 3 Wood + 2 Stone advances directly to craft_reinforced_staff');
+    assert.strictEqual(window.gameState.hasItem('wood', 2), true, 'Advancing to craft step must NOT consume wood needed for crafting');
+    assert.strictEqual(window.gameState.hasItem('stone', 1), true, 'Advancing to craft step must NOT consume stone needed for crafting');
 });
 
-runTest('T1', 'T1-F8-03', 'first_steps steps 4->5: craft reinforced_staff & NPC opens gated passage', () => {
+runTest('T1', 'T1-F8-03', 'first_steps step 3->4: craft reinforced_staff advances to combat & opens clearing gate', () => {
     const qDef = requireFirstStepsQuestData();
     requireM1M4(env.GameConfig.recipes.reinforced_staff, 'reinforced_staff recipe missing (M1)');
     window.gameState.startQuest('first_steps');
@@ -996,7 +999,8 @@ runTest('T1', 'T1-F8-03', 'first_steps steps 4->5: craft reinforced_staff & NPC 
     window.gameState.syncQuestProgress();
 
     const qState = window.gameState.quests.find(q => q.id === 'first_steps');
-    assert.ok((qState.stepIndex ?? qState.currentStep ?? 0) > craftIdx, 'Crafting reinforced_staff must advance quest toward NPC gate opening');
+    assert.ok((qState.stepIndex ?? qState.currentStep ?? 0) > craftIdx, 'Crafting reinforced_staff must advance quest to defeat_trail_enemies');
+    assert.strictEqual(window.gameState.worldFlags.clearing_gate_open, true, 'Crafting reinforced_staff must automatically open clearing_gate');
 });
 
 runTest('T1', 'T1-F8-04', '[CHECK-21] Complétion de quête first_steps grants reward & unlocks leave_clearing', () => {
@@ -1016,16 +1020,16 @@ runTest('T1', 'T1-F8-04', '[CHECK-21] Complétion de quête first_steps grants r
     const nextQ = window.gameState.quests.find(item => item.id === 'leave_clearing');
     assert.ok(nextQ && nextQ.status === 'active', '[CHECK-21] leave_clearing ("Quitter la Clairière des Premiers Pas") unlocked and active');
 
-    requireM1M4(env.MapsData.Clairiere, 'WorldScene Clairiere NPC quest completion audio hook pending M4');
-    // Complete final step via WorldScene NPC turn-in on Clairiere to verify 'quest' audio hook
+    requireM1M4(env.MapsData.Clairiere, 'WorldScene Clairiere stele quest completion audio hook pending M4');
+    // Complete final step via WorldScene Stèle Runique inspection on Clairiere to verify 'quest' audio hook
     window.gameState = new env.GameManager(env.GameConfig);
     env.audioLogs.length = 0;
     const { worldScene, hudScene } = createClairiereHarness();
     window.gameState.startQuest('first_steps');
     window.gameState.advanceQuestStep('first_steps', lastIdx);
-    const npcTiles = findMapTiles(env.MapsData.Clairiere, 'N');
-    assert.ok(npcTiles.length > 0, 'Clairiere must define intro NPC tile N');
-    worldScene.player.setPosition(npcTiles[0].cx, npcTiles[0].cy + 40);
+    const steleCfg = env.MapsData.Clairiere.stele;
+    assert.ok(steleCfg && worldScene.stele, 'Clairiere must define interactive clearing_stele');
+    worldScene.player.setPosition(worldScene.stele.x, worldScene.stele.y + 40);
     worldScene.player.facing = 'up';
     worldScene.player.update();
     if (typeof worldScene.triggerContextInteraction === 'function') {
@@ -1034,18 +1038,18 @@ runTest('T1', 'T1-F8-04', '[CHECK-21] Complétion de quête first_steps grants r
     if (hudScene && hudScene.isDialogueActive && typeof hudScene.endDialogue === 'function') {
         hudScene.endDialogue();
     }
-    const qAfterNpc = window.gameState.quests.find(item => item.id === 'first_steps');
-    if (qAfterNpc && qAfterNpc.status !== 'completed') {
-        const npcZone = worldScene.interactiveZones && worldScene.interactiveZones.getChildren().find(z => z.npcData);
-        if (npcZone && typeof worldScene.handleInteraction === 'function') {
-            worldScene.handleInteraction(worldScene.player.interactionHitbox, npcZone);
+    const qAfterStele = window.gameState.quests.find(item => item.id === 'first_steps');
+    if (qAfterStele && qAfterStele.status !== 'completed') {
+        const steleZone = worldScene.interactiveZones && worldScene.interactiveZones.getChildren().find(z => z.steleData);
+        if (steleZone && typeof worldScene.handleInteraction === 'function') {
+            worldScene.handleInteraction(worldScene.player.interactionHitbox, steleZone);
             if (hudScene && hudScene.isDialogueActive && typeof hudScene.endDialogue === 'function') {
                 hudScene.endDialogue();
             }
         }
     }
-    assert.strictEqual(window.gameState.quests.find(item => item.id === 'first_steps').status, 'completed', '[CHECK-21] WorldScene NPC turn-in completes first_steps');
-    assert.ok(env.audioLogs.includes('quest'), '[CHECK-21] Quest completion via WorldScene NPC turn-in logs quest audio hook');
+    assert.strictEqual(window.gameState.quests.find(item => item.id === 'first_steps').status, 'completed', '[CHECK-21] WorldScene Stèle Runique inspection completes first_steps');
+    assert.ok(env.audioLogs.includes('quest'), '[CHECK-21] Quest completion via WorldScene Stèle Runique logs quest audio hook');
 });
 
 runTest('T1', 'T1-F8-05', 'Legacy GameConfig.initialQuests q1 unit-test compatibility preserved', () => {
@@ -1788,14 +1792,15 @@ runTest('T2', 'T2-F7-04', 'Harvest blocked while player.active === false or play
 });
 
 runTest('T2', 'T2-F7-05', 'Quest counter caps display at target (never 4/3 overflow)', () => {
-    requireFirstStepsQuestData();
+    const qDef = requireFirstStepsQuestData();
+    const collectIdx = getQuestStepIndex(qDef, 'collect');
     window.gameState.startQuest('first_steps');
-    window.gameState.advanceQuestStep('first_steps', 1);
+    window.gameState.advanceQuestStep('first_steps', collectIdx);
     window.gameState.addItem({ id: 'wood', name: 'Bois', qty: 5 });
     window.gameState.syncQuestProgress();
     const q = window.gameState.quests.find(item => item.id === 'first_steps');
-    const step2 = q.steps ? q.steps[1] : env.QuestsData.first_steps.steps[1];
-    const woodReq = (step2.requirements || []).find(r => r.id === 'wood');
+    const stepCollect = q.steps ? q.steps[collectIdx] : env.QuestsData.first_steps.steps[collectIdx];
+    const woodReq = (stepCollect.requirements || []).find(r => r.id === 'wood');
     const obj = window.gameState.getActiveObjective();
     assert.ok(obj && Array.isArray(obj.counters), 'getActiveObjective() must return counters array');
     const wc = obj.counters.find(c => /bois|wood/i.test(c.label));
@@ -1817,19 +1822,20 @@ runTest('T2', 'T2-F8-01', 'Completed first_steps cannot re-complete or double-gr
     assert.strictEqual(window.gameState.player.gold, goldAfterFirst);
 });
 
-runTest('T2', 'T2-F8-02', 'Step 3 NPC return preserves Wood x2 + Stone x1 for crafting', () => {
+runTest('T2', 'T2-F8-02', 'Gather -> craft_reinforced_staff transition preserves Wood x2 + Stone x1 for crafting', () => {
     const qDef = requireFirstStepsQuestData();
     window.gameState.startQuest('first_steps');
     window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect'));
     window.gameState.addItem({ id: 'wood', name: 'Bois', qty: 3 });
     window.gameState.addItem({ id: 'stone', name: 'Pierre', qty: 2 });
     window.gameState.syncQuestProgress();
-    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'craft'));
+    const q = window.gameState.quests.find(item => item.id === 'first_steps');
+    assert.strictEqual(q.stepIndex, getQuestStepIndex(qDef, 'craft'));
     assert.ok(window.gameState.hasItem('wood', 2));
     assert.ok(window.gameState.hasItem('stone', 1));
 });
 
-runTest('T2', 'T2-F8-03', 'Pre-harvesting Wood/Stone before talking to NPC still counts once step 2 activates', () => {
+runTest('T2', 'T2-F8-03', 'Pre-harvesting Wood/Stone before talking to NPC still counts once gather_materials activates', () => {
     const qDef = requireFirstStepsQuestData();
     window.gameState.addItem({ id: 'wood', name: 'Bois', qty: 3 });
     window.gameState.addItem({ id: 'stone', name: 'Pierre', qty: 2 });
@@ -1837,7 +1843,7 @@ runTest('T2', 'T2-F8-03', 'Pre-harvesting Wood/Stone before talking to NPC still
     window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect'));
     window.gameState.syncQuestProgress();
     const obj = window.gameState.getActiveObjective();
-    assert.ok(/guide|pnj|retour/i.test(obj.objectiveText), 'Pre-harvested materials must auto-satisfy step 2');
+    assert.ok(/[ée]tabli|b[âa]ton/i.test(obj.objectiveText), 'Pre-harvested materials must auto-satisfy gather_materials and advance to craft_reinforced_staff');
 });
 
 runTest('T2', 'T2-F8-04', 'advanceQuestStep rejects invalid or out-of-bounds step indices', () => {
@@ -2103,9 +2109,10 @@ runTest('T3', 'T3-01', 'InputManager + InteractionManager + Dynamic Prompt ([E] 
 
 runTest('T3', 'T3-02', 'ResourceNode + GameManager Inventory + ObjectiveTracker HUD sync', () => {
     requireClairiereAndCoreM4();
+    const qDef = requireFirstStepsQuestData();
     const { worldScene, hudScene } = createClairiereHarness();
     window.gameState.startQuest('first_steps');
-    window.gameState.advanceQuestStep('first_steps', 1);
+    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect'));
 
     const woods = getResourceNodes(worldScene).filter(n => n.type === 'wood');
     const stones = getResourceNodes(worldScene).filter(n => n.type === 'stone');
@@ -2115,7 +2122,7 @@ runTest('T3', 'T3-02', 'ResourceNode + GameManager Inventory + ObjectiveTracker 
 
     hudScene.update(0, 16);
     const obj = window.gameState.getActiveObjective();
-    assert.ok(/pnj|retour/i.test(obj.objectiveText));
+    assert.ok(/[ée]tabli|b[âa]ton/i.test(obj.objectiveText));
 });
 
 runTest('T3', 'T3-03', 'DepthSortSystem + OcclusionManager + AmbientLifeSystem cohesion', () => {
@@ -2277,14 +2284,13 @@ runTest('T4', 'T4-01', 'Full Golden Path Intro Playthrough (Keyboard/Mouse)', ()
     stones.slice(0, 2).forEach(s => s.harvest(worldScene.player, worldScene));
     window.gameState.syncQuestProgress();
 
-    // 4. Return to NPC (resources preserved) -> Craft & auto-equip reinforced_staff
+    // 4. Craft & auto-equip reinforced_staff -> gate opens automatically (zero forced Guide return)
     window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'craft'));
     assert.ok(openWorkbenchOrCraft(hudScene, worldScene, 'reinforced_staff'));
     assert.strictEqual(window.gameState.equipment.weapon.id, 'reinforced_staff');
+    assert.strictEqual(worldScene.gate.isOpen, true, 'Clearing gate must open automatically upon crafting reinforced_staff');
 
-    // 5. Open gate & defeat 2 combat-zone enemies in real-time WorldScene
-    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'talk_open_passage'));
-    if (typeof worldScene.openClearingGate === 'function') worldScene.openClearingGate();
+    // 5. Defeat 2 combat-zone enemies in real-time WorldScene
     worldScene.enemies.getChildren().forEach(e => {
         worldScene.player.setPosition(e.x - 36, e.y + 12);
         worldScene.player.facing = 'right';
@@ -2294,7 +2300,7 @@ runTest('T4', 'T4-01', 'Full Golden Path Intro Playthrough (Keyboard/Mouse)', ()
     });
     assert.strictEqual(battleScene.isInitialized, false);
 
-    // 6. Collect Pickup loot, return to NPC -> complete first_steps & unlock leave_clearing
+    // 6. Collect Pickup loot, inspect Stèle Runique -> complete first_steps & unlock leave_clearing
     getPickups(worldScene).forEach(pk => {
         if (pk.active) {
             alignPlayerToEntityBounds(worldScene.player, pk);
@@ -2311,6 +2317,7 @@ runTest('T4', 'T4-01', 'Full Golden Path Intro Playthrough (Keyboard/Mouse)', ()
 
 runTest('T4', 'T4-02', 'Full Gamepad-Only Intro Loop (Xbox/PlayStation Pad)', () => {
     requireClairiereAndCoreM4();
+    const qDef = requireFirstStepsQuestData();
     const { worldScene, hudScene } = createClairiereHarness();
     const pad = createMockPad('DualSense Wireless Controller');
     window.inputManager.handleGamepadConnected(pad);
@@ -2321,7 +2328,7 @@ runTest('T4', 'T4-02', 'Full Gamepad-Only Intro Loop (Xbox/PlayStation Pad)', ()
     assert.strictEqual(window.inputManager.gamepadFamily, 'playstation');
 
     window.gameState.startQuest('first_steps');
-    window.gameState.advanceQuestStep('first_steps', 1);
+    window.gameState.advanceQuestStep('first_steps', getQuestStepIndex(qDef, 'collect'));
     const woods = getResourceNodes(worldScene).filter(n => n.type === 'wood');
     const stones = getResourceNodes(worldScene).filter(n => n.type === 'stone');
     woods.slice(0, 3).forEach(w => w.harvest(worldScene.player, worldScene));
