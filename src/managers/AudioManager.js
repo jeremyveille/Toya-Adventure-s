@@ -58,15 +58,22 @@ const INDOOR_VOLUME_SCALE = 0.65;
 
 class AudioManager {
     constructor() {
+        // Création différée de l'AudioContext après geste utilisateur (politique autoplay Chromium)
         this.ctx = null;
+        this._audioCtxCtor = null;
+        this._userGestureReceived = false;
+        this._sfxUnlockBound = false;
+        this._sfxUnlockHandler = null;
         try {
             if (typeof window !== 'undefined') {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (AudioCtx) {
-                    this.ctx = new AudioCtx();
+                if (typeof AudioCtx === 'function') {
+                    this._audioCtxCtor = AudioCtx;
+                    this._bindSfxGestureUnlock();
                 }
             }
         } catch (_) {
+            this._audioCtxCtor = null;
             this.ctx = null;
         }
 
@@ -276,6 +283,71 @@ class AudioManager {
         return name === 'NotAllowedError' || /notallowed|user didn't interact|autoplay/i.test(msg);
     }
 
+    _hasUserActivation() {
+        if (typeof navigator !== 'undefined' && navigator && navigator.userActivation) {
+            return Boolean(navigator.userActivation.hasBeenActive || navigator.userActivation.isActive);
+        }
+        return Boolean(this._userGestureReceived);
+    }
+
+    _bindSfxGestureUnlock() {
+        if (this._sfxUnlockBound || !this._audioCtxCtor) return;
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+
+        this._sfxUnlockBound = true;
+        this._sfxUnlockHandler = () => {
+            if (!this._hasUserActivation()) return;
+            this._userGestureReceived = true;
+            this._detachSfxGestureUnlock();
+            this._ensureAudioContext();
+        };
+
+        try {
+            window.addEventListener('click', this._sfxUnlockHandler, { passive: true });
+            window.addEventListener('touchend', this._sfxUnlockHandler, { passive: true });
+            window.addEventListener('pointerup', this._sfxUnlockHandler, { passive: true });
+        } catch (_) {
+            this._sfxUnlockBound = false;
+            this._sfxUnlockHandler = null;
+        }
+    }
+
+    _detachSfxGestureUnlock() {
+        if (!this._sfxUnlockBound) return;
+        this._sfxUnlockBound = false;
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function' && this._sfxUnlockHandler) {
+            try {
+                window.removeEventListener('click', this._sfxUnlockHandler);
+                window.removeEventListener('touchend', this._sfxUnlockHandler);
+                window.removeEventListener('pointerup', this._sfxUnlockHandler);
+            } catch (_) {}
+        }
+        this._sfxUnlockHandler = null;
+    }
+
+    _ensureAudioContext() {
+        if (!this._hasUserActivation()) {
+            return null;
+        }
+        if (!this.ctx && this._audioCtxCtor) {
+            try {
+                const AudioCtx = this._audioCtxCtor;
+                this.ctx = new AudioCtx();
+            } catch (_) {
+                this.ctx = null;
+                this._audioCtxCtor = null;
+                return null;
+            }
+        }
+        if (this.ctx && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+            try {
+                const r = this.ctx.resume();
+                if (r && typeof r.catch === 'function') r.catch(() => {});
+            } catch (_) {}
+        }
+        return this.ctx;
+    }
+
     _deferTrackUntilGesture(trackId, options = {}) {
         this.pendingTrack = {
             trackId,
@@ -286,12 +358,10 @@ class AudioManager {
 
         this._unlockBound = true;
         this._unlockHandler = () => {
+            this._userGestureReceived = true;
             this._detachUnlockListeners();
-            if (this.ctx && this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-                try {
-                    const r = this.ctx.resume();
-                    if (r && typeof r.catch === 'function') r.catch(() => {});
-                } catch (_) {}
+            if (this._hasUserActivation()) {
+                this._ensureAudioContext();
             }
             const pending = this.pendingTrack;
             this.pendingTrack = null;
@@ -303,6 +373,8 @@ class AudioManager {
         try {
             window.addEventListener('pointerdown', this._unlockHandler, { once: true });
             window.addEventListener('keydown', this._unlockHandler, { once: true });
+            window.addEventListener('touchend', this._unlockHandler, { once: true });
+            window.addEventListener('click', this._unlockHandler, { once: true });
         } catch (_) {
             this._unlockBound = false;
             this._unlockHandler = null;
@@ -316,6 +388,8 @@ class AudioManager {
             try {
                 window.removeEventListener('pointerdown', this._unlockHandler);
                 window.removeEventListener('keydown', this._unlockHandler);
+                window.removeEventListener('touchend', this._unlockHandler);
+                window.removeEventListener('click', this._unlockHandler);
             } catch (_) {}
         }
         this._unlockHandler = null;
@@ -499,21 +573,17 @@ class AudioManager {
     }
 
     play(type) {
-        if (!this.ctx || this.muted || this.sfxVolume <= 0) return;
+        if (this.muted || this.sfxVolume <= 0) return;
+        const ctx = this._ensureAudioContext();
+        if (!ctx || ctx.state === 'suspended') return;
         try {
-            if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
-                const resumeResult = this.ctx.resume();
-                if (resumeResult && typeof resumeResult.catch === 'function') {
-                    resumeResult.catch(() => {});
-                }
-            }
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(ctx.destination);
 
             const sfxScale = this.sfxVolume;
-            const now = this.ctx.currentTime || 0;
+            const now = ctx.currentTime || 0;
             if (type === 'hit') {
                 osc.type = 'square';
                 osc.frequency.setValueAtTime(150, now);

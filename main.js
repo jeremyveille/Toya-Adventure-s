@@ -17,6 +17,9 @@ const config = {
     input: {
         gamepad: true
     },
+    audio: {
+        noAudio: true // L'audio du jeu (SFX Web Audio + OST) est géré entièrement par AudioManager
+    },
     pixelArt: true, // Très important pour garder le style 16-bit net
     roundPixels: true,
     render: {
