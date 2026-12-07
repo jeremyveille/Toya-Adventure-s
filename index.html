@@ -6,6 +6,7 @@
     <title>Toya Adventure's — L'Éveil</title>
     <meta name="description" content="Un jeu RPG 2.5D pixel-art dans le navigateur.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c151c'/%3E%3Cpath d='M8 2l5 3v4c0 3-2 4.5-5 5-3-.5-5-2-5-5V5l5-3z' fill='%236ea844' stroke='%23d4af37' stroke-width='1.2'/%3E%3Crect x='7' y='5' width='2' height='6' fill='%23fff6a1'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="src/ui/dom/hybrid-ui.css">
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js" crossorigin="anonymous"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
@@ -298,6 +299,7 @@
         
         <div id="game-container" aria-label="Zone de jeu interactive" role="application">
             <!-- Phaser injects canvas here -->
+            <div id="ui-overlay" class="hybrid-ui-overlay" aria-live="off"></div>
         </div>
         
         <section class="controls-panel" aria-labelledby="controls-title">
@@ -347,6 +349,12 @@
     <script src="src/ui/NotificationManager.js"></script>
     <script src="src/ui/ContextMenuManager.js"></script>
     <script src="src/ui/UIManager.js"></script>
+    <script src="src/ui/dom/HybridUIManager.js"></script>
+    <script src="src/ui/dom/TooltipController.js"></script>
+    <script src="src/ui/dom/ContextMenuController.js"></script>
+    <script src="src/ui/dom/InventoryController.js"></script>
+    <script src="src/ui/dom/CraftingController.js"></script>
+    <script src="src/ui/dom/InputContextController.js"></script>
     <script src="src/ui/ActionBar.js"></script>
     <script src="src/ui/Minimap.js"></script>
     <script src="src/objects/ResourceNode.js"></script>
@@ -362,6 +370,25 @@
     
     <!-- Main game configuration -->
     <script src="main.js"></script>
+    <script>
+        // --- Synchronisation Couche DOM Hybride (accessibilité startup & resize) ---
+        (function initHybridOverlaySync() {
+            const syncAcc = () => {
+                if (window.hybridUI && window.gameState && window.gameState.accessibility) {
+                    window.hybridUI.applyAccessibility(window.gameState.accessibility);
+                }
+            };
+            if (window.hybridUI && typeof window.hybridUI.mount === 'function') {
+                const overlay = document.getElementById('ui-overlay');
+                if (overlay && !window.hybridUI.isActive()) {
+                    window.hybridUI.mount(overlay);
+                }
+                syncAcc();
+            }
+            window.addEventListener('resize', syncAcc);
+            document.addEventListener('DOMContentLoaded', syncAcc);
+        })();
+    </script>
     <script>
         // --- Accessibilité (Screen Reader) ---
         window.announce = function(message) {

@@ -26,6 +26,18 @@ class ContextMenuManager {
     open(x, y, options = []) {
         this.close();
         if (!Array.isArray(options) || options.length === 0) return false;
+
+        if (typeof window !== 'undefined' &&
+            window.hybridUI && typeof window.hybridUI.isActive === 'function' && window.hybridUI.isActive() &&
+            window.contextMenuController && typeof window.contextMenuController.open === 'function') {
+            const px = typeof x === 'number' ? x : 320;
+            const py = typeof y === 'number' ? y : 220;
+            const vp = typeof window.hybridUI.phaserToViewport === 'function'
+                ? window.hybridUI.phaserToViewport(px, py)
+                : { x: px, y: py };
+            return Boolean(window.contextMenuController.open(vp.x, vp.y, options));
+        }
+
         this.items = options;
         this.isOpen = true;
 
@@ -84,6 +96,12 @@ class ContextMenuManager {
     }
 
     containsPoint(px, py) {
+        if (typeof window !== 'undefined' &&
+            window.hybridUI && typeof window.hybridUI.isActive === 'function' && window.hybridUI.isActive() &&
+            window.contextMenuController && window.contextMenuController.isOpen &&
+            typeof window.contextMenuController.containsPhaserPoint === 'function') {
+            return window.contextMenuController.containsPhaserPoint(px, py);
+        }
         if (!this.isOpen || !this.bounds) return false;
         const b = this.bounds;
         return px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
@@ -101,6 +119,12 @@ class ContextMenuManager {
             if (b && typeof b.destroy === 'function') b.destroy();
         });
         this._buttons = [];
+        if (typeof window !== 'undefined' &&
+            window.contextMenuController &&
+            window.contextMenuController.isOpen &&
+            typeof window.contextMenuController.close === 'function') {
+            window.contextMenuController.close({ silentSync: true });
+        }
     }
 }
 

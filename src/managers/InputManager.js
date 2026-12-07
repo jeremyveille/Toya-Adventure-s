@@ -661,10 +661,24 @@ class InputManager {
         return scene.active !== false && !scene.isSleeping;
     }
 
+    _isDomInputCaptured() {
+        return Boolean(
+            typeof window !== 'undefined' &&
+            window.inputContextController &&
+            typeof window.inputContextController.isDomInputCaptured === 'function' &&
+            window.inputContextController.isDomInputCaptured()
+        );
+    }
+
     isKeyActionDown(action) {
+        const domCaptured = this._isDomInputCaptured();
+        if (domCaptured && action !== InputActions.CANCEL && action !== InputActions.PAUSE) {
+            return false;
+        }
         const keys = this.preferences.bindings[action] || [];
         for (let i = 0; i < keys.length; i++) {
             const keyName = keys[i];
+            if (domCaptured && keyName !== 'ESC') continue;
             if (this._sceneContexts && this._sceneContexts.size > 0) {
                 for (const ctx of this._sceneContexts.values()) {
                     if (!this._isSceneActiveForInput(ctx.scene)) continue;
@@ -680,6 +694,10 @@ class InputManager {
     }
 
     isKeyActionJustDown(action) {
+        const domCaptured = this._isDomInputCaptured();
+        if (domCaptured && action !== InputActions.CANCEL && action !== InputActions.PAUSE) {
+            return false;
+        }
         const keys = this.preferences.bindings[action] || [];
         const justDownFn = (typeof Phaser !== 'undefined' && Phaser.Input && Phaser.Input.Keyboard && Phaser.Input.Keyboard.JustDown)
             ? Phaser.Input.Keyboard.JustDown
@@ -687,6 +705,7 @@ class InputManager {
         let matched = false;
         for (let i = 0; i < keys.length; i++) {
             const keyName = keys[i];
+            if (domCaptured && keyName !== 'ESC') continue;
             if (this._sceneContexts && this._sceneContexts.size > 0) {
                 for (const ctx of this._sceneContexts.values()) {
                     if (!this._isSceneActiveForInput(ctx.scene)) continue;
@@ -710,6 +729,11 @@ class InputManager {
      */
     isKeyJustDown(keyOrName, scene = null) {
         if (!keyOrName) return false;
+        if (this._isDomInputCaptured()) {
+            const isEsc = (typeof keyOrName === 'string' && keyOrName.toUpperCase() === 'ESC') ||
+                (typeof keyOrName === 'object' && keyOrName.keyCode === 27);
+            if (!isEsc) return false;
+        }
         const justDownFn = (typeof Phaser !== 'undefined' && Phaser.Input && Phaser.Input.Keyboard && Phaser.Input.Keyboard.JustDown)
             ? Phaser.Input.Keyboard.JustDown
             : (k) => Boolean(k && k.isJustDown);

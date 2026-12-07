@@ -342,6 +342,27 @@ class HUDScene extends Phaser.Scene {
         this._isFirstObjectiveRender = false;
         this._syncReducedMotionDomClass();
 
+        // Montage sûr de la couche DOM Hybride (uniquement si #ui-overlay existe dans le DOM)
+        const overlayEl = (typeof document !== 'undefined' && typeof document.getElementById === 'function')
+            ? document.getElementById('ui-overlay')
+            : null;
+        if (overlayEl && typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.mount === 'function') {
+            window.hybridUI.mount(overlayEl);
+            if (window.gameState && window.gameState.accessibility && typeof window.hybridUI.applyAccessibility === 'function') {
+                window.hybridUI.applyAccessibility(window.gameState.accessibility);
+            }
+        }
+        if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+            window.inputContextController.attach({
+                uiManager: window.uiManager,
+                inputManager: this._getInputManager(),
+                hybridUI: window.hybridUI,
+                contextMenuController: window.contextMenuController,
+                hudScene: this,
+                worldScene: this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null
+            });
+        }
+
         // Centralisation InputManager + touches conservées pour compatibilité tests
         const im = this._getInputManager();
         if (im && typeof im.attachScene === 'function') {
@@ -409,7 +430,15 @@ class HUDScene extends Phaser.Scene {
                         window.contextMenuManager.close();
                     }
                 }
-                if (this.isMenuActive && this.menuTitle.text === "CARTE") {
+                if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen) {
+                    if (typeof window.contextMenuController.containsPhaserPoint !== 'function' ||
+                        !window.contextMenuController.containsPhaserPoint(pointer.x, pointer.y)) {
+                        window.contextMenuController.close();
+                    }
+                }
+                const hybridOpen = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+                const clickConsumed = Boolean(typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.wasClickConsumed === 'function' && window.uiManager.wasClickConsumed());
+                if (this.isMenuActive && this.menuTitle.text === "CARTE" && !hybridOpen && !clickConsumed) {
                     this.handleMapClick(pointer.x, pointer.y);
                 }
             });
@@ -528,6 +557,17 @@ class HUDScene extends Phaser.Scene {
         this._closeDefeatModal();
         if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
         if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
+        if (typeof window !== 'undefined' && window.tooltipController && typeof window.tooltipController.hide === 'function') {
+            window.tooltipController.hide();
+        }
+        if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen &&
+            typeof window.contextMenuController.close === 'function') {
+            window.contextMenuController.close({ restoreFocus: false });
+        }
+        if (typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' &&
+            window.hybridUI.isOpen() && typeof window.hybridUI.closeMenu === 'function') {
+            window.hybridUI.closeMenu({ fromHud: true });
+        }
         if (typeof this._unsubInputMode === 'function') {
             this._unsubInputMode();
             this._unsubInputMode = null;
@@ -1126,8 +1166,12 @@ class HUDScene extends Phaser.Scene {
                 ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
                 : (this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey)));
 
-        // Bascule muet audio globale [N] (sans conflit avec les touches de jeu)
-        if (this._isKeyJustDown(this.nKey)) {
+        const hybridOpen = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+        const ctxMenuOpen = Boolean(typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen);
+        const domCaptured = Boolean(typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.isDomInputCaptured === 'function' && window.inputContextController.isDomInputCaptured());
+
+        // Bascule muet audio globale [N] (sans conflit avec les touches de jeu ni la saisie DOM)
+        if (!domCaptured && this._isKeyJustDown(this.nKey)) {
             this.toggleAudioMute();
         }
 
@@ -1143,6 +1187,10 @@ class HUDScene extends Phaser.Scene {
                 ? (im.justDown('CANCEL') || im.justDown('PAUSE') || im.justDown('MENU') || this._isKeyJustDown(this.escKey))
                 : this._isKeyJustDown(this.escKey));
             if (closePressed) {
+                if (ctxMenuOpen && window.contextMenuController && typeof window.contextMenuController.close === 'function') {
+                    window.contextMenuController.close({ restoreFocus: true });
+                    return;
+                }
                 this.toggleMenu(this.activeMenuType || this.menuTitle.text);
                 return;
             }
@@ -1151,6 +1199,10 @@ class HUDScene extends Phaser.Scene {
                 ? (im.justDown('PAUSE') || this._isKeyJustDown(this.escKey))
                 : this._isKeyJustDown(this.escKey));
             if (pausePressed) {
+                if (ctxMenuOpen && window.contextMenuController && typeof window.contextMenuController.close === 'function') {
+                    window.contextMenuController.close({ restoreFocus: true });
+                    return;
+                }
                 if (worldScene && worldScene.activeTargetingSkill && typeof worldScene.cancelSkillTargeting === 'function') {
                     worldScene.cancelSkillTargeting(true);
                     return;
@@ -1158,46 +1210,50 @@ class HUDScene extends Phaser.Scene {
                 this.togglePauseMenu();
                 return;
             }
-            // Raccourcis compétences clavier facultatifs 1-5 (miroir de la ActionBar cliquable)
-            if (this._isKeyJustDown(this.num1Key) && this.actionBar) this.actionBar.activateSlot('slash');
-            if (this._isKeyJustDown(this.num2Key) && this.actionBar) this.actionBar.activateSlot('whirlwind');
-            if (this._isKeyJustDown(this.num3Key) && this.actionBar) this.actionBar.activateSlot('runic_wave');
-            if (this._isKeyJustDown(this.num4Key) && this.actionBar) this.actionBar.activateSlot('dodge');
-            if (this._isKeyJustDown(this.num5Key) && this.actionBar) this.actionBar.activateSlot('heal');
+            if (!ctxMenuOpen && !hybridOpen && !domCaptured) {
+                // Raccourcis compétences clavier facultatifs 1-5 (miroir de la ActionBar cliquable)
+                if (this._isKeyJustDown(this.num1Key) && this.actionBar) this.actionBar.activateSlot('slash');
+                if (this._isKeyJustDown(this.num2Key) && this.actionBar) this.actionBar.activateSlot('whirlwind');
+                if (this._isKeyJustDown(this.num3Key) && this.actionBar) this.actionBar.activateSlot('runic_wave');
+                if (this._isKeyJustDown(this.num4Key) && this.actionBar) this.actionBar.activateSlot('dodge');
+                if (this._isKeyJustDown(this.num5Key) && this.actionBar) this.actionBar.activateSlot('heal');
 
-            // Raccourci rapide de soin [H] en exploration (Ragoût si PV <= 55%, sinon Potion, puis Baie)
-            if (this._isKeyJustDown(this.hKey)) {
-                this._tryUseBestHeal();
+                // Raccourci rapide de soin [H] en exploration (Ragoût si PV <= 55%, sinon Potion, puis Baie)
+                if (this._isKeyJustDown(this.hKey)) {
+                    this._tryUseBestHeal();
+                }
             }
         }
 
-        const invPressed = Boolean(im ? im.justDown('INVENTORY') : this._isKeyJustDown(this.iKey));
-        if (invPressed) {
-            this.toggleMenu("INVENTAIRE");
-            return;
-        }
-        const questsPressed = Boolean(im ? im.justDown('QUESTS') : this._isKeyJustDown(this.jKey));
-        if (questsPressed) {
-            this.toggleMenu("QUETES");
-            return;
-        }
-        const craftPressed = Boolean(im ? im.justDown('CRAFT') : this._isKeyJustDown(this.kKey));
-        if (craftPressed) {
-            this.toggleMenu("CRAFTING");
-            return;
-        }
-        const charPressed = Boolean(im ? im.justDown('CHARACTER') : this._isKeyJustDown(this.cKey));
-        if (charPressed) {
-            this.toggleMenu("PERSONNAGE");
-            return;
-        }
-        const mapPressed = Boolean(im ? im.justDown('MAP') : this._isKeyJustDown(this.mKey));
-        if (mapPressed) {
-            this.toggleMenu("CARTE");
-            return;
+        if (!domCaptured) {
+            const invPressed = Boolean(im ? im.justDown('INVENTORY') : this._isKeyJustDown(this.iKey));
+            if (invPressed) {
+                this.toggleMenu("INVENTAIRE");
+                return;
+            }
+            const questsPressed = Boolean(im ? im.justDown('QUESTS') : this._isKeyJustDown(this.jKey));
+            if (questsPressed) {
+                this.toggleMenu("QUETES");
+                return;
+            }
+            const craftPressed = Boolean(im ? im.justDown('CRAFT') : this._isKeyJustDown(this.kKey));
+            if (craftPressed) {
+                this.toggleMenu("CRAFTING");
+                return;
+            }
+            const charPressed = Boolean(im ? im.justDown('CHARACTER') : this._isKeyJustDown(this.cKey));
+            if (charPressed) {
+                this.toggleMenu("PERSONNAGE");
+                return;
+            }
+            const mapPressed = Boolean(im ? im.justDown('MAP') : this._isKeyJustDown(this.mKey));
+            if (mapPressed) {
+                this.toggleMenu("CARTE");
+                return;
+            }
         }
 
-        if (!this.isMenuActive) return;
+        if (!this.isMenuActive || hybridOpen || ctxMenuOpen) return;
 
         const menuKind = this.activeMenuType || this.menuTitle.text;
         const nav = im ? im.getMenuNavigationJustPressed() : { x: 0, y: 0 };
@@ -1478,11 +1534,47 @@ class HUDScene extends Phaser.Scene {
         }
     }
 
+    _isHybridActive() {
+        return Boolean(
+            typeof window !== 'undefined' &&
+            window.hybridUI &&
+            typeof window.hybridUI.isActive === 'function' &&
+            window.hybridUI.isActive()
+        );
+    }
+
+    _hideCanvasModalVisuals() {
+        if (this.menuGroup && typeof this.menuGroup.setVisible === 'function') {
+            this.menuGroup.setVisible(false);
+        }
+        if (this.mapOverlayGraphics && typeof this.mapOverlayGraphics.setVisible === 'function') {
+            this.mapOverlayGraphics.setVisible(false);
+        }
+        const hideList = (arr) => {
+            if (!Array.isArray(arr)) return;
+            arr.forEach(o => {
+                if (o && typeof o.setVisible === 'function') o.setVisible(false);
+            });
+        };
+        hideList(this.itemIcons);
+        hideList(this.extendedIcons);
+        hideList(this.menuInteractiveWidgets);
+    }
+
     refreshActiveMenu() {
         if (!this.isMenuActive) return;
         const current = this.activeMenuType || this.menuTitle.text;
         this.clearItemIcons();
         this._renderMenuContent(current);
+        if (this._isHybridActive()) {
+            this._hideCanvasModalVisuals();
+            const ctx = { preserveFocus: true, silentAnnounce: true };
+            if (current === 'WORKBENCH' && this._pendingHighlightRecipeId) {
+                ctx.highlightRecipeId = this._pendingHighlightRecipeId;
+                this._pendingHighlightRecipeId = null;
+            }
+            window.hybridUI.openMenu(current, ctx);
+        }
     }
 
     _addMenuButton(x, y, label, onClick, style = {}) {
@@ -1932,6 +2024,7 @@ class HUDScene extends Phaser.Scene {
         }
         const idx = highlightId ? this.workbenchRecipes.findIndex(r => r.id === highlightId) : -1;
         this.menuSelectionIndex = idx >= 0 ? idx : 0;
+        this._pendingHighlightRecipeId = highlightId || null;
 
         if (this.isMenuActive && this.activeMenuType === 'WORKBENCH') {
             this.refreshActiveMenu();
@@ -1962,27 +2055,43 @@ class HUDScene extends Phaser.Scene {
             this.activeMenuType = null;
             this._craftFeedback = null;
             this._lastCraftedEquipCandidate = null;
+            this._pendingHighlightRecipeId = null;
             this._cancelInventoryDrag();
             if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
             if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
+            if (typeof window !== 'undefined' && window.tooltipController && typeof window.tooltipController.hide === 'function') {
+                window.tooltipController.hide();
+            }
+            if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen &&
+                typeof window.contextMenuController.close === 'function') {
+                window.contextMenuController.close({ restoreFocus: false });
+            }
+            if (typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' &&
+                window.hybridUI.isOpen() && typeof window.hybridUI.closeMenu === 'function') {
+                window.hybridUI.closeMenu({ fromHud: true });
+            }
             if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(180);
             this.clearItemIcons();
             const menuTargets = this.menuGroup ? this.menuGroup.getChildren() : [];
             if (this.tweens && typeof this.tweens.killTweensOf === 'function') {
                 this.tweens.killTweensOf(menuTargets);
             }
-            const duration = this._isReducedMotion() ? 0 : 180;
-            this.tweens.add({
-                targets: menuTargets,
-                alpha: 0,
-                duration,
-                onComplete: () => {
-                    if (!this.isMenuActive) {
-                        this.menuGroup.setVisible(false);
-                        this.clearItemIcons();
+            if (this._isHybridActive()) {
+                this.menuGroup.setVisible(false);
+            } else {
+                const duration = this._isReducedMotion() ? 0 : 180;
+                this.tweens.add({
+                    targets: menuTargets,
+                    alpha: 0,
+                    duration,
+                    onComplete: () => {
+                        if (!this.isMenuActive) {
+                            this.menuGroup.setVisible(false);
+                            this.clearItemIcons();
+                        }
                     }
-                }
-            });
+                });
+            }
             // Empêcher le clic souris sur un bouton de menu de déclencher une action monde à la reprise de WorldScene
             const imClose = this._getInputManager();
             if (imClose && imClose._mouseState) {
@@ -2005,6 +2114,13 @@ class HUDScene extends Phaser.Scene {
         this._cancelInventoryDrag();
         if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
         if (typeof window !== 'undefined' && window.contextMenuManager) window.contextMenuManager.close();
+        if (typeof window !== 'undefined' && window.tooltipController && typeof window.tooltipController.hide === 'function') {
+            window.tooltipController.hide();
+        }
+        if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen &&
+            typeof window.contextMenuController.close === 'function') {
+            window.contextMenuController.close({ restoreFocus: false });
+        }
         if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.menuGroup) {
             this.tweens.killTweensOf(this.menuGroup.getChildren());
         }
@@ -2025,10 +2141,15 @@ class HUDScene extends Phaser.Scene {
                 this.menuSelectionIndex = 0;
             }
         }
-        this.menuGroup.setAlpha(0);
-        this.menuGroup.setVisible(true);
-        const duration = this._isReducedMotion() ? 0 : 180;
-        this.tweens.add({ targets: this.menuGroup.getChildren(), alpha: 1, duration, ease: 'Power2' });
+        const hybridActive = this._isHybridActive();
+        if (hybridActive) {
+            this.menuGroup.setVisible(false);
+        } else {
+            this.menuGroup.setAlpha(0);
+            this.menuGroup.setVisible(true);
+            const duration = this._isReducedMotion() ? 0 : 180;
+            this.tweens.add({ targets: this.menuGroup.getChildren(), alpha: 1, duration, ease: 'Power2' });
+        }
 
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
             window.audioManager.play('ui_open');
@@ -2036,7 +2157,15 @@ class HUDScene extends Phaser.Scene {
         this.scene.pause('WorldScene'); // Met le jeu en pause en fond
         this._renderMenuContent(type);
 
-        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+        if (hybridActive) {
+            this._hideCanvasModalVisuals();
+            const ctx = {};
+            if (type === 'WORKBENCH' && this._pendingHighlightRecipeId) {
+                ctx.highlightRecipeId = this._pendingHighlightRecipeId;
+                this._pendingHighlightRecipeId = null;
+            }
+            window.hybridUI.openMenu(type, ctx);
+        } else if (typeof window !== 'undefined' && typeof window.announce === 'function') {
             window.announce(`Menu ${this.menuTitle.text} ouvert.`);
         }
     }
@@ -2854,6 +2983,9 @@ class HUDScene extends Phaser.Scene {
             this._dragGhost.destroy();
         }
         this._dragGhost = null;
+        if (typeof window !== 'undefined' && window.inventoryController && typeof window.inventoryController.cancelDrag === 'function') {
+            window.inventoryController.cancelDrag();
+        }
     }
 
     _openItemContextMenu(x, y, item, slot, isEq) {
@@ -3200,6 +3332,11 @@ class HUDScene extends Phaser.Scene {
     // =========================================================================
 
     showMainMenu() {
+        if (this._isHybridActive() && window.hybridUI.isOpen()) {
+            window.hybridUI.closeMenu({ fromHud: true });
+            this.isMenuActive = false;
+            this.activeMenuType = null;
+        }
         this._closeMainMenu(true);
         this.isMainMenuActive = true;
         if (this.scene && typeof this.scene.pause === 'function') {
@@ -3265,6 +3402,11 @@ class HUDScene extends Phaser.Scene {
     }
 
     showDefeatModal() {
+        if (this._isHybridActive() && window.hybridUI.isOpen()) {
+            window.hybridUI.closeMenu({ fromHud: true });
+            this.isMenuActive = false;
+            this.activeMenuType = null;
+        }
         this._closeDefeatModal();
         this.isDefeatModalActive = true;
         const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;

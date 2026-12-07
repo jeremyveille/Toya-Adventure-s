@@ -33,6 +33,16 @@ class UIManager {
             if (window.cursorManager && typeof window.cursorManager.attachCanvas === 'function') {
                 window.cursorManager.attachCanvas(scene);
             }
+            if (window.inputContextController && typeof window.inputContextController.attach === 'function') {
+                window.inputContextController.attach({
+                    uiManager: this,
+                    inputManager: window.inputManager,
+                    hybridUI: window.hybridUI,
+                    contextMenuController: window.contextMenuController,
+                    hudScene: this._hudScene,
+                    worldScene: this._worldScene
+                });
+            }
         }
     }
 
@@ -40,6 +50,16 @@ class UIManager {
         this._worldScene = scene || null;
         if (typeof window !== 'undefined' && window.cursorManager && typeof window.cursorManager.attachCanvas === 'function') {
             window.cursorManager.attachCanvas(scene);
+        }
+        if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+            window.inputContextController.attach({
+                uiManager: this,
+                inputManager: window.inputManager,
+                hybridUI: window.hybridUI,
+                contextMenuController: window.contextMenuController,
+                hudScene: this._hudScene,
+                worldScene: this._worldScene
+            });
         }
         this.applyAccessibility(scene);
     }
@@ -79,6 +99,12 @@ class UIManager {
         if (typeof window !== 'undefined' && window.contextMenuManager && window.contextMenuManager.isOpen) {
             return true;
         }
+        if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen) {
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen()) {
+            return true;
+        }
         return false;
     }
 
@@ -107,6 +133,16 @@ class UIManager {
         }
 
         if (typeof window !== 'undefined' && window.contextMenuManager && window.contextMenuManager.containsPoint(x, y)) {
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.contextMenuController &&
+            typeof window.contextMenuController.containsPhaserPoint === 'function' &&
+            window.contextMenuController.containsPhaserPoint(x, y)) {
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.hybridUI &&
+            typeof window.hybridUI.isPointerOverDomUI === 'function' &&
+            window.hybridUI.isPointerOverDomUI(x, y)) {
             return true;
         }
 
@@ -156,6 +192,10 @@ class UIManager {
 
         if (typeof document !== 'undefined' && document.body && document.body.classList && typeof document.body.classList.toggle === 'function') {
             document.body.classList.toggle('reduced-motion', Boolean(acc.reducedMotion));
+        }
+
+        if (typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.applyAccessibility === 'function') {
+            window.hybridUI.applyAccessibility(acc);
         }
     }
 }

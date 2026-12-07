@@ -546,11 +546,32 @@ class WorldScene extends Phaser.Scene {
         this._onWake = () => {
             this.isBossBattleTriggered = false;
             this.cameras.main.fadeIn(500, 255, 255, 255);
+            if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+                window.inputContextController.attach({
+                    uiManager: window.uiManager,
+                    inputManager: window.inputManager,
+                    hybridUI: window.hybridUI,
+                    contextMenuController: window.contextMenuController,
+                    worldScene: this,
+                    hudScene: this.scene && typeof this.scene.get === 'function' ? this.scene.get('HUDScene') : null
+                });
+            }
         };
         this.events.on('wake', this._onWake, this);
 
         this._onScenePauseOrResume = () => {
             this._interactHandledByKeyDown = false;
+            this._isHoldingMove = false;
+            if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+                window.inputContextController.attach({
+                    uiManager: window.uiManager,
+                    inputManager: window.inputManager,
+                    hybridUI: window.hybridUI,
+                    contextMenuController: window.contextMenuController,
+                    worldScene: this,
+                    hudScene: this.scene && typeof this.scene.get === 'function' ? this.scene.get('HUDScene') : null
+                });
+            }
         };
         if (this.events && typeof this.events.on === 'function') {
             this.events.on('pause', this._onScenePauseOrResume, this);
@@ -558,6 +579,11 @@ class WorldScene extends Phaser.Scene {
         }
 
         this._onKeyDownE = () => {
+            if (typeof window !== 'undefined' && window.inputContextController &&
+                typeof window.inputContextController.isDomBlockingWorldInput === 'function' &&
+                window.inputContextController.isDomBlockingWorldInput()) {
+                return;
+            }
             const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
             const bindings = im && typeof im.getBindings === 'function'
                 ? im.getBindings('INTERACT')
@@ -631,6 +657,16 @@ class WorldScene extends Phaser.Scene {
         this.pathfinding = (typeof PathfindingManager !== 'undefined') ? new PathfindingManager(this) : null;
         if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.attachWorldScene === 'function') {
             window.uiManager.attachWorldScene(this);
+        }
+        if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+            window.inputContextController.attach({
+                uiManager: window.uiManager,
+                inputManager: window.inputManager,
+                hybridUI: window.hybridUI,
+                contextMenuController: window.contextMenuController,
+                worldScene: this,
+                hudScene: this.scene && typeof this.scene.get === 'function' ? this.scene.get('HUDScene') : null
+            });
         }
         this._initMouseWorldControls();
 
@@ -2628,8 +2664,14 @@ class WorldScene extends Phaser.Scene {
         }
 
         // Interaction manette (A/Croix), clavier rebound ou clic droit contextuel
+        const domBlocked = Boolean(
+            typeof window !== 'undefined' &&
+            window.inputContextController &&
+            typeof window.inputContextController.isDomBlockingWorldInput === 'function' &&
+            window.inputContextController.isDomBlockingWorldInput()
+        );
         const hud = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
-        if (im && this.player && this.player.active && (!hud || (!hud.isMenuActive && !hud.isDialogueActive))) {
+        if (im && this.player && this.player.active && !domBlocked && (!hud || (!hud.isMenuActive && !hud.isDialogueActive))) {
             const interactPressed = im.justDown('INTERACT');
             const secondaryPressed = im.justDown('SECONDARY_ACTION');
             if ((interactPressed && !this._interactHandledByKeyDown) || secondaryPressed) {
@@ -3253,6 +3295,11 @@ class WorldScene extends Phaser.Scene {
         if (hud && (hud.isMenuActive || hud.isDialogueActive || hud.isMainMenuActive || hud.isDefeatModalActive)) {
             return true;
         }
+        if (typeof window !== 'undefined' && window.inputContextController &&
+            typeof window.inputContextController.isDomBlockingWorldInput === 'function' &&
+            window.inputContextController.isDomBlockingWorldInput()) {
+            return true;
+        }
         if (typeof window !== 'undefined' && window.uiManager) {
             if (typeof window.uiManager.wasClickConsumed === 'function' && window.uiManager.wasClickConsumed()) {
                 return true;
@@ -3327,6 +3374,10 @@ class WorldScene extends Phaser.Scene {
                 window.contextMenuManager.close();
                 return;
             }
+            if (typeof window !== 'undefined' && window.contextMenuController && window.contextMenuController.isOpen) {
+                window.contextMenuController.close();
+                return;
+            }
 
             const wp = this._screenToWorld(pointer);
             const isRight = Boolean(
@@ -3351,14 +3402,38 @@ class WorldScene extends Phaser.Scene {
         this.input.on('pointerup', this._onWorldPointerUp, this);
     }
 
-    handleWorldRightClick(worldX, worldY) {
+    handleWorldRightClick(worldX, worldY, pointer = null) {
         this._isHoldingMove = false;
+        if (typeof window !== 'undefined' && window.inputContextController &&
+            typeof window.inputContextController.isDomBlockingWorldInput === 'function' &&
+            window.inputContextController.isDomBlockingWorldInput()) {
+            return false;
+        }
         // 1. Annuler un ciblage de compétence / AoE en cours
         if (this.activeTargetingSkill && typeof this.cancelSkillTargeting === 'function') {
             this.cancelSkillTargeting(true);
             return true;
         }
-        // 2. Esquive directionnelle vers le curseur souris (combat / exploration fluide 100 % souris)
+        // 2. Menu contextuel monde (Shift+Clic D, flag pointer.contextMenu, ou cible paisible/interactive avec événement pointeur)
+        const picked = this.interactionManager && typeof this.interactionManager.pickWorldTarget === 'function'
+            ? this.interactionManager.pickWorldTarget(worldX, worldY, this)
+            : null;
+        const peacefulInteractiveKinds = ['npc', 'workbench', 'chest', 'sign', 'door', 'pickup', 'altar', 'gate', 'resource'];
+        const hasPointerEvent = Boolean(pointer && pointer.event);
+        const wantsContextMenu = Boolean(
+            (pointer && pointer.contextMenu === true) ||
+            (hasPointerEvent && pointer.event.shiftKey) ||
+            (hasPointerEvent && picked && peacefulInteractiveKinds.includes(picked.kind))
+        );
+        if (wantsContextMenu && typeof window !== 'undefined' && window.inputContextController &&
+            typeof window.inputContextController.openWorldContextMenu === 'function') {
+            const sx = (pointer && typeof pointer.x === 'number') ? pointer.x : 400;
+            const sy = (pointer && typeof pointer.y === 'number') ? pointer.y : 300;
+            if (window.inputContextController.openWorldContextMenu(worldX, worldY, sx, sy, this)) {
+                return true;
+            }
+        }
+        // 3. Esquive directionnelle vers le curseur souris (combat / exploration fluide 100 % souris)
         if (this.player && this.player.active && typeof this.player.performDodge === 'function') {
             const dx = worldX - this.player.x;
             const dy = worldY - this.player.y;
@@ -3375,6 +3450,12 @@ class WorldScene extends Phaser.Scene {
 
     handleWorldLeftClick(worldX, worldY, pointer = null) {
         if (!this.player || !this.player.active || this.isDead) return false;
+        if (typeof window !== 'undefined' && window.inputContextController &&
+            typeof window.inputContextController.isDomBlockingWorldInput === 'function' &&
+            window.inputContextController.isDomBlockingWorldInput()) {
+            this._isHoldingMove = false;
+            return false;
+        }
 
         // 1. Si une compétence ciblée / AoE est en attente de validation : lancer la compétence ici !
         if (this.activeTargetingSkill && typeof this.confirmSkillTargeting === 'function') {

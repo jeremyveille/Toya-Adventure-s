@@ -133,6 +133,21 @@ class TooltipManager {
             };
         this.visible = true;
 
+        if (typeof window !== 'undefined' &&
+            window.hybridUI && typeof window.hybridUI.isActive === 'function' && window.hybridUI.isActive() &&
+            window.tooltipController && typeof window.tooltipController.show === 'function') {
+            if (this._bg && typeof this._bg.setVisible === 'function') this._bg.setVisible(false);
+            if (this._titleText && typeof this._titleText.setVisible === 'function') this._titleText.setVisible(false);
+            if (this._bodyText && typeof this._bodyText.setVisible === 'function') this._bodyText.setVisible(false);
+            const px = typeof x === 'number' ? x : 400;
+            const py = typeof y === 'number' ? y : 300;
+            const vp = typeof window.hybridUI.phaserToViewport === 'function'
+                ? window.hybridUI.phaserToViewport(px, py)
+                : { x: px, y: py };
+            window.tooltipController.show(vp.x, vp.y, payload);
+            return;
+        }
+
         if (!this.scene || !this._bg || !this._titleText || !this._bodyText) return;
 
         const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
@@ -186,6 +201,17 @@ class TooltipManager {
 
     move(x, y) {
         if (this.visible && this.lastPayload) {
+            if (typeof window !== 'undefined' &&
+                window.hybridUI && typeof window.hybridUI.isActive === 'function' && window.hybridUI.isActive() &&
+                window.tooltipController && typeof window.tooltipController.move === 'function') {
+                const px = typeof x === 'number' ? x : 400;
+                const py = typeof y === 'number' ? y : 300;
+                const vp = typeof window.hybridUI.phaserToViewport === 'function'
+                    ? window.hybridUI.phaserToViewport(px, py)
+                    : { x: px, y: py };
+                window.tooltipController.move(vp.x, vp.y);
+                return;
+            }
             this.show(x, y, this.lastPayload);
         }
     }
@@ -195,6 +221,13 @@ class TooltipManager {
         if (this._bg && typeof this._bg.setVisible === 'function') this._bg.setVisible(false);
         if (this._titleText && typeof this._titleText.setVisible === 'function') this._titleText.setVisible(false);
         if (this._bodyText && typeof this._bodyText.setVisible === 'function') this._bodyText.setVisible(false);
+        if (typeof window !== 'undefined' &&
+            window.tooltipController &&
+            typeof window.tooltipController.isVisible === 'function' &&
+            window.tooltipController.isVisible() &&
+            typeof window.tooltipController.hide === 'function') {
+            window.tooltipController.hide();
+        }
     }
 
     isVisible() {
