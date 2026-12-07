@@ -636,40 +636,141 @@ class GameManager {
     }
 
     /**
-     * Crafts an item based on recipeId.
-     * Returns strict boolean by default for backward compatibility, or detailed result when options.detailed === true.
-     * @param {string} recipeId 
-     * @param {{detailed?: boolean, autoEquip?: boolean}} options
-     * @returns {boolean|Object}
+     * Returns the maximum number of times a recipe can currently be crafted.
+     * @param {string} recipeId
+     * @returns {number}
      */
-    craftItem(recipeId, options = {}) {
-        const detailed = Boolean(options && options.detailed === true);
-        const recipes = this.config.recipes || {};
-        let recipe = recipes[recipeId];
-        if (!recipe) {
-            this.lastCraftResult = { success: false, reason: 'unknown_recipe', item: null, autoEquipped: false, canEquip: false };
-            return detailed ? this.lastCraftResult : false;
+    getMaxCraftable(recipeId) {
+        const recipes = (this.config && this.config.recipes) ? this.config.recipes : {};
+        const recipe = recipeId ? recipes[recipeId] : null;
+        if (!recipe) return 0;
+        if (!this.isRecipeUnlocked(recipeId)) return 0;
+        if (!Array.isArray(recipe.cost) || recipe.cost.length === 0) return 0;
+        const requiredById = {};
+        for (let i = 0; i < recipe.cost.length; i++) {
+            const c = recipe.cost[i];
+            if (!c || !c.id) return 0;
+            const unitQty = Math.max(1, (typeof c.qty === 'number' && Number.isFinite(c.qty)) ? c.qty : 1);
+            requiredById[c.id] = (requiredById[c.id] || 0) + unitQty;
         }
-        if (!this.isRecipeUnlocked(recipeId)) {
-            this.lastCraftResult = { success: false, reason: 'recipe_locked', item: null, autoEquipped: false, canEquip: false };
-            return detailed ? this.lastCraftResult : false;
+        const ids = Object.keys(requiredById);
+        if (ids.length === 0) return 0;
+        const counts = ids.map(id => Math.floor(this.getItemCount(id) / requiredById[id]));
+        return Math.max(0, Math.min(...counts));
+    }
+
+    /**
+     * Atomically crafts `quantity` batches of a recipe and returns a detailed outcome object.
+     * @param {string} recipeId
+     * @param {number} quantity
+     * @param {{autoEquip?: boolean}} options
+     * @returns {{success: boolean, reason: string|null, item: Object|null, craftedQty: number, requestedQty: number, autoEquipped: boolean, canEquip: boolean, maxCraftable: number}}
+     */
+    craftItemBatch(recipeId, quantity = 1, options = {}) {
+        if (!Number.isInteger(quantity) || quantity < 1) {
+            this.lastCraftResult = {
+                success: false,
+                reason: 'invalid_quantity',
+                item: null,
+                craftedQty: 0,
+                requestedQty: quantity,
+                autoEquipped: false,
+                canEquip: false,
+                maxCraftable: this.getMaxCraftable(recipeId)
+            };
+            return this.lastCraftResult;
         }
 
-        let canCraft = true;
+        const recipes = (this.config && this.config.recipes) ? this.config.recipes : {};
+        const recipe = recipeId ? recipes[recipeId] : null;
+        if (!recipe || !recipe.result) {
+            this.lastCraftResult = {
+                success: false,
+                reason: 'unknown_recipe',
+                item: null,
+                craftedQty: 0,
+                requestedQty: quantity,
+                autoEquipped: false,
+                canEquip: false,
+                maxCraftable: 0
+            };
+            return this.lastCraftResult;
+        }
+
+        if (!this.isRecipeUnlocked(recipeId)) {
+            this.lastCraftResult = {
+                success: false,
+                reason: 'recipe_locked',
+                item: null,
+                craftedQty: 0,
+                requestedQty: quantity,
+                autoEquipped: false,
+                canEquip: false,
+                maxCraftable: 0
+            };
+            return this.lastCraftResult;
+        }
+
+        if (!Array.isArray(recipe.cost) || recipe.cost.length === 0) {
+            this.lastCraftResult = {
+                success: false,
+                reason: 'invalid_recipe',
+                item: null,
+                craftedQty: 0,
+                requestedQty: quantity,
+                autoEquipped: false,
+                canEquip: false,
+                maxCraftable: 0
+            };
+            return this.lastCraftResult;
+        }
+
+        const currentMax = this.getMaxCraftable(recipeId);
+        const requiredById = {};
+        let canCraftAll = true;
+        for (let i = 0; i < recipe.cost.length; i++) {
+            const c = recipe.cost[i];
+            if (!c || !c.id) {
+                canCraftAll = false;
+                break;
+            }
+            const unitQty = (typeof c.qty === 'number' && Number.isFinite(c.qty)) ? c.qty : 1;
+            const needed = unitQty * quantity;
+            requiredById[c.id] = (requiredById[c.id] || 0) + needed;
+            if (!this.hasItem(c.id, needed) || !this.hasItem(c.id, requiredById[c.id])) {
+                canCraftAll = false;
+                break;
+            }
+        }
+
+        if (!canCraftAll) {
+            this.lastCraftResult = {
+                success: false,
+                reason: 'missing_ingredients',
+                item: null,
+                craftedQty: 0,
+                requestedQty: quantity,
+                autoEquipped: false,
+                canEquip: false,
+                maxCraftable: currentMax
+            };
+            return this.lastCraftResult;
+        }
+
         recipe.cost.forEach(c => {
-            if (!this.hasItem(c.id, c.qty)) canCraft = false;
+            const unitQty = (typeof c.qty === 'number' && Number.isFinite(c.qty)) ? c.qty : 1;
+            this.removeItem(c.id, unitQty * quantity);
         });
 
-        if (!canCraft) {
-            this.lastCraftResult = { success: false, reason: 'missing_ingredients', item: null, autoEquipped: false, canEquip: false };
-            return detailed ? this.lastCraftResult : false;
-        }
+        const baseResultQty = (typeof recipe.result.qty === 'number' && Number.isFinite(recipe.result.qty) && recipe.result.qty > 0)
+            ? recipe.result.qty
+            : 1;
+        const totalResultQty = baseResultQty * quantity;
 
-        recipe.cost.forEach(c => this.removeItem(c.id, c.qty));
         const craftedItem = {
             id: recipe.result.id,
             name: recipe.result.name,
-            qty: recipe.result.qty
+            qty: totalResultQty
         };
         if (recipe.result.iconKey) craftedItem.iconKey = recipe.result.iconKey;
         if (recipe.result.slot) craftedItem.slot = recipe.result.slot;
@@ -686,15 +787,36 @@ class GameManager {
             autoEquipped = this.equipItem(recipe.result.id, recipe.result.slot);
         }
 
-        this.syncQuestProgress({ type: 'craft', target: recipeId });
+        this.syncQuestProgress({ type: 'craft', target: recipeId, amount: quantity });
+        this.save();
+
         this.lastCraftResult = {
             success: true,
             reason: null,
             item: craftedItem,
+            craftedQty: totalResultQty,
+            requestedQty: quantity,
             autoEquipped,
-            canEquip
+            canEquip,
+            maxCraftable: this.getMaxCraftable(recipeId)
         };
-        return detailed ? this.lastCraftResult : true;
+        return this.lastCraftResult;
+    }
+
+    /**
+     * Crafts an item based on recipeId.
+     * Returns strict boolean by default for backward compatibility, or detailed result when options.detailed === true.
+     * @param {string} recipeId 
+     * @param {{detailed?: boolean, autoEquip?: boolean, quantity?: number}} options
+     * @returns {boolean|Object}
+     */
+    craftItem(recipeId, options = {}) {
+        const detailed = Boolean(options && options.detailed === true);
+        const quantity = (options && Object.prototype.hasOwnProperty.call(options, 'quantity') && options.quantity !== undefined)
+            ? options.quantity
+            : 1;
+        const result = this.craftItemBatch(recipeId, quantity, options);
+        return detailed ? result : Boolean(result && result.success);
     }
 
     /**
@@ -705,6 +827,48 @@ class GameManager {
      */
     craftItemDetailed(recipeId, options = {}) {
         return this.craftItem(recipeId, Object.assign({}, options, { detailed: true }));
+    }
+
+    /**
+     * Reorders an item inside the inventory from `fromIndex` to `toIndex`.
+     * @param {number} fromIndex
+     * @param {number} toIndex
+     * @returns {boolean}
+     */
+    reorderInventory(fromIndex, toIndex) {
+        if (!Array.isArray(this.inventory)) return false;
+        if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) return false;
+        if (fromIndex < 0 || fromIndex >= this.inventory.length) return false;
+        if (toIndex < 0 || toIndex >= this.inventory.length) return false;
+        if (fromIndex === toIndex) return false;
+        const [moved] = this.inventory.splice(fromIndex, 1);
+        this.inventory.splice(toIndex, 0, moved);
+        this.save();
+        return true;
+    }
+
+    /**
+     * Drops `qty` units of an inventory item, unequipping any slot if remaining quantity reaches 0.
+     * @param {string} itemId
+     * @param {number} qty
+     * @returns {boolean}
+     */
+    dropItem(itemId, qty = 1) {
+        if (!itemId || typeof itemId !== 'string') return false;
+        if (!Number.isInteger(qty) || qty < 1) return false;
+        if (!this.hasItem(itemId, qty)) return false;
+
+        const remaining = this.getItemCount(itemId) - qty;
+        if (remaining <= 0 && this.equipment) {
+            ['weapon', 'armor', 'tool', 'accessory'].forEach(slot => {
+                if (this.equipment[slot] && this.equipment[slot].id === itemId) {
+                    this.unequipItem(slot);
+                }
+            });
+        }
+
+        const removed = this.removeItem(itemId, qty);
+        return removed;
     }
 
     /**
