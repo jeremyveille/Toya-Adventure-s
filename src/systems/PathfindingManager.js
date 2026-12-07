@@ -165,14 +165,25 @@ class PathfindingManager {
             if (this.inBounds(c.cx, c.cy)) {
                 this.grid[c.cy * this.cols + c.cx] = 0;
             }
-            // Approche sud (ex: porte de ClearingCabin à (352, 361.6)) et cellule adjacente sur frontière exacte
+            // Approches sud et nord de toute porte (ex: ClearingCabin entrée (352, 361.6) et sortie (288, 416))
             clearWalkableCell(c.cx, c.cy + 1);
+            clearWalkableCell(c.cx, c.cy - 1);
+            const isIndoorFloorCell = (cx, cy) => {
+                if (!this.inBounds(cx, cy)) return false;
+                const tx = Math.floor((cx * this.cellSize + this.cellSize * 0.5) / ts);
+                const ty = Math.floor((cy * this.cellSize + this.cellSize * 0.5) / ts);
+                return ((layout[ty] || '')[tx]) === 'f';
+            };
+            if (isIndoorFloorCell(c.cx, c.cy - 2)) {
+                clearWalkableCell(c.cx, c.cy - 2);
+            }
             if (Math.abs(d.x % this.cellSize) < 1e-3) {
                 clearWalkableCell(c.cx - 1, c.cy);
                 clearWalkableCell(c.cx - 1, c.cy + 1);
-            }
-            if (scene.isIndoorMap) {
-                clearWalkableCell(c.cx, c.cy - 1);
+                clearWalkableCell(c.cx - 1, c.cy - 1);
+                if (isIndoorFloorCell(c.cx - 1, c.cy - 2)) {
+                    clearWalkableCell(c.cx - 1, c.cy - 2);
+                }
             }
         }
 
