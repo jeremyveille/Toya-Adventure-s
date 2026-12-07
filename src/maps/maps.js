@@ -52,7 +52,20 @@ const MapsData = {
             { id: "village_garden_fence_3", texture: "prop_fence", tileX: 18.0, tileY: 10.6, solid: true, footprintW: 44, footprintH: 16 },
             { id: "village_wild_fern", texture: "prop_fern", tileX: 15.5, tileY: 22.0, solid: false },
             { id: "village_wild_flower", texture: "prop_flower_wild", tileX: 8.5, tileY: 11.5, solid: false },
-            { id: "village_garden_flower", texture: "prop_flower_patch", tileX: 15.2, tileY: 11.8, solid: false }
+            { id: "village_garden_flower", texture: "prop_flower_patch", tileX: 15.2, tileY: 11.8, solid: false },
+            {
+                id: "village_welcome_sign",
+                texture: "prop_sign",
+                tileX: 4.5,
+                tileY: 12.1,
+                solid: true,
+                footprintW: 16,
+                footprintH: 12,
+                interactType: "examine",
+                label: "Lire le panneau du Village",
+                signTitle: "Panneau du Village",
+                signText: "Bienvenue au Village !\nNord : Boutique de Lyra & Guide (Place)  |  Nord-Est : Forge de Borin\nSud (pont) : Terres Sauvages & Sanctuaire Ancien"
+            }
         ],
         extraNPCs: [
             {
@@ -167,7 +180,7 @@ const MapsData = {
             "TTTT...ddddddd..T....T...........d.....T",
             "TTTT...d.....d.......T...t.......d.....T",
             "T...b..d..t..d.......T.........b.d.....T",
-            "T..R...d.....d.......T...........d.....T",
+            "Tddddddd.....d.......T...........d.....T",
             "T...r..d.....d..b....T...........d.....T",
             "WWWWWWWWWWWWWWWWWWWWWWWWWWBBBBWWWWWWWWWW",
             "WWWWWWWWWWWWWWWWWWWWWWWWWWBBBBWWWWWWWWWW",
@@ -245,17 +258,19 @@ const MapsData = {
         landmarks: [
             { id: "clearing_cabin", name: "Cabane de la Clairière", type: "building", tileX: 5, tileY: 4, radius: 180, zone: "peaceful" },
             { id: "clearing_explore", name: "Cœur de la Clairière", type: "landmark", tileX: 7, tileY: 8, radius: 192, zone: "peaceful" },
+            { id: "clearing_peaceful", name: "Bosquet de Récolte", type: "landmark", tileX: 10, tileY: 13, radius: 220, zone: "peaceful" },
             { id: "clearing_pond", name: "Mare aux Libellules", type: "landmark", tileX: 4.5, tileY: 15, radius: 150, zone: "peaceful" },
             { id: "clairiere_secret", name: "Bosquet Caché", type: "discovery", optional: true, tileX: 15, tileY: 2, radius: 140, zone: "peaceful" },
             { id: "old_trail", name: "Le Vieux Sentier", type: "wild", tileX: 21, tileY: 12, radius: 192, zone: "wild" },
+            { id: "clearing_stele", name: "Stèle Runique du Sentier", type: "discovery", tileX: 25, tileY: 10, radius: 115, zone: "wild" },
             { id: "clearing_exit", name: "Sortie du Sentier Forestier", type: "transition", tileX: 25, tileY: 15, radius: 160, zone: "wild" }
         ],
         workbench: {
             id: "workbench",
-            name: "Établi de la Clairière",
-            tileX: 8,
+            name: "Établi central",
+            tileX: 13,
             tileY: 7,
-            interactionRadius: 80
+            interactionRadius: 84
         },
         gate: {
             id: "clearing_gate",
@@ -266,52 +281,69 @@ const MapsData = {
             height: 64,
             flag: "clearing_gate_open"
         },
+        stele: {
+            id: "clearing_stele",
+            name: "Stèle Runique du Sentier",
+            texture: "prop_altar",
+            fallbackTexture: "tex_ruin",
+            tileX: 25,
+            tileY: 10,
+            interactionRadius: 88,
+            loreText: "Une onde ambrée parcourt les gravures anciennes...\n« Le sceau du Sanctuaire Ancien faiblit vers l'est. Rejoins vite le Village au bout du sentier. »"
+        },
         extraProps: [
-            { id: "clairiere_campfire", texture: "prop_campfire", tileX: 10.2, tileY: 6.2, solid: true, footprintW: 26, footprintH: 16 },
+            { id: "clairiere_porch_lantern", texture: "prop_lantern", tileX: 6.2, tileY: 6.2, solid: false },
+            { id: "clairiere_camp_lantern", texture: "prop_lantern", tileX: 12.0, tileY: 6.2, solid: true, footprintW: 14, footprintH: 10 },
+            { id: "clairiere_campfire", texture: "prop_campfire", tileX: 14.4, tileY: 6.2, solid: true, footprintW: 26, footprintH: 16 },
             { id: "clairiere_crate", texture: "prop_crate", tileX: 2.3, tileY: 7.4, solid: true, footprintW: 24, footprintH: 16 },
-            { id: "clairiere_flower_w", texture: "prop_flower_wild", tileX: 3.2, tileY: 9.2, solid: false },
+            { id: "clairiere_flower_w", texture: "prop_flower_wild", tileX: 2.4, tileY: 9.4, solid: false },
+            { id: "clairiere_secret_flower", texture: "prop_flower_wild", tileX: 10.2, tileY: 3.3, solid: false },
             { id: "clairiere_fern_e", texture: "prop_fern", tileX: 11.4, tileY: 10.6, solid: false }
         ],
         extraResources: [
-            { id: "stump_1", type: "stump", yields: "wood", quantity: 1, tileX: 7, tileY: 4 },
-            { id: "stump_2", type: "stump", yields: "wood", quantity: 1, tileX: 11, tileY: 14 },
-            { id: "fiber_1", type: "fiber", yields: "fiber", quantity: 1, tileX: 3, tileY: 12 },
-            { id: "fiber_2", type: "fiber", yields: "fiber", quantity: 1, tileX: 13, tileY: 8 },
-            { id: "herb_clearing_1", type: "herb", yields: "herb", quantity: 1, tileX: 9, tileY: 16 },
-            { id: "berry_secret_1", type: "berry", yields: "berry", quantity: 2, secret: true, tileX: 14, tileY: 2 },
-            { id: "berry_secret_2", type: "berry", yields: "berry", quantity: 1, secret: true, tileX: 15, tileY: 1 }
+            { id: "stump_1", type: "stump", yields: "wood", quantity: 1, respawnMs: 15000, tileX: 7, tileY: 4 },
+            { id: "stump_2", type: "stump", yields: "wood", quantity: 1, respawnMs: 15000, tileX: 3, tileY: 12 },
+            { id: "stump_3", type: "stump", yields: "wood", quantity: 1, respawnMs: 15000, tileX: 10, tileY: 11 },
+            { id: "stump_4", type: "stump", yields: "wood", quantity: 1, respawnMs: 15000, tileX: 13, tileY: 14 },
+            { id: "fiber_1", type: "fiber", yields: "fiber", quantity: 1, respawnMs: 15000, tileX: 3, tileY: 14 },
+            { id: "fiber_2", type: "fiber", yields: "fiber", quantity: 1, respawnMs: 15000, tileX: 9, tileY: 10 },
+            { id: "fiber_3", type: "fiber", yields: "fiber", quantity: 1, respawnMs: 15000, tileX: 14, tileY: 14 },
+            { id: "herb_clearing_1", type: "herb", yields: "herb", quantity: 1, respawnMs: 15000, tileX: 9, tileY: 17 },
+            { id: "herb_clearing_2", type: "herb", yields: "herb", quantity: 1, respawnMs: 15000, tileX: 12, tileY: 10 },
+            { id: "berry_secret_1", type: "berry", yields: "berry", quantity: 2, respawnMs: 20000, secret: true, tileX: 12, tileY: 1 },
+            { id: "berry_secret_2", type: "berry", yields: "berry", quantity: 1, respawnMs: 20000, secret: true, tileX: 14, tileY: 1 }
         ],
         extraDoors: [
-            { id: "clairiere_to_village_door", tileX: 26.8, tileY: 15, width: 48, height: 72, targetMap: "Village", targetSpawn: { x: 5, y: 3 } }
+            { id: "clairiere_to_village_door", tileX: 26.8, tileY: 15, width: 48, height: 72, targetMap: "Village", targetSpawn: { x: 3, y: 13 } }
         ],
         layoutText: [
             "TTTTTTTTTTTTTTTTTTCTTTTTTTTT",
-            "TT.t.........t...TCt.....t.T",
-            "T...............oTC..t.r...T",
-            "T.t.HHH..T.tTTTTTTCT..t..r.T",
+            "TT.t.............TCt.....t.T",
+            "T.........d.....oTC..t.....T",
+            "T.t.HHH..TdTTTTTTTCT..t....T",
             "T...HHH...d.......C.t...T..T",
-            "T.t.HHH...d.r.....C..R...t.T",
-            "T..x.d.x..d.......C...t....T",
-            "T....S.>..d...b...C.t..r...T",
-            "T....ddddNd.......C....T.t.T",
-            "T..b.d...dddd..t..C.r..t...T",
-            "T....d......d.....Ct.....r.T",
-            "T..ddd......d....xC..E..t..T",
-            "T....d......dddddddddddddd.T",
-            "T.r..dddddd......xC...d.E..T",
-            "T...WWW........r..C..td..>.T",
-            "T..WWWW.b.........C...dddddd",
-            "T...WW............C.r..t...T",
-            "T.t.....t....t....C..T..R..T",
+            "T.t.HHH...d.......C..R.....T",
+            "T..x.d.x..d.......C...t..R.T",
+            "T...>S..N.d.......C.t......T",
+            "T....ddddddddd....C....T.t.T",
+            "T..b.d.......d....C....t...T",
+            "T....d.......dr...Ct.......T",
+            "T.r..d.......d....C..E..t..T",
+            "T....d..r....ddddddddddddd.T",
+            "T....dddddddddd...C>...d...T",
+            "T...WWW.b......d..C..t.Ed..T",
+            "T..WWWW....r...b..C.....dddd",
+            "T...WW.........r..C....t...T",
+            "T.t.....t...b.....C.R...R..T",
             "T..t......t.....t.Ct....t..T",
             "TTTTTTTTTTTTTTTTTTCTTTTTTTTT"
         ],
         npcsData: {
             "N": {
                 id: "npc_guide_intro",
-                name: "Guide",
+                name: "Eldrin",
                 texture: "npc_guide",
-                dialogue: "Te voilà réveillé ! Explore la clairière et rapporte-moi Bois ×3 et Pierre ×2.",
+                dialogue: "Bienvenue dans la Clairière ! La route du Sanctuaire a tremblé cette nuit : explore le bosquet et fabrique-toi un Bâton renforcé à l'Établi central.",
                 questItem: null,
                 questQty: null
             }
@@ -341,9 +373,42 @@ const MapsData = {
         landmarks: [
             { id: "clearing_cabin_room", name: "Cabane de la Clairière", type: "building", tileX: 4, tileY: 3, radius: 200, zone: "peaceful" }
         ],
+        journal: {
+            id: "cabin_journal",
+            title: "Carnet d'Eldrin",
+            tileX: 2,
+            tileY: 4,
+            interactionRadius: 78,
+            text: "« Les secousses viennent toutes du Vieux Sentier à l'est, vers le Sanctuaire Ancien. Un bâton renforcé s'y révèle indispensable. »"
+        },
         extraProps: [
-            { id: "cabin_bookshelf", texture: "prop_bookshelf", tileX: 4, tileY: 1.35, solid: true, footprintW: 40, footprintH: 16 },
-            { id: "cabin_table", texture: "prop_table", tileX: 2, tileY: 4, solid: true, footprintW: 38, footprintH: 18 },
+            {
+                id: "cabin_bookshelf",
+                texture: "prop_bookshelf",
+                tileX: 4,
+                tileY: 1.35,
+                solid: true,
+                footprintW: 40,
+                footprintH: 16,
+                interactType: "examine",
+                label: "Consulter les étagères",
+                signTitle: "Étagères de la Cabane",
+                signText: "Des cartes usées de la Clairière et quelques fioles d'herboristerie."
+            },
+            {
+                id: "cabin_table",
+                texture: "prop_table",
+                tileX: 2,
+                tileY: 4,
+                solid: true,
+                footprintW: 38,
+                footprintH: 18,
+                interactId: "cabin_journal",
+                interactType: "examine",
+                label: "Lire le carnet d'Eldrin",
+                signTitle: "Carnet d'Eldrin",
+                signText: "« Les secousses viennent toutes du Vieux Sentier à l'est, vers le Sanctuaire Ancien. Un bâton renforcé s'y révèle indispensable. »"
+            },
             { id: "cabin_chair", texture: "prop_chair", tileX: 2.9, tileY: 4.3, solid: true, footprintW: 18, footprintH: 12 },
             { id: "cabin_barrel_1", texture: "prop_barrel", tileX: 6.5, tileY: 4.5, solid: true, footprintW: 24, footprintH: 16 },
             { id: "cabin_lantern", texture: "prop_lantern", tileX: 6, tileY: 2, solid: true, footprintW: 14, footprintH: 10 }
