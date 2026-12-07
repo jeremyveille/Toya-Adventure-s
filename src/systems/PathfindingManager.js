@@ -89,12 +89,13 @@ class PathfindingManager {
         this.grid = new Uint8Array(this.cols * this.rows);
 
         // 1. Tuiles intrinsèquement infranchissables dans layoutText (Eau, Falaises, Murs intérieurs)
+        // Padding à 0 pour éviter tout débordement dans les couloirs étroits de 1 tuile (ex: barrière 18,12)
         for (let ty = 0; ty < mapRows; ty++) {
             const rowStr = layout[ty] || '';
             for (let tx = 0; tx < mapCols; tx++) {
                 const ch = rowStr[tx];
                 if (ch === 'W' || ch === 'w' || ch === 'C') {
-                    this._markRectBlocked(tx * ts, ty * ts, ts, ts, 4);
+                    this._markRectBlocked(tx * ts, ty * ts, ts, ts, 0);
                 }
             }
         }
@@ -137,7 +138,23 @@ class PathfindingManager {
             }
         }
 
-        // 3. Portes actives : toujours garantir leur seuil praticable pour qu'un clic porte puisse y entrer
+        // 3. Portes actives : toujours garantir leur seuil et leur approche sud praticables pour qu'un clic porte puisse y entrer
+        const isSolidTerrainCell = (cx, cy) => {
+            if (!this.inBounds(cx, cy)) return true;
+            const wx = cx * this.cellSize + this.cellSize * 0.5;
+            const wy = cy * this.cellSize + this.cellSize * 0.5;
+            const tx = Math.floor(wx / ts);
+            const ty = Math.floor(wy / ts);
+            const rowStr = layout[ty] || '';
+            const ch = rowStr[tx];
+            return ch === 'W' || ch === 'w' || ch === 'C';
+        };
+        const clearWalkableCell = (cx, cy) => {
+            if (this.inBounds(cx, cy) && !isSolidTerrainCell(cx, cy)) {
+                this.grid[cy * this.cols + cx] = 0;
+            }
+        };
+
         const doors = (scene.doorGroup && typeof scene.doorGroup.getChildren === 'function')
             ? scene.doorGroup.getChildren()
             : [];
@@ -147,6 +164,28 @@ class PathfindingManager {
             const c = this.worldToCell(d.x, d.y);
             if (this.inBounds(c.cx, c.cy)) {
                 this.grid[c.cy * this.cols + c.cx] = 0;
+            }
+            // Approche sud (ex: porte de ClearingCabin à (352, 361.6)) et cellule adjacente sur frontière exacte
+            clearWalkableCell(c.cx, c.cy + 1);
+            if (Math.abs(d.x % this.cellSize) < 1e-3) {
+                clearWalkableCell(c.cx - 1, c.cy);
+                clearWalkableCell(c.cx - 1, c.cy + 1);
+            }
+            if (scene.isIndoorMap) {
+                clearWalkableCell(c.cx, c.cy - 1);
+            }
+        }
+
+        // 3b. Barrière de passage ouverte : déverrouiller explicitement les cellules du couloir (ex: 36..37, 24..25)
+        if (scene.gate && scene.gate.isOpen && typeof scene.gate.x === 'number' && typeof scene.gate.y === 'number') {
+            const minCx = Math.max(0, Math.floor((scene.gate.x - ts * 0.75) / this.cellSize));
+            const maxCx = Math.min(this.cols - 1, Math.floor((scene.gate.x + ts * 0.75 - 1) / this.cellSize));
+            const minCy = Math.max(0, Math.floor((scene.gate.y - ts * 0.5) / this.cellSize));
+            const maxCy = Math.min(this.rows - 1, Math.floor((scene.gate.y + ts * 0.5 - 1) / this.cellSize));
+            for (let cy = minCy; cy <= maxCy; cy++) {
+                for (let cx = minCx; cx <= maxCx; cx++) {
+                    clearWalkableCell(cx, cy);
+                }
             }
         }
 
