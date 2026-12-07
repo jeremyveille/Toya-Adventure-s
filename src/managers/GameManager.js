@@ -141,7 +141,11 @@ class GameManager {
         try {
             if (typeof localStorage !== 'undefined') {
                 localStorage.setItem('rpg_save_v1', JSON.stringify(data));
-                console.log("Jeu sauvegardé !");
+                const now = Date.now();
+                if (!this._lastSaveLogAt || (now - this._lastSaveLogAt) >= 15000) {
+                    this._lastSaveLogAt = now;
+                    console.log("Jeu sauvegardé !");
+                }
             }
         } catch (e) {
             console.error("Erreur lors de la sauvegarde", e);
