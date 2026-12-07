@@ -345,6 +345,7 @@ class GameManager {
                         this.currentMap = data.currentMap;
                     }
                     this._migrateLegacyQuests();
+                    this._normalizeLoadedQuests();
                     console.log("Partie chargée !");
                     return true;
                 }
@@ -549,6 +550,76 @@ class GameManager {
     }
 
     /**
+     * Normalizes loaded quests against QuestsData: hydrates missing steps arrays,
+     * coerces/clamps stepIndex & stepProgress, refreshes active desc, and runs syncQuestProgress.
+     */
+    _normalizeLoadedQuests() {
+        if (!Array.isArray(this.quests)) return false;
+        const catalog = this._getQuestsData() || {};
+        let hasActive = false;
+
+        this.quests.forEach(q => {
+            if (!q || typeof q !== 'object') return;
+            const qDef = catalog[q.id];
+            const isMultiDef = Boolean(qDef && Array.isArray(qDef.steps) && qDef.steps.length > 0);
+
+            if (isMultiDef) {
+                if (!Array.isArray(q.steps) || q.steps.length === 0) {
+                    q.steps = JSON.parse(JSON.stringify(qDef.steps));
+                    if (!q.stepRewards && qDef.stepRewards) {
+                        q.stepRewards = JSON.parse(JSON.stringify(qDef.stepRewards));
+                    }
+                    if (!q.reward && qDef.reward) {
+                        q.reward = JSON.parse(JSON.stringify(qDef.reward));
+                    }
+                }
+
+                const rawIdx = q.stepIndex;
+                const isNumericIdx = (typeof rawIdx === 'number' || (typeof rawIdx === 'string' && rawIdx.trim() !== '')) && Number.isFinite(Number(rawIdx));
+                const coercedIdx = isNumericIdx ? Math.trunc(Number(rawIdx)) : 0;
+
+                if (q.status === 'completed') {
+                    q.stepIndex = Math.max(0, Math.min(q.steps.length, coercedIdx));
+                } else {
+                    q.stepIndex = Math.max(0, Math.min(q.steps.length - 1, coercedIdx));
+                }
+
+                const rawProg = q.stepProgress;
+                const isNumericProg = (typeof rawProg === 'number' || (typeof rawProg === 'string' && rawProg.trim() !== '')) && Number.isFinite(Number(rawProg));
+                q.stepProgress = isNumericProg ? Math.max(0, Math.trunc(Number(rawProg))) : 0;
+
+                if (q.status === 'active') {
+                    hasActive = true;
+                    const activeStep = q.steps[q.stepIndex];
+                    if (activeStep) {
+                        q.desc = activeStep.objectiveText || activeStep.title || q.desc || '';
+                    }
+                    if (q.id === 'first_steps' && q.stepIndex >= 4) {
+                        if (!this.worldFlags || typeof this.worldFlags !== 'object') this.worldFlags = {};
+                        this.worldFlags.clearing_gate_open = true;
+                    }
+                }
+            } else if (Array.isArray(q.steps) && q.steps.length > 0) {
+                const rawIdx = q.stepIndex;
+                const isNumericIdx = (typeof rawIdx === 'number' || (typeof rawIdx === 'string' && rawIdx.trim() !== '')) && Number.isFinite(Number(rawIdx));
+                const coercedIdx = isNumericIdx ? Math.trunc(Number(rawIdx)) : 0;
+                q.stepIndex = q.status === 'completed'
+                    ? Math.max(0, Math.min(q.steps.length, coercedIdx))
+                    : Math.max(0, Math.min(q.steps.length - 1, coercedIdx));
+                const rawProg = q.stepProgress;
+                const isNumericProg = (typeof rawProg === 'number' || (typeof rawProg === 'string' && rawProg.trim() !== '')) && Number.isFinite(Number(rawProg));
+                q.stepProgress = isNumericProg ? Math.max(0, Math.trunc(Number(rawProg))) : 0;
+                if (q.status === 'active') hasActive = true;
+            }
+        });
+
+        if (hasActive) {
+            this.syncQuestProgress(null, { skipSave: true });
+        }
+        return true;
+    }
+
+    /**
      * Monotonically fast-forwards first_steps when the player performs key actions out of order.
      * @param {string} actionType - 'talk' | 'explore_peaceful' | 'gather' | 'collect' | 'craft' | 'equip' | 'defeat' | 'stele'
      * @returns {boolean}
@@ -697,7 +768,9 @@ class GameManager {
             return quest;
         }
 
-        const prevIdx = quest.stepIndex || 0;
+        const rawPrev = quest.stepIndex;
+        const isNumericPrev = (typeof rawPrev === 'number' || (typeof rawPrev === 'string' && rawPrev.trim() !== '')) && Number.isFinite(Number(rawPrev));
+        const prevIdx = isNumericPrev ? Math.max(0, Math.min(quest.steps.length - 1, Math.trunc(Number(rawPrev)))) : 0;
         const targetIdx = (nextStepIndex !== undefined && nextStepIndex !== null)
             ? nextStepIndex
             : (prevIdx + 1);
