@@ -233,3 +233,15 @@
   - Chrome headless CDP (`scratch/test_mouse_playthrough.js`, 12 captures `screenshots_mouse_after/`) : **18 / 18 checks PASS** (Menu Principal → Clairière → Click-to-Move `75 px` → survol Guide curseur `talk` → Dialogue cliquable → `[Sac]` + Tooltip + Glisser-Déposer réel `Épée de Fer` → Craft → Talents déblocage `Maîtrise Lame` → Carte → Options Zoom `1.1x` → fermeture `[X]` → ActionBar `Onde Runique` aperçu AoE + lancer → Écran Défaite + Réapparition → Resize `1280×800` + Village) ; **0 erreur console, 0 exception, 0 requête échouée**.
 - **Note qualité** : **98.0 / 100 → 99.0 / 100 (+1.0 pt)**.
 - **Prochaines priorités** : `IMP-31` (extraction progressive de sous-modules dans `WorldScene.js`) et future extension vers un 2e donjon/biome.
+
+## Itération 14 — Architecture Hybride Phaser / HTML-CSS (`IMP-36`, Jalons M1–M4)
+- **Date** : 2026-12-06
+- **Objectif** : Conserver Phaser exclusivement pour le monde 2.5D et le rendu pixel-art (`800×600`, `image-rendering: pixelated`), et déporter les interfaces modales complexes vers une couche HTML/CSS dédiée (`#ui-overlay`) pilotée par des contrôleurs spécialisés (responsive, défilement natif, infobulles, accessibilité WCAG/ARIA, double-clic & glisser-déposer inventaire, craft avec aperçu/ingrédients/quantités `1/5/10`, arbitrage strict des entrées et menus contextuels monde).
+- **Modifications réalisées** :
+  - **Architecture & Métier (M1)** : `docs/HYBRID_UI_ARCHITECTURE.md`, extension `GameManager.js` (`getMaxCraftable`, `craftItemBatch`, `reorderInventory`, `dropItem`).
+  - **Couche DOM, CSS & Contrôleurs (M2–M3)** : `src/ui/dom/hybrid-ui.css`, `HybridUIManager.js`, `TooltipController.js`, `ContextMenuController.js`, `InventoryController.js`, `CraftingController.js`, `InputContextController.js`.
+  - **Câblage Intégral & Mocks Headless (M4)** : `index.html` (`#ui-overlay`, CSS & chargement ordonné des 6 contrôleurs + sync accessibilité), `UIManager.js`, `TooltipManager.js`, `ContextMenuManager.js`, `InputManager.js`, `HUDScene.js` (masquage des modales canvas quand `#ui-overlay` est actif, conservation de l'état pour tests, transfert `highlightRecipeId` depuis `openWorkbench`, garde clic `CARTE` & raccourcis legacy), `WorldScene.js` (menu contextuel monde sur `handleWorldRightClick`, garde `_onKeyDownE`, blocage entrées monde), et `tests/helpers/HeadlessPhaser.js` (mock DOM léger + `env.mountHybridDOM()`).
+- **Tests & Vérifications observés** :
+  - `npm test` : **367 / 367 PASS** (`0` régression lorsque `#ui-overlay` n'est pas monté).
+  - Smoke check headless `env.mountHybridDOM()` : montage, masquage canvas modal, capture clavier DOM, délégation tooltip/menu contextuel, menu contextuel monde et esquive clic droit vérifiés (`SMOKE_OK`).
+  - **Suites dédiées & navigateur réel** : suite `tests/test_hybrid_ui_suite.js` et inspection navigateur (`npm start`) en attente de validation finale.

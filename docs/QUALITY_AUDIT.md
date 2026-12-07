@@ -251,3 +251,11 @@
 | Architecture et maintenabilité | 5 | 4.0 | **4.5 / 5** | +0.5 | 8 nouveaux modules dédiés découplés et réutilisables (`ThemeManager`, `CursorManager`, `TooltipManager`, `NotificationManager`, `ContextMenuManager`, `UIManager`, `ActionBar`, `Minimap`, `PathfindingManager`), compatibilité dual Browser/Node intacte ; extraction résiduelle de `WorldScene.js` (`IMP-31`) conservée (-0.5). |
 | Stabilité et tests | 5 | 5.0 | **5.0 / 5** | 0 | **367 / 367** tests headless PASS (`+18 tests test_mouse_ux_suite.js`), **245 / 245** QA assets PASS (`collection.webp` 1 422 058 o intact), **18 / 18** checks Chrome live 100 % souris PASS (**0 erreur console / 0 exception / 0 404**). |
 | **TOTAL** | **100** | **98.0 / 100** | **99.0 / 100** | **+1.0 pt** | **Toya Adventure's est désormais intégralement jouable à 100 % à la souris avec une UI pixel-art professionnelle et vérifiée sur navigateur réel ; le dernier point (-1.0) reste réservé honnêtement à la modularisation résiduelle de `WorldScene.js` (-0.5) et à un futur 2e donjon (-0.5).** |
+
+## Note d'étape — Itération 14 (Architecture Hybride Phaser / HTML-CSS — Câblage M4)
+
+- **Chantier livré (`IMP-36`)** : séparation nette entre le rendu monde pixel-art Phaser (`800×600`, `image-rendering: pixelated`) et la couche modale HTML/CSS `#ui-overlay` (`src/ui/dom/hybrid-ui.css`, `HybridUIManager`, `TooltipController`, `ContextMenuController`, `InventoryController`, `CraftingController`, `InputContextController`), avec batch crafting `×1 / ×5 / ×10`, glisser-déposer Pointer Events + double-clic inventaire/équipement, infobulles au survol/focus, menus contextuels et arbitrage d'entrées monde/DOM.
+- **Vérification observée à ce stade** :
+  - `npm test` : **367 / 367** tests existants PASS (`0` régression lorsque `#ui-overlay` n'est pas monté).
+  - Smoke check headless `env.mountHybridDOM()` : montage DOM, masquage des visuels modaux canvas Phaser, capture clavier DOM, blocage des clics monde, délégation `TooltipManager`/`ContextMenuManager` et menu contextuel monde `handleWorldRightClick` vérifiés.
+  - **En attente de vérification finale** : exécution complète de la suite dédiée `tests/test_hybrid_ui_suite.js` et inspection visuelle en navigateur réel (`npm start`) — non évaluées ici, donc scores de la grille ci-dessus conservés sans anticipation.
