@@ -153,7 +153,15 @@ class Minimap {
         this._renderMeta = { ox: areaX, oy: areaY, cellW, cellH, cols, rows, tileSize: ts };
 
         if (this._titleText) {
-            const label = (mapData.displayName || mapName).slice(0, 14);
+            const shortTitles = {
+                Clairiere: 'Clairière',
+                ClearingCabin: 'Cabane',
+                AncientSanctuary: 'Sanctuaire',
+                House1: 'Chalet',
+                Village: 'Village'
+            };
+            const rawTitle = shortTitles[mapName] || mapData.displayName || mapName;
+            const label = rawTitle.length > 15 ? `${rawTitle.slice(0, 14)}…` : rawTitle;
             this._titleText.setText(label);
         }
 

@@ -876,6 +876,7 @@ class HybridUIManager {
         sorted.forEach((q) => {
             const isPinned = Boolean(gs && gs.pinnedQuestId === q.id);
             const isCompleted = q.status === 'completed';
+            const isNotStarted = q.status === 'not_started';
             const card = document.createElement('div');
             card.className = `hybrid-quest-card${isPinned ? ' is-pinned' : ''}${isCompleted ? ' is-completed' : ''}`;
 
@@ -891,7 +892,7 @@ class HybridUIManager {
 
             const badge = document.createElement('span');
             badge.className = `hybrid-badge ${isCompleted ? 'hybrid-badge--ok' : (isPinned ? 'hybrid-badge--warn' : '')}`;
-            badge.textContent = isCompleted ? '[✓] Terminée' : (isPinned ? '[★] Suivie' : '[ ] Active');
+            badge.textContent = isCompleted ? '[✓] Terminée' : (isNotStarted ? '[ ] À venir' : (isPinned ? '[★] Suivie' : '[ ] Active'));
             head.appendChild(badge);
 
             if (q.horizon && horizonMap[q.horizon]) {

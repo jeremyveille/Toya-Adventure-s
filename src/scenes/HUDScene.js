@@ -95,8 +95,29 @@ class HUDScene extends Phaser.Scene {
         if (this.dialogueClickZone) dlgItems.push(this.dialogueClickZone);
         this.dialogueGroup = this.add.group(dlgItems);
         this.dialogueGroup.setVisible(false);
+
+        const tmDlg = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        if (tmDlg && typeof tmDlg.createButton === 'function') {
+            this.dialogueLoreBtn = tmDlg.createButton(this, 124, 505, 134, 20, 'En savoir plus', () => {
+                this._openDialogueOptionalTopic();
+            }, { depth: 23, fontSize: 7, variant: 'wood' });
+            this.dialogueSkipBtn = tmDlg.createButton(this, 472, 505, 80, 20, 'Passer', () => {
+                this.endDialogue();
+            }, { depth: 23, fontSize: 7, variant: 'close' });
+            if (this.dialogueLoreBtn) this.dialogueLoreBtn.setVisible(false);
+            if (this.dialogueSkipBtn) this.dialogueSkipBtn.setVisible(false);
+        } else {
+            this.dialogueLoreBtn = null;
+            this.dialogueSkipBtn = null;
+        }
+
         this.isDialogueActive = false;
         this._dialogueFullText = '';
+        this._dialoguePages = [];
+        this._dialoguePageIdx = 0;
+        this._dialogueOptionalTopic = null;
+        this._dialogueSkippable = true;
+        this._dialogueEndedAtMs = 0;
 
         // 2. Écran d'inventaire / Quêtes / Craft / Atelier / Talents / Carte / Options / Pause (profondeur 30)
         // Voile plein écran pour masquer proprement le HUD d'exploration derrière le menu
@@ -269,15 +290,42 @@ class HUDScene extends Phaser.Scene {
             strokeThickness: 2
         }).setOrigin(0.5).setDepth(15);
         this.mouseTutorialPill.setVisible(false);
+        this._activeTutorialCueId = null;
         this._mouseTutorialOpenedBag = false;
         this._mouseTutorialMoved = false;
         this._mouseTutorialTalked = false;
         this._mouseTutorialDismissed = false;
+        const tmCoach = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        if (tmCoach && typeof tmCoach.createButton === 'function') {
+            this.mouseTutorialDismissBtn = tmCoach.createButton(this, 610, 495, 18, 17, '×', () => {
+                const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+                if (gs && typeof gs.dismissTutorialCue === 'function' && this._activeTutorialCueId) {
+                    gs.dismissTutorialCue(this._activeTutorialCueId);
+                } else {
+                    this._mouseTutorialDismissed = true;
+                }
+                this._updateMouseTutorialCoach();
+            }, { depth: 15.5, fontSize: 8, variant: 'close', tooltip: { title: 'Fermer ce conseil', lines: ['Masque uniquement cette astuce.'] } });
+            this.mouseTutorialHideAllBtn = tmCoach.createButton(this, 632, 495, 62, 17, 'Masquer', () => {
+                const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+                if (gs && typeof gs.setTutorialHintsDisabled === 'function') {
+                    gs.setTutorialHintsDisabled(true);
+                } else {
+                    this._mouseTutorialDismissed = true;
+                }
+                this._updateMouseTutorialCoach();
+            }, { depth: 15.5, fontSize: 6, variant: 'wood', tooltip: { title: "Passer l'aide", lines: ['Masque les conseils contextuels.'] } });
+            if (this.mouseTutorialDismissBtn) this.mouseTutorialDismissBtn.setVisible(false);
+            if (this.mouseTutorialHideAllBtn) this.mouseTutorialHideAllBtn.setVisible(false);
+        } else {
+            this.mouseTutorialDismissBtn = null;
+            this.mouseTutorialHideAllBtn = null;
+        }
         this.discoveryBannerText = this.add.text(468, 66, "", { fontSize: '8px', fontFamily: '"Press Start 2P", monospace', color: '#ffd54f', backgroundColor: '#161018ee', padding: { x: 10, y: 5 }, stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(16);
         this.discoveryBannerText.setVisible(false);
 
         // 3d. Indicateur audio discret en bas à droite (touche [N], 100% cliquable)
-        this.hudAudioText = this.add.text(790, 588, "♪ ON [N]", {
+        this.hudAudioText = this.add.text(790, 588, "SON:ON [N]", {
             fontSize: '8px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#ffe37d',
@@ -317,6 +365,13 @@ class HUDScene extends Phaser.Scene {
                 w: 210,
                 h: 44,
                 visible: Boolean(this.targetFrameBg && this.targetFrameBg.visible)
+            }));
+            window.uiManager.registerRegion('tutorial_pill', () => ({
+                x: this._tutorialChipBounds ? this._tutorialChipBounds.x : 160,
+                y: 492,
+                w: this._tutorialChipBounds ? this._tutorialChipBounds.w : 540,
+                h: 24,
+                visible: Boolean(this.mouseTutorialPill && this.mouseTutorialPill.visible)
             }));
         }
 
@@ -455,8 +510,19 @@ class HUDScene extends Phaser.Scene {
         }
 
         // Afficher le Menu Principal uniquement au premier lancement navigateur (jamais en tests headless Node)
+        // Si la modale RGPD est ouverte au premier lancement, suspendre l'affichage du Menu Principal jusqu'à la réponse RGPD
         if (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__ && !window.__MAIN_MENU_DISMISSED__) {
-            this.showMainMenu();
+            if (window.__RGPD_DIALOG_OPEN__) {
+                this._showRgpdWaitingBackdrop();
+                window.__onRgpdResolved = () => {
+                    this._closeRgpdWaitingBackdrop();
+                    if (!window.__MAIN_MENU_DISMISSED__) {
+                        this.showMainMenu();
+                    }
+                };
+            } else {
+                this.showMainMenu();
+            }
         }
     }
 
@@ -551,8 +617,16 @@ class HUDScene extends Phaser.Scene {
         if (this.minimap && typeof this.minimap.destroy === 'function') this.minimap.destroy();
         if (this.objectiveToggleBtn && typeof this.objectiveToggleBtn.destroy === 'function') this.objectiveToggleBtn.destroy();
         if (this.targetCloseBtn && typeof this.targetCloseBtn.destroy === 'function') this.targetCloseBtn.destroy();
+        if (this.dialogueLoreBtn && typeof this.dialogueLoreBtn.destroy === 'function') this.dialogueLoreBtn.destroy();
+        if (this.dialogueSkipBtn && typeof this.dialogueSkipBtn.destroy === 'function') this.dialogueSkipBtn.destroy();
+        if (this.mouseTutorialDismissBtn && typeof this.mouseTutorialDismissBtn.destroy === 'function') this.mouseTutorialDismissBtn.destroy();
+        if (this.mouseTutorialHideAllBtn && typeof this.mouseTutorialHideAllBtn.destroy === 'function') this.mouseTutorialHideAllBtn.destroy();
         (this._hudToolbarButtons || []).forEach(b => b && b.destroy && b.destroy());
         (this._hudTopButtons || []).forEach(b => b && b.destroy && b.destroy());
+        this._closeRgpdWaitingBackdrop();
+        if (typeof window !== 'undefined' && window.__onRgpdResolved) {
+            window.__onRgpdResolved = null;
+        }
         this._closeMainMenu(true);
         this._closeDefeatModal();
         if (typeof window !== 'undefined' && window.tooltipManager) window.tooltipManager.hide();
@@ -886,7 +960,7 @@ class HUDScene extends Phaser.Scene {
             typeof window.audioManager.isMuted === 'function' &&
             window.audioManager.isMuted()
         );
-        this.hudAudioText.setText(muted ? '♪ OFF [N]' : '♪ ON [N]');
+        this.hudAudioText.setText(muted ? 'SON:OFF [N]' : 'SON:ON [N]');
         this.hudAudioText.setColor(muted ? '#ef9a9a' : '#ffe37d');
     }
 
@@ -1177,7 +1251,11 @@ class HUDScene extends Phaser.Scene {
 
         if (this.isDialogueActive) {
             if (confirmJustDown) {
-                this.endDialogue();
+                if (Array.isArray(this._dialoguePages) && this._dialoguePageIdx + 1 < this._dialoguePages.length) {
+                    this._advanceOrEndDialogue();
+                } else {
+                    this.endDialogue();
+                }
             }
             return;
         }
@@ -1405,6 +1483,18 @@ class HUDScene extends Phaser.Scene {
             if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
                 ws.player.syncEquipmentLayers();
             }
+            if (recipeId === 'reinforced_staff') {
+                if (typeof gs.markTutorialCueDone === 'function') {
+                    gs.markTutorialCueDone('craft');
+                    gs.markTutorialCueDone('equip');
+                }
+                if (ws && ws.targetMapName === 'Clairiere' && ws.gate && !ws.gate.isOpen && typeof ws.openClearingGate === 'function') {
+                    ws.openClearingGate({ celebratory: true });
+                }
+            }
+            if (ws && typeof ws._resetTutorialStuckTimer === 'function') {
+                ws._resetTutorialStuckTimer();
+            }
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce(msg);
             }
@@ -1443,6 +1533,18 @@ class HUDScene extends Phaser.Scene {
             const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
             if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
                 ws.player.syncEquipmentLayers();
+            }
+            if (item.id === 'reinforced_staff') {
+                if (typeof gs.markTutorialCueDone === 'function') {
+                    gs.markTutorialCueDone('craft');
+                    gs.markTutorialCueDone('equip');
+                }
+                if (ws && ws.targetMapName === 'Clairiere' && ws.gate && !ws.gate.isOpen && typeof ws.openClearingGate === 'function') {
+                    ws.openClearingGate({ celebratory: true });
+                }
+            }
+            if (ws && typeof ws._resetTutorialStuckTimer === 'function') {
+                ws._resetTutorialStuckTimer();
             }
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce(msg);
@@ -1838,50 +1940,22 @@ class HUDScene extends Phaser.Scene {
         }
     }
 
-    _advanceOrEndDialogue() {
-        if (!this.isDialogueActive) return;
-        if (this.typewriterEvent && this._dialogueFullText && this.dialogueText && this.dialogueText.text.length < this._dialogueFullText.length) {
-            if (typeof this.typewriterEvent.remove === 'function') this.typewriterEvent.remove();
-            this.typewriterEvent = null;
-            this.dialogueText.setText(this._dialogueFullText);
-            return;
-        }
-        this.endDialogue();
+    _getNowMs() {
+        return (this.time && typeof this.time.now === 'number' && this.time.now > 0) ? this.time.now : Date.now();
     }
 
-    showDialogue(npcName, text, callback) {
-        this._recordOpenConfirmGuard();
-
-        const safeText = (text === undefined || text === null) ? '' : String(text);
+    _startDialoguePage(pageText) {
+        const safeText = (pageText === undefined || pageText === null) ? '' : String(pageText);
         this._dialogueFullText = safeText;
         if (this.typewriterEvent && typeof this.typewriterEvent.remove === 'function') {
             this.typewriterEvent.remove();
             this.typewriterEvent = null;
         }
-        if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.dialogueGroup) {
-            this.tweens.killTweensOf(this.dialogueGroup.getChildren());
-        }
-        this.dialogueGroup.setAlpha(1);
-        this.dialogueGroup.setVisible(true);
-        this.dialogueName.setText(npcName || '');
         this.dialogueText.setText("");
-        this.isDialogueActive = true;
-        this._mouseTutorialTalked = true;
-        this.dialogueCallback = callback;
-        if (this.contextPromptText) this.contextPromptText.setVisible(false);
-
-        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-            window.audioManager.play('ui_open');
-        }
-        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
-            window.announce(`${npcName} dit : ${safeText}. Appuyez sur Espace pour continuer.`);
-        }
-
-        // Animation machine à écrire (sécurisée si texte vide)
-        if (safeText.length > 0) {
+        if (safeText.length > 0 && this.time && typeof this.time.addEvent === 'function') {
             let i = 0;
             this.typewriterEvent = this.time.addEvent({
-                delay: 30,
+                delay: 24,
                 callback: () => {
                     this.dialogueText.setText(this.dialogueText.text + safeText[i]);
                     i++;
@@ -1893,6 +1967,91 @@ class HUDScene extends Phaser.Scene {
                 repeat: safeText.length - 1
             });
         }
+        if (this.dialogueContinueText && typeof this.dialogueContinueText.setText === 'function') {
+            const hasMore = Array.isArray(this._dialoguePages) && this._dialoguePageIdx + 1 < this._dialoguePages.length;
+            this.dialogueContinueText.setText(hasMore ? 'Suite ▸' : 'Continuer ▸');
+        }
+    }
+
+    _openDialogueOptionalTopic() {
+        if (!this.isDialogueActive || !this._dialogueOptionalTopic || !this._dialogueOptionalTopic.text) return;
+        const topicText = String(this._dialogueOptionalTopic.text);
+        this._dialogueOptionalTopic = null;
+        if (this.dialogueLoreBtn && typeof this.dialogueLoreBtn.setVisible === 'function') {
+            this.dialogueLoreBtn.setVisible(false);
+        }
+        this._dialoguePages = [topicText];
+        this._dialoguePageIdx = 0;
+        this._startDialoguePage(topicText);
+    }
+
+    _advanceOrEndDialogue() {
+        if (!this.isDialogueActive) return;
+        if (this.typewriterEvent && this._dialogueFullText && this.dialogueText && this.dialogueText.text.length < this._dialogueFullText.length) {
+            if (typeof this.typewriterEvent.remove === 'function') this.typewriterEvent.remove();
+            this.typewriterEvent = null;
+            this.dialogueText.setText(this._dialogueFullText);
+            return;
+        }
+        if (Array.isArray(this._dialoguePages) && this._dialoguePageIdx + 1 < this._dialoguePages.length) {
+            this._dialoguePageIdx++;
+            this._startDialoguePage(this._dialoguePages[this._dialoguePageIdx]);
+            return;
+        }
+        this.endDialogue();
+    }
+
+    showDialogue(npcName, textOrPages, callback, options = {}) {
+        this._recordOpenConfirmGuard();
+
+        const opts = (options && typeof options === 'object') ? options : {};
+        let pages;
+        if (Array.isArray(textOrPages) && textOrPages.length > 0) {
+            pages = textOrPages.map(p => (p === undefined || p === null) ? '' : String(p));
+        } else if (Array.isArray(opts.pages) && opts.pages.length > 0) {
+            pages = opts.pages.map(p => (p === undefined || p === null) ? '' : String(p));
+        } else {
+            const safeText = (textOrPages === undefined || textOrPages === null) ? '' : String(textOrPages);
+            pages = [safeText];
+        }
+
+        this._dialoguePages = pages;
+        this._dialoguePageIdx = 0;
+        this._dialogueOptionalTopic = (opts.optionalTopic && opts.optionalTopic.text) ? opts.optionalTopic : null;
+        this._dialogueSkippable = opts.skippable !== false;
+
+        if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.dialogueGroup) {
+            this.tweens.killTweensOf(this.dialogueGroup.getChildren());
+        }
+        this.dialogueGroup.setAlpha(1);
+        this.dialogueGroup.setVisible(true);
+        this.dialogueName.setText(npcName || '');
+        this.isDialogueActive = true;
+        this._mouseTutorialTalked = true;
+        this.dialogueCallback = callback;
+        if (this.contextPromptText) this.contextPromptText.setVisible(false);
+        if (this.mouseTutorialPill) this.mouseTutorialPill.setVisible(false);
+        if (this.mouseTutorialDismissBtn) this.mouseTutorialDismissBtn.setVisible(false);
+        if (this.mouseTutorialHideAllBtn) this.mouseTutorialHideAllBtn.setVisible(false);
+
+        if (this.dialogueSkipBtn && typeof this.dialogueSkipBtn.setVisible === 'function') {
+            this.dialogueSkipBtn.setVisible(Boolean(this._dialogueSkippable));
+        }
+        if (this.dialogueLoreBtn && typeof this.dialogueLoreBtn.setVisible === 'function') {
+            if (this._dialogueOptionalTopic && typeof this.dialogueLoreBtn.setLabel === 'function') {
+                this.dialogueLoreBtn.setLabel(this._dialogueOptionalTopic.label || 'En savoir plus');
+            }
+            this.dialogueLoreBtn.setVisible(Boolean(this._dialogueOptionalTopic));
+        }
+
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('ui_open');
+        }
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(`${npcName} dit : ${pages.join(' ')}. Appuyez sur Espace pour continuer.`);
+        }
+
+        this._startDialoguePage(pages[0]);
 
         // On bloque le joueur
         const worldScene = this.scene.get('WorldScene');
@@ -1910,6 +2069,17 @@ class HUDScene extends Phaser.Scene {
             this.typewriterEvent = null;
         }
         this.isDialogueActive = false;
+        this._dialogueEndedAtMs = this._getNowMs();
+        this._dialoguePages = [];
+        this._dialoguePageIdx = 0;
+        this._dialogueOptionalTopic = null;
+
+        if (this.dialogueSkipBtn && typeof this.dialogueSkipBtn.setVisible === 'function') {
+            this.dialogueSkipBtn.setVisible(false);
+        }
+        if (this.dialogueLoreBtn && typeof this.dialogueLoreBtn.setVisible === 'function') {
+            this.dialogueLoreBtn.setVisible(false);
+        }
 
         const duration = this._isReducedMotion() ? 0 : 200;
         if (this.tweens && typeof this.tweens.killTweensOf === 'function' && this.dialogueGroup) {
@@ -1934,6 +2104,9 @@ class HUDScene extends Phaser.Scene {
         const worldScene = this.scene.get('WorldScene');
         if (worldScene && worldScene.player) {
             worldScene.player.active = true;
+            if (typeof worldScene._resetTutorialStuckTimer === 'function') {
+                worldScene._resetTutorialStuckTimer();
+            }
         }
         this._renderContextPrompt();
 
@@ -3086,7 +3259,9 @@ class HUDScene extends Phaser.Scene {
 
         const visible = sortedQuests.slice(0, 6);
         visible.forEach((q, idx) => {
-            const statusIcon = q.status === "completed" ? "[✓]" : (gs.pinnedQuestId === q.id ? "[★]" : "[ ]");
+            const statusIcon = q.status === "completed"
+                ? "[✓]"
+                : (q.status === "not_started" ? "[À venir]" : (gs.pinnedQuestId === q.id ? "[★]" : "[ ]"));
             const horizonMap = { short: '[Court]', medium: '[Moyen]', long: '[Long]' };
             const horizonTag = horizonMap[q.horizon] ? `${horizonMap[q.horizon]} ` : '';
             let stepTag = "";
@@ -3331,7 +3506,29 @@ class HUDScene extends Phaser.Scene {
     // MENU PRINCIPAL & ÉCRAN DE DÉFAITE (100 % SOURIS)
     // =========================================================================
 
+    _showRgpdWaitingBackdrop() {
+        this._closeRgpdWaitingBackdrop();
+        this.isMainMenuActive = true;
+        if (this.scene && typeof this.scene.pause === 'function') {
+            this.scene.pause('WorldScene');
+        }
+        if (this.add && typeof this.add.graphics === 'function') {
+            const bg = this.add.graphics().setDepth(89);
+            bg.fillStyle(0x100a0d, 0.92);
+            bg.fillRect(0, 0, 800, 600);
+            this._rgpdWaitingBackdrop = bg;
+        }
+    }
+
+    _closeRgpdWaitingBackdrop() {
+        if (this._rgpdWaitingBackdrop && typeof this._rgpdWaitingBackdrop.destroy === 'function') {
+            this._rgpdWaitingBackdrop.destroy();
+        }
+        this._rgpdWaitingBackdrop = null;
+    }
+
     showMainMenu() {
+        this._closeRgpdWaitingBackdrop();
         if (this._isHybridActive() && window.hybridUI.isOpen()) {
             window.hybridUI.closeMenu({ fromHud: true });
             this.isMenuActive = false;
@@ -3447,55 +3644,116 @@ class HUDScene extends Phaser.Scene {
     }
 
     /**
-     * Guide interactif 10 étapes (1 ligne concise, zéro mur de texte) dans la Clairière.
+     * Puce adaptative non-intrusive (1 conseil contextuel à la fois, masquable via [×] / Masquer).
      */
     _updateMouseTutorialCoach() {
         if (!this.mouseTutorialPill) return;
+        const hideCoach = () => {
+            this.mouseTutorialPill.setVisible(false);
+            if (this.mouseTutorialDismissBtn && typeof this.mouseTutorialDismissBtn.setVisible === 'function') {
+                this.mouseTutorialDismissBtn.setVisible(false);
+            }
+            if (this.mouseTutorialHideAllBtn && typeof this.mouseTutorialHideAllBtn.setVisible === 'function') {
+                this.mouseTutorialHideAllBtn.setVisible(false);
+            }
+            this._activeTutorialCueId = null;
+        };
+
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;
-        if (!gs || !ws || ws.targetMapName !== 'Clairiere' || this._mouseTutorialDismissed || (gs.tutorialState && gs.tutorialState.completed)) {
-            this.mouseTutorialPill.setVisible(false);
+        if (!gs || !ws || ws.targetMapName !== 'Clairiere' || this._mouseTutorialDismissed ||
+            (gs.tutorialState && (gs.tutorialState.completed || gs.tutorialState.hintsDisabled))) {
+            hideCoach();
             return;
         }
-        if (this.isMenuActive || this.isDialogueActive || this.isMainMenuActive || this.isDefeatModalActive) {
-            this.mouseTutorialPill.setVisible(false);
+
+        const hybridOpen = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+        const modalOpen = Boolean(typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.hasActiveModal === 'function' && window.uiManager.hasActiveModal());
+        const nowMs = this._getNowMs();
+        const postDialogueSuppress = Boolean(this._dialogueEndedAtMs > 0 && (nowMs - this._dialogueEndedAtMs) < 600);
+        if (this.isMenuActive || this.isDialogueActive || this.isMainMenuActive || this.isDefeatModalActive || hybridOpen || modalOpen || postDialogueSuppress) {
+            hideCoach();
             return;
         }
 
         if (ws.player && ws.player.body && ws.player.body.velocity && ws.player.body.velocity.length() > 10) {
             this._mouseTutorialMoved = true;
         }
+
         const q = Array.isArray(gs.quests) ? gs.quests.find(x => x && x.id === 'first_steps') : null;
-        const hasWeapon = Boolean(gs.equipment && gs.equipment.weapon);
-        const hasStaffOrTool = hasWeapon || (typeof gs.hasItem === 'function' && (gs.hasItem('reinforced_staff', 1) || gs.hasItem('hatchet', 1)));
-        const hasHarvested = Boolean(ws.hasHarvestedResource || (typeof gs.getItemCount === 'function' && (gs.getItemCount('wood') > 0 || gs.getItemCount('stone') > 0)));
+        const leaveQ = Array.isArray(gs.quests) ? gs.quests.find(x => x && x.id === 'leave_clearing') : null;
+        const wood = typeof gs.getItemCount === 'function' ? gs.getItemCount('wood') : 0;
+        const stone = typeof gs.getItemCount === 'function' ? gs.getItemCount('stone') : 0;
+        const hasStaff = Boolean(
+            (typeof gs._hasReinforcedStaff === 'function' && gs._hasReinforcedStaff()) ||
+            (typeof gs.hasItem === 'function' && gs.hasItem('reinforced_staff', 1)) ||
+            (gs.equipment && gs.equipment.weapon && gs.equipment.weapon.id === 'reinforced_staff')
+        );
         const hasUsedSkill = Boolean(ws.hasUsedSkill);
         const stepIdx = q ? (q.stepIndex || 0) : 0;
+        const curStep = (q && Array.isArray(q.steps)) ? q.steps[stepIdx] : null;
+        const curStepId = curStep ? curStep.id : null;
+        const isCueVisible = (id) => (typeof gs.isTutorialCueVisible === 'function' ? gs.isTutorialCueVisible(id) : true);
 
-        let stepNum = 1;
-        let msg = '';
-        if (!this._mouseTutorialMoved) {
-            stepNum = 1; msg = 'Clic gauche sur le sol pour déplacer Toya';
-        } else if (!this._mouseTutorialTalked && stepIdx < 1) {
-            stepNum = 2; msg = 'Clique sur le Guide pour lui parler';
-        } else if (!q || q.status === 'not_started') {
-            stepNum = 3; msg = 'Clique Continuer pour accepter la mission';
-        } else if (!hasHarvested) {
-            stepNum = 4; msg = 'Clique sur du bois ou une pierre à récolter';
-        } else if (!this._mouseTutorialOpenedBag) {
-            stepNum = 5; msg = 'Clique sur [Sac] en bas à gauche';
-        } else if (!hasStaffOrTool) {
-            stepNum = 6; msg = "Clique sur l'Établi pour fabriquer ton arme";
-        } else if (!hasWeapon) {
-            stepNum = 7; msg = 'Équipe ton arme dans [Sac] (glisser ou clic)';
-        } else if (stepIdx < 4) {
-            stepNum = 8; msg = 'Clique sur un ennemi du sentier pour attaquer';
-        } else if (!hasUsedSkill) {
-            stepNum = 9; msg = 'Clique une compétence (barre du bas) !';
-        } else {
-            stepNum = 10; msg = 'Parle au Guide ou ouvre un coffre (récompense)';
+        // Auto-nettoyage des repères si le joueur a déjà progressé
+        if ((this._mouseTutorialMoved || stepIdx >= 1 || hasStaff) && typeof gs.markTutorialCueDone === 'function') {
+            this._mouseTutorialMoved = true;
+            gs.markTutorialCueDone('move');
         }
-        this.mouseTutorialPill.setText(`Guide ${stepNum}/10 · ${msg}`);
+        if (hasStaff && typeof gs.markTutorialCueDone === 'function') {
+            gs.markTutorialCueDone('craft');
+            gs.markTutorialCueDone('equip');
+        }
+        if ((hasUsedSkill || (gs.skillPoints || 0) === 0 || Boolean(ws.selectedTarget)) && typeof gs.markTutorialCueDone === 'function') {
+            if (hasStaff) gs.markTutorialCueDone('skill_ready');
+        }
+
+        let cueId = null;
+        let msg = '';
+        if (!this._mouseTutorialMoved && isCueVisible('move')) {
+            cueId = 'move';
+            msg = 'Clic gauche : marcher (double-clic : courir)';
+        } else if (q && q.status === 'active' && curStepId === 'talk_guide' && !this._mouseTutorialTalked && isCueVisible('talk_guide')) {
+            cueId = 'talk_guide';
+            msg = 'Clique sur Eldrin sur le sentier pour lui parler';
+        } else if (q && q.status === 'active' && !hasStaff && (curStepId === 'explore_clearing' || curStepId === 'gather_materials') && !(wood >= 3 && stone >= 2) && isCueVisible('gather')) {
+            cueId = 'gather';
+            msg = `Clic souche/rocher : récolter (Bois ${Math.min(3, wood)}/3, Pierre ${Math.min(2, stone)}/2)`;
+        } else if (!hasStaff && ((q && q.status === 'active' && curStepId === 'craft_reinforced_staff') || (wood >= 2 && stone >= 1)) && isCueVisible('craft')) {
+            cueId = 'craft';
+            msg = "Clique sur l'Établi central : forger Bâton renforcé";
+        } else if (hasStaff && !hasUsedSkill && (gs.skillPoints || 0) > 0 && !ws.selectedTarget && isCueVisible('skill_ready')) {
+            cueId = 'skill_ready';
+            msg = 'Barre bas : sorts | [Tal.] : 1 pt | [H] : soin';
+        } else if (q && q.status === 'active' && curStepId === 'defeat_trail_enemies' && isCueVisible('combat')) {
+            cueId = 'combat';
+            msg = 'Vieux Sentier : clic ennemi attaquer, clic D esquive';
+        } else if (((q && q.status === 'active' && curStepId === 'inspect_clearing_stele') || (leaveQ && leaveQ.status === 'active')) && isCueVisible('stele_exit')) {
+            cueId = 'stele_exit';
+            msg = (leaveQ && leaveQ.status === 'active')
+                ? "Suis le sentier à l'est vers le Village"
+                : 'Examine la Stèle Runique au bout du Vieux Sentier';
+        }
+
+        if (!cueId || !msg) {
+            hideCoach();
+            return;
+        }
+
+        this._activeTutorialCueId = cueId;
+        const stuckEmphasized = Boolean(ws._tutorialCueLevel >= 1);
+        this.mouseTutorialPill.setText(msg);
+        if (typeof this.mouseTutorialPill.setColor === 'function') {
+            this.mouseTutorialPill.setColor(stuckEmphasized ? '#ffe37d' : '#e6d6b5');
+        }
+        this.mouseTutorialPill.setPosition(366, 504);
         this.mouseTutorialPill.setVisible(true);
+        if (this.mouseTutorialDismissBtn && typeof this.mouseTutorialDismissBtn.setVisible === 'function') {
+            this.mouseTutorialDismissBtn.setVisible(true);
+        }
+        if (this.mouseTutorialHideAllBtn && typeof this.mouseTutorialHideAllBtn.setVisible === 'function') {
+            this.mouseTutorialHideAllBtn.setVisible(true);
+        }
+        this._tutorialChipBounds = { x: 136, w: 562 };
     }
 }

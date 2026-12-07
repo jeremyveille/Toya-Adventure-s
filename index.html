@@ -429,6 +429,7 @@
         let previouslyFocusedElement = null;
 
         function showRgpdDialog() {
+            window.__RGPD_DIALOG_OPEN__ = true;
             previouslyFocusedElement = document.activeElement;
             rgpdDialog.inert = false;
             rgpdDialog.style.display = 'flex';
@@ -438,6 +439,7 @@
         }
 
         function hideRgpdDialog() {
+            window.__RGPD_DIALOG_OPEN__ = false;
             const active = document.activeElement;
             if (previouslyFocusedElement && previouslyFocusedElement !== document.body && !rgpdDialog.contains(previouslyFocusedElement) && typeof previouslyFocusedElement.focus === 'function') {
                 previouslyFocusedElement.focus();
@@ -449,6 +451,11 @@
             rgpdDialog.inert = true;
             rgpdDialog.style.display = 'none';
             rgpdDialog.setAttribute('aria-hidden', 'true');
+            if (typeof window.__onRgpdResolved === 'function') {
+                const cb = window.__onRgpdResolved;
+                window.__onRgpdResolved = null;
+                cb();
+            }
         }
 
         if (localStorage.getItem('rpg_save_consent') === null) {
