@@ -60,7 +60,10 @@ class GameManager {
         this.tutorialState = {
             completed: false,
             dismissedSteps: [],
-            attackRevealed: false
+            completedCues: [],
+            attackRevealed: false,
+            hintsDisabled: false,
+            firstActionAt: null
         };
         this.worldFlags = {};
         this.storyFlags = {};
@@ -79,6 +82,88 @@ class GameManager {
         this.pinnedQuestId = null;
         this.currentMap = this.config.startMap || null;
         this.lastCraftResult = null;
+    }
+
+    /**
+     * Ensures tutorialState always contains all expected R2 fields.
+     * @returns {Object}
+     */
+    _ensureTutorialState() {
+        if (!this.tutorialState || typeof this.tutorialState !== 'object' || Array.isArray(this.tutorialState)) {
+            this.tutorialState = {};
+        }
+        this.tutorialState.completed = Boolean(this.tutorialState.completed);
+        this.tutorialState.dismissedSteps = Array.isArray(this.tutorialState.dismissedSteps)
+            ? this.tutorialState.dismissedSteps.filter(s => typeof s === 'string')
+            : [];
+        this.tutorialState.completedCues = Array.isArray(this.tutorialState.completedCues)
+            ? this.tutorialState.completedCues.filter(s => typeof s === 'string')
+            : [];
+        this.tutorialState.attackRevealed = Boolean(this.tutorialState.attackRevealed);
+        this.tutorialState.hintsDisabled = Boolean(this.tutorialState.hintsDisabled);
+        if (typeof this.tutorialState.firstActionAt !== 'number' || !Number.isFinite(this.tutorialState.firstActionAt)) {
+            this.tutorialState.firstActionAt = null;
+        }
+        return this.tutorialState;
+    }
+
+    /**
+     * Marks an adaptive tutorial cue as completed by player action (idempotent).
+     * @param {string} cueId
+     * @returns {boolean}
+     */
+    markTutorialCueDone(cueId) {
+        if (!cueId || typeof cueId !== 'string') return false;
+        const ts = this._ensureTutorialState();
+        if (ts.firstActionAt === null) {
+            ts.firstActionAt = Date.now();
+        }
+        if (ts.completedCues.includes(cueId)) return false;
+        ts.completedCues.push(cueId);
+        this.save();
+        return true;
+    }
+
+    /**
+     * Dismisses an adaptive tutorial cue via user [x] click (idempotent).
+     * @param {string} cueId
+     * @returns {boolean}
+     */
+    dismissTutorialCue(cueId) {
+        if (!cueId || typeof cueId !== 'string') return false;
+        const ts = this._ensureTutorialState();
+        if (ts.dismissedSteps.includes(cueId)) return false;
+        ts.dismissedSteps.push(cueId);
+        this.save();
+        return true;
+    }
+
+    /**
+     * Enables or disables all adaptive tutorial hint chips.
+     * @param {boolean} disabled
+     * @returns {boolean}
+     */
+    setTutorialHintsDisabled(disabled) {
+        const ts = this._ensureTutorialState();
+        ts.hintsDisabled = Boolean(disabled);
+        this.save();
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(ts.hintsDisabled ? "Aide contextuelle masquée." : "Aide contextuelle réactivée.");
+        }
+        return ts.hintsDisabled;
+    }
+
+    /**
+     * Returns true when a tutorial cue should be shown to the player.
+     * @param {string} cueId
+     * @returns {boolean}
+     */
+    isTutorialCueVisible(cueId) {
+        if (!cueId || typeof cueId !== 'string') return false;
+        const ts = this._ensureTutorialState();
+        if (ts.hintsDisabled || ts.completed) return false;
+        if (ts.completedCues.includes(cueId) || ts.dismissedSteps.includes(cueId)) return false;
+        return true;
     }
 
     /**
@@ -122,6 +207,7 @@ class GameManager {
             safePlayer.hp = Math.max(1, Math.round((safePlayer.maxHp || 100) * 0.5));
         }
 
+        this._ensureTutorialState();
         const data = {
             player: safePlayer,
             inventory: this.inventory,
@@ -207,9 +293,17 @@ class GameManager {
                             dismissedSteps: Array.isArray(data.tutorialState.dismissedSteps)
                                 ? data.tutorialState.dismissedSteps.filter(s => typeof s === 'string')
                                 : [],
-                            attackRevealed: Boolean(data.tutorialState.attackRevealed)
+                            completedCues: Array.isArray(data.tutorialState.completedCues)
+                                ? data.tutorialState.completedCues.filter(s => typeof s === 'string')
+                                : [],
+                            attackRevealed: Boolean(data.tutorialState.attackRevealed),
+                            hintsDisabled: Boolean(data.tutorialState.hintsDisabled),
+                            firstActionAt: (typeof data.tutorialState.firstActionAt === 'number' && Number.isFinite(data.tutorialState.firstActionAt))
+                                ? data.tutorialState.firstActionAt
+                                : null
                         };
                     }
+                    this._ensureTutorialState();
                     if (data.worldFlags && typeof data.worldFlags === 'object' && !Array.isArray(data.worldFlags)) {
                         this.worldFlags = Object.assign({}, data.worldFlags);
                     }
@@ -250,6 +344,7 @@ class GameManager {
                     if (typeof data.currentMap === 'string' && data.currentMap.length > 0) {
                         this.currentMap = data.currentMap;
                     }
+                    this._migrateLegacyQuests();
                     console.log("Partie chargée !");
                     return true;
                 }
@@ -323,6 +418,199 @@ class GameManager {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Checks whether reinforced_staff is owned in inventory or currently equipped.
+     * @returns {boolean}
+     */
+    _hasReinforcedStaff() {
+        return Boolean(
+            this.hasItem('reinforced_staff', 1) ||
+            (this.equipment && this.equipment.weapon && this.equipment.weapon.id === 'reinforced_staff')
+        );
+    }
+
+    /**
+     * Checks whether any Clairiere gathering material has already been collected.
+     * @returns {boolean}
+     */
+    _hasAnyClearingResource() {
+        return (
+            this.getItemCount('wood') > 0 ||
+            this.getItemCount('stone') > 0 ||
+            this.getItemCount('fiber') > 0 ||
+            this.getItemCount('berry') > 0 ||
+            this.getItemCount('herb') > 0
+        );
+    }
+
+    /**
+     * Marks gate & combat tutorial state ready when reinforced_staff is crafted or owned.
+     */
+    _onReinforcedStaffReady() {
+        if (!this.worldFlags || typeof this.worldFlags !== 'object') {
+            this.worldFlags = {};
+        }
+        this.worldFlags.clearing_gate_open = true;
+        this._ensureTutorialState();
+        this.tutorialState.attackRevealed = true;
+    }
+
+    /**
+     * Applies intermediate step milestone rewards idempotently using worldFlags.
+     * @param {Object|null} stepReward
+     * @returns {boolean}
+     */
+    _applyStepReward(stepReward) {
+        if (!stepReward || typeof stepReward !== 'object') return false;
+        if (!this.worldFlags || typeof this.worldFlags !== 'object') this.worldFlags = {};
+        if (stepReward.flag && this.worldFlags[stepReward.flag]) return false;
+        if (stepReward.flag) this.worldFlags[stepReward.flag] = true;
+        if (typeof stepReward.xp === 'number') this.player.xp += stepReward.xp;
+        if (typeof stepReward.gold === 'number') this.player.gold += stepReward.gold;
+        if (Array.isArray(stepReward.items)) {
+            stepReward.items.forEach(item => this.addItem(Object.assign({}, item)));
+        }
+        while (this.checkLevelUp()) {}
+        return true;
+    }
+
+    /**
+     * Migrates legacy 8-step first_steps saves into the streamlined R2 6-step schema.
+     */
+    _migrateLegacyQuests() {
+        if (!Array.isArray(this.quests)) return false;
+        const q = this.quests.find(item => item && item.id === 'first_steps');
+        if (!q || q.status !== 'active' || q._r2Migrated || !Array.isArray(q.steps) || q.steps.length !== 8) {
+            return false;
+        }
+
+        const oldIdx = Number.isInteger(q.stepIndex) ? q.stepIndex : 0;
+        const oldProgress = (typeof q.stepProgress === 'number' && Number.isFinite(q.stepProgress)) ? q.stepProgress : 0;
+        const hasStaff = this._hasReinforcedStaff();
+        if (!this.worldFlags || typeof this.worldFlags !== 'object') this.worldFlags = {};
+
+        let newIdx = 0;
+        if (oldIdx <= 1) {
+            newIdx = 0;
+        } else if (oldIdx === 2) {
+            newIdx = 2;
+        } else if (oldIdx === 3) {
+            if (hasStaff) {
+                newIdx = 4;
+                this._onReinforcedStaffReady();
+            } else {
+                newIdx = 3;
+            }
+        } else if (oldIdx === 4) {
+            newIdx = 3;
+        } else if (oldIdx === 5 || oldIdx === 6) {
+            newIdx = 4;
+            this.worldFlags.clearing_gate_open = true;
+            if (hasStaff) this._ensureTutorialState().attackRevealed = true;
+        } else {
+            newIdx = 5;
+            this.worldFlags.clearing_gate_open = true;
+            if (hasStaff) this._ensureTutorialState().attackRevealed = true;
+        }
+
+        const catalog = this._getQuestsData();
+        const template = catalog && catalog.first_steps;
+        if (template && Array.isArray(template.steps) && template.steps.length > 0) {
+            q.steps = JSON.parse(JSON.stringify(template.steps));
+            if (template.stepRewards) {
+                q.stepRewards = JSON.parse(JSON.stringify(template.stepRewards));
+            }
+            if (template.reward) {
+                q.reward = JSON.parse(JSON.stringify(template.reward));
+            }
+        }
+
+        q._r2Migrated = true;
+
+        if (oldIdx >= 7 && this.worldFlags.clearing_exit_discovered) {
+            q.stepIndex = Math.max(0, q.steps.length - 1);
+            q.stepProgress = 0;
+            this.advanceQuestStep('first_steps', q.steps.length);
+            return true;
+        }
+
+        const clampedIdx = Math.max(0, Math.min(q.steps.length - 1, newIdx));
+        q.stepIndex = clampedIdx;
+        q.stepProgress = (oldIdx === 6) ? Math.max(0, Math.min(2, oldProgress)) : 0;
+        const activeStep = q.steps[clampedIdx];
+        if (activeStep) {
+            q.desc = activeStep.objectiveText || activeStep.title || q.desc;
+        }
+
+        this.syncQuestProgress(null, { skipSave: true });
+        return true;
+    }
+
+    /**
+     * Monotonically fast-forwards first_steps when the player performs key actions out of order.
+     * @param {string} actionType - 'talk' | 'explore_peaceful' | 'gather' | 'collect' | 'craft' | 'equip' | 'defeat' | 'stele'
+     * @returns {boolean}
+     */
+    fastForwardFirstStepsFromAction(actionType) {
+        const q = Array.isArray(this.quests) ? this.quests.find(item => item && item.id === 'first_steps') : null;
+        if (!q || q.status !== 'active' || !Array.isArray(q.steps) || q.steps.length === 0) {
+            return false;
+        }
+        if (!this.worldFlags || typeof this.worldFlags !== 'object') this.worldFlags = {};
+
+        let changed = false;
+        const hasStaff = this._hasReinforcedStaff();
+        const curIdx = q.stepIndex || 0;
+
+        if (actionType === 'explore_peaceful' || actionType === 'gather' || actionType === 'collect') {
+            this.worldFlags.clearing_peaceful_visited = true;
+            if (curIdx === 1) {
+                this.advanceQuestStep('first_steps', 2);
+                changed = true;
+            }
+        } else if (actionType === 'talk') {
+            if (curIdx === 0) {
+                this.advanceQuestStep('first_steps', 1);
+                changed = true;
+            }
+        } else if (actionType === 'craft' || actionType === 'equip') {
+            if (hasStaff) {
+                this._onReinforcedStaffReady();
+                while (q.status === 'active' && (q.stepIndex || 0) <= 3) {
+                    const prev = q.stepIndex || 0;
+                    if (!this.advanceQuestStep('first_steps', prev + 1)) break;
+                    changed = true;
+                }
+            }
+        } else if (actionType === 'defeat') {
+            const kills = typeof this.worldFlags.clairiere_slimes_defeated === 'number'
+                ? this.worldFlags.clairiere_slimes_defeated
+                : 0;
+            if (kills > 0 && curIdx < 4) {
+                this.worldFlags.clearing_gate_open = true;
+                while (q.status === 'active' && (q.stepIndex || 0) < 4) {
+                    const prev = q.stepIndex || 0;
+                    if (!this.advanceQuestStep('first_steps', prev + 1)) break;
+                    changed = true;
+                }
+            }
+        } else if (actionType === 'stele') {
+            this.worldFlags.clearing_stele_inspected = true;
+            this.worldFlags.clearing_gate_open = true;
+            while (q.status === 'active' && (q.stepIndex || 0) < q.steps.length) {
+                const prev = q.stepIndex || 0;
+                if (!this.advanceQuestStep('first_steps', prev + 1)) break;
+                changed = true;
+            }
+        }
+
+        if (this.syncQuestProgress(null, { skipSave: true })) {
+            changed = true;
+        }
+        if (changed) this.save();
+        return changed;
     }
 
     /**
@@ -409,12 +697,31 @@ class GameManager {
             return quest;
         }
 
+        const prevIdx = quest.stepIndex || 0;
         const targetIdx = (nextStepIndex !== undefined && nextStepIndex !== null)
             ? nextStepIndex
-            : ((quest.stepIndex || 0) + 1);
+            : (prevIdx + 1);
 
         if (!Number.isInteger(targetIdx) || targetIdx < 0 || targetIdx > quest.steps.length) {
             return null;
+        }
+
+        let stepRewardToApply = null;
+        if (targetIdx === prevIdx + 1 && prevIdx >= 0 && prevIdx < quest.steps.length) {
+            const completedStep = quest.steps[prevIdx];
+            if (completedStep) {
+                if (completedStep.stepReward) {
+                    stepRewardToApply = completedStep.stepReward;
+                } else if (quest.stepRewards && quest.stepRewards[completedStep.id]) {
+                    stepRewardToApply = quest.stepRewards[completedStep.id];
+                } else {
+                    const catalog = this._getQuestsData();
+                    const tpl = catalog && catalog[questId];
+                    if (tpl && tpl.stepRewards && tpl.stepRewards[completedStep.id]) {
+                        stepRewardToApply = tpl.stepRewards[completedStep.id];
+                    }
+                }
+            }
         }
 
         if (targetIdx === quest.steps.length) {
@@ -422,6 +729,7 @@ class GameManager {
             quest.stepProgress = 0;
             quest.status = 'completed';
             quest.desc = quest.completedDesc || 'Quête terminée !';
+            if (stepRewardToApply) this._applyStepReward(stepRewardToApply);
             this._applyQuestReward(quest.reward);
             this.save();
             return quest;
@@ -431,6 +739,7 @@ class GameManager {
         quest.stepProgress = 0;
         const step = quest.steps[quest.stepIndex];
         quest.desc = (step && (step.objectiveText || step.title)) || quest.desc;
+        if (stepRewardToApply) this._applyStepReward(stepRewardToApply);
         this.save();
         return quest;
     }
@@ -459,6 +768,9 @@ class GameManager {
                             this.advanceQuestStep(q.id);
                         }
                     } else {
+                        if (q.id === 'first_steps' && step.id === 'craft_reinforced_staff') {
+                            this._onReinforcedStaffReady();
+                        }
                         this.advanceQuestStep(q.id);
                         updated = true;
                     }
@@ -466,21 +778,58 @@ class GameManager {
             });
         }
 
+        const skipRetroDefeat = Boolean(event && event.type === 'defeat');
         let changed = true;
         let guard = 0;
         while (changed && guard < 10) {
             changed = false;
             guard++;
-            const activeCollect = this.quests.filter(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
-            for (const q of activeCollect) {
+            const activeMulti = this.quests.filter(q => q.status === 'active' && Array.isArray(q.steps) && q.steps.length > 0);
+            for (const q of activeMulti) {
                 const step = q.steps[q.stepIndex || 0];
-                if (step && step.type === 'collect' && Array.isArray(step.requirements)) {
-                    const met = step.requirements.every(req => this.hasItem(req.id, req.qty));
+                if (!step) continue;
+
+                if (step.type === 'collect' && Array.isArray(step.requirements)) {
+                    const met = step.requirements.every(req => this.hasItem(req.id, req.qty)) ||
+                        (q.id === 'first_steps' && step.id === 'gather_materials' && this._hasReinforcedStaff());
                     if (met) {
                         this.advanceQuestStep(q.id);
                         changed = true;
                         updated = true;
                     }
+                } else if (q.id === 'first_steps' && step.id === 'explore_clearing') {
+                    const visited = Boolean(this.worldFlags && this.worldFlags.clearing_peaceful_visited);
+                    if (visited || this._hasAnyClearingResource() || this._hasReinforcedStaff()) {
+                        this.advanceQuestStep(q.id);
+                        changed = true;
+                        updated = true;
+                    }
+                } else if (step.type === 'craft' && step.target === 'reinforced_staff') {
+                    if (this._hasReinforcedStaff()) {
+                        this._onReinforcedStaffReady();
+                        this.advanceQuestStep(q.id);
+                        changed = true;
+                        updated = true;
+                    }
+                } else if (q.id === 'first_steps' && step.id === 'defeat_trail_enemies' && !skipRetroDefeat) {
+                    const flagKills = (this.worldFlags && typeof this.worldFlags.clairiere_slimes_defeated === 'number')
+                        ? this.worldFlags.clairiere_slimes_defeated
+                        : 0;
+                    const needed = step.countNeeded || 2;
+                    const nextProgress = Math.min(needed, Math.max(q.stepProgress || 0, flagKills));
+                    if (nextProgress !== (q.stepProgress || 0)) {
+                        q.stepProgress = nextProgress;
+                        updated = true;
+                    }
+                    if ((q.stepProgress || 0) >= needed) {
+                        this.advanceQuestStep(q.id);
+                        changed = true;
+                        updated = true;
+                    }
+                } else if (q.id === 'first_steps' && step.id === 'inspect_clearing_stele' && this.worldFlags && this.worldFlags.clearing_stele_inspected) {
+                    this.advanceQuestStep(q.id);
+                    changed = true;
+                    updated = true;
                 }
             }
         }
@@ -791,7 +1140,12 @@ class GameManager {
             autoEquipped = this.equipItem(recipe.result.id, recipe.result.slot);
         }
 
-        this.syncQuestProgress({ type: 'craft', target: recipeId, amount: quantity });
+        if (recipeId === 'reinforced_staff') {
+            this._onReinforcedStaffReady();
+            this.fastForwardFirstStepsFromAction('craft');
+        } else {
+            this.syncQuestProgress({ type: 'craft', target: recipeId, amount: quantity });
+        }
         this.save();
 
         this.lastCraftResult = {
@@ -892,6 +1246,11 @@ class GameManager {
             damageBonus: owned.damageBonus || 0,
             defenseBonus: owned.defenseBonus || 0
         };
+        if (owned.id === 'reinforced_staff') {
+            this._onReinforcedStaffReady();
+            this.markTutorialCueDone('equip');
+            this.fastForwardFirstStepsFromAction('equip');
+        }
         this.save();
         return true;
     }
