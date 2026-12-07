@@ -223,17 +223,24 @@ class CraftingController {
         return found && typeof found.qty === 'number' ? found.qty : 0;
     }
 
-    _syncWorldAndHud({ syncLayers = false, hudDirty = true, objectiveDirty = true } = {}) {
-        if (syncLayers) {
-            const ws = this._getWorldScene();
-            if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
-                ws.player.syncEquipmentLayers();
-            }
+    _syncWorldAndHud({ syncLayers = false, hudDirty = true, objectiveDirty = true, refreshCoach = false } = {}) {
+        const ws = this._getWorldScene();
+        if (syncLayers && ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
+            ws.player.syncEquipmentLayers();
+        }
+        if (ws && typeof ws._resetTutorialStuckTimer === 'function') {
+            ws._resetTutorialStuckTimer();
         }
         const hud = this._getHudScene();
         if (hud) {
             if (hudDirty) hud._hudDirty = true;
             if (objectiveDirty) hud._objectiveDirty = true;
+            if (refreshCoach && typeof hud.updateObjectiveTracker === 'function') {
+                hud.updateObjectiveTracker(true);
+            }
+            if (refreshCoach && typeof hud._updateMouseTutorialCoach === 'function') {
+                hud._updateMouseTutorialCoach();
+            }
         }
     }
 
@@ -313,8 +320,19 @@ class CraftingController {
                 this._lastCraftedEquipCandidate = null;
             }
 
+            if (this.selectedRecipeId === 'reinforced_staff') {
+                if (typeof gs.markTutorialCueDone === 'function') {
+                    gs.markTutorialCueDone('craft');
+                    gs.markTutorialCueDone('equip');
+                }
+                const ws = this._getWorldScene();
+                if (ws && ws.targetMapName === 'Clairiere' && ws.gate && !ws.gate.isOpen && typeof ws.openClearingGate === 'function') {
+                    ws.openClearingGate({ celebratory: true });
+                }
+            }
+
             this._craftFeedback = { type: 'success', text: msg };
-            this._syncWorldAndHud({ syncLayers: true, hudDirty: true, objectiveDirty: true });
+            this._syncWorldAndHud({ syncLayers: true, hudDirty: true, objectiveDirty: true, refreshCoach: true });
             this._notify(msg, 'success', 1900);
             this._announce(msg);
         } else {
@@ -345,10 +363,20 @@ class CraftingController {
                     hud.showPrompt('ATTACK', 'Attaquer');
                 }
             }
+            if (item.id === 'reinforced_staff') {
+                if (typeof gs.markTutorialCueDone === 'function') {
+                    gs.markTutorialCueDone('craft');
+                    gs.markTutorialCueDone('equip');
+                }
+                const ws = this._getWorldScene();
+                if (ws && ws.targetMapName === 'Clairiere' && ws.gate && !ws.gate.isOpen && typeof ws.openClearingGate === 'function') {
+                    ws.openClearingGate({ celebratory: true });
+                }
+            }
             const msg = `${item.name} équipé !`;
             this._craftFeedback = { type: 'success', text: msg };
             this._lastCraftedEquipCandidate = null;
-            this._syncWorldAndHud({ syncLayers: true, hudDirty: true, objectiveDirty: true });
+            this._syncWorldAndHud({ syncLayers: true, hudDirty: true, objectiveDirty: true, refreshCoach: true });
             this._notify(msg, 'success', 1500);
             this._announce(msg);
             this._renderListAndDetails();

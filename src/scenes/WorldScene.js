@@ -118,6 +118,18 @@ class WorldScene extends Phaser.Scene {
             this._aoePreviewGraphics.destroy();
         }
         this._aoePreviewGraphics = null;
+        if (this._tutorialAffordanceGraphics && typeof this._tutorialAffordanceGraphics.destroy === 'function') {
+            this._tutorialAffordanceGraphics.destroy();
+        }
+        this._tutorialAffordanceGraphics = null;
+        if (this._tutorialPingGraphics && typeof this._tutorialPingGraphics.destroy === 'function') {
+            this._tutorialPingGraphics.destroy();
+        }
+        this._tutorialPingGraphics = null;
+        this._activeTutorialTarget = null;
+        this._tutorialPingTarget = null;
+        this._tutorialCueLevel = 0;
+        this._tutorialStuckTimerMs = 0;
         this.pathfinding = null;
         this.pendingAction = null;
         this.selectedTarget = null;
@@ -143,6 +155,7 @@ class WorldScene extends Phaser.Scene {
         this.workbench = null;
         this.gate = null;
         this.passageGate = null;
+        this.stele = null;
         this.resourceNodes = [];
         this.pickups = [];
         this.ambientNPCs = [];
@@ -342,7 +355,7 @@ class WorldScene extends Phaser.Scene {
                     }
                 } else if (cell === 'x') {
                     this.createProp(cx, cy, ts, 'tex_fence');
-                    this.createWall(cx, cy + ts * 0.2, ts, ts * 0.4);
+                    this.createWall(cx, cy + ts * 0.2, 44, ts * 0.4);
                 }
             }
         }
@@ -365,6 +378,9 @@ class WorldScene extends Phaser.Scene {
         }
         if (this.currentMapData.altar) {
             this.createAltar(this.currentMapData.altar, ts);
+        }
+        if (this.currentMapData.stele) {
+            this.createStele(this.currentMapData.stele, ts);
         }
 
         // Détails naturels déterministes au sol (fleurs, fougères, racines, champignons — zéro répétition aléatoire)
@@ -428,6 +444,37 @@ class WorldScene extends Phaser.Scene {
         if (Array.isArray(this.currentMapData.extraProps)) {
             this.currentMapData.extraProps.forEach(prp => this.createExtraProp(prp, ts));
         }
+        if (this.currentMapData.journal) {
+            const jCfg = this.currentMapData.journal;
+            const alreadyRegistered = Boolean(
+                this.interactionManager &&
+                Array.isArray(this.interactionManager.interactables) &&
+                this.interactionManager.interactables.some(it => it && it.id === jCfg.id)
+            );
+            if (!alreadyRegistered) {
+                const jx = jCfg.tileX * ts + ts / 2;
+                const jy = jCfg.tileY * ts + ts / 2;
+                const jZone = this.add.zone(jx, jy, ts * 1.15, ts * 1.15);
+                this.physics.add.existing(jZone, true);
+                jZone.signText = jCfg.text || '';
+                jZone.examineData = {
+                    id: jCfg.id || 'cabin_journal',
+                    title: jCfg.title || 'Carnet',
+                    text: jCfg.text || ''
+                };
+                if (this.interactiveZones) this.interactiveZones.add(jZone);
+                if (this.interactionManager) {
+                    this.interactionManager.register(jZone, {
+                        id: jZone.examineData.id,
+                        type: 'examine',
+                        radius: jCfg.interactionRadius || 78,
+                        priority: 1,
+                        label: `Lire : ${jZone.examineData.title}`,
+                        onInteract: () => this._handleExamineInteraction(jZone.examineData)
+                    });
+                }
+            }
+        }
         if (Array.isArray(this.currentMapData.extraNPCs)) {
             this.currentMapData.extraNPCs.forEach(npc => {
                 this.createNPC(npc.tileX * ts + ts / 2, npc.tileY * ts + ts / 2, ts, npc);
@@ -476,6 +523,20 @@ class WorldScene extends Phaser.Scene {
             this.ambientLife.populateForMap(this.currentMapData, this.targetMapName);
         }
 
+        if (this.targetMapName === 'Clairiere' && this.add && typeof this.add.graphics === 'function') {
+            // Indice lumineux discret à l'entrée du Bosquet Caché (10, 3) sans texte ni encombrement
+            const sx = 10 * ts + ts * 0.5;
+            const sy = 3 * ts + ts * 0.55;
+            const glimmer = this.add.graphics().setDepth(3.5);
+            glimmer.fillStyle(0xffe37d, 0.32);
+            glimmer.fillCircle(Math.round(sx - 6), Math.round(sy - 4), 4);
+            glimmer.fillCircle(Math.round(sx + 8), Math.round(sy + 4), 3);
+            const reduced = Boolean(window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+            if (!reduced && this.tweens && typeof this.tweens.add === 'function') {
+                this.tweens.add({ targets: glimmer, alpha: 0.35, duration: 1400, yoyo: true, repeat: -1 });
+            }
+        }
+
         if (this.targetMapName === "Village") {
             let particles = this.add.particles('tex_leaf');
             particles.setDepth(9001);
@@ -521,7 +582,7 @@ class WorldScene extends Phaser.Scene {
             window.inputManager.attachScene(this);
         }
 
-        // Suivi de défaite d'ennemi (découverte Village + objectifs de quête Clairière)
+        // Suivi de défaite d'ennemi (découverte Village + objectifs de quête Clairière + anti-soft-lock)
         this._onEnemyDefeated = (enemy, info) => {
             if (this.targetMapName === 'Village' && this.mapDiscovery && Array.isArray(this.currentMapData.landmarks)) {
                 const ruinsLm = this.currentMapData.landmarks.find(l => l.id === 'ancient_ruins');
@@ -533,11 +594,48 @@ class WorldScene extends Phaser.Scene {
                     }
                 }
             }
-            if (window.gameState && typeof window.gameState.completeQuestGoal === 'function') {
-                const target = (info && info.questTarget) || (enemy && enemy.questTarget) || 'minor';
-                if (window.gameState.completeQuestGoal('defeat', target)) {
+            const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+            const target = (info && info.questTarget) || (enemy && enemy.questTarget) || 'minor';
+            if (gs && this.targetMapName === 'Clairiere' && target === 'clearing_enemy') {
+                if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                gs.worldFlags.clairiere_slimes_defeated = (typeof gs.worldFlags.clairiere_slimes_defeated === 'number'
+                    ? gs.worldFlags.clairiere_slimes_defeated
+                    : 0) + 1;
+                if (typeof this._resetTutorialStuckTimer === 'function') {
+                    this._resetTutorialStuckTimer();
+                }
+                if (typeof gs.markTutorialCueDone === 'function' && gs.worldFlags.clairiere_slimes_defeated >= 2) {
+                    gs.markTutorialCueDone('combat');
+                }
+            }
+            if (gs && typeof gs.completeQuestGoal === 'function') {
+                if (gs.completeQuestGoal('defeat', target)) {
                     this.events.emit('QuestUpdated');
                     this.events.emit('HudDirty');
+                }
+            }
+            if (this.targetMapName === 'Clairiere' && gs && Array.isArray(gs.quests)) {
+                const qFs = gs.quests.find(q => q && q.id === 'first_steps');
+                const curStep = (qFs && qFs.status === 'active' && Array.isArray(qFs.steps)) ? qFs.steps[qFs.stepIndex || 0] : null;
+                const defeatStepActive = Boolean(curStep && curStep.id === 'defeat_trail_enemies');
+                const defeats = (gs.worldFlags && typeof gs.worldFlags.clairiere_slimes_defeated === 'number')
+                    ? gs.worldFlags.clairiere_slimes_defeated
+                    : 0;
+                const aliveEnemies = (this.enemies && typeof this.enemies.getChildren === 'function')
+                    ? this.enemies.getChildren().filter(e => e && e.active && !e.isDead && (typeof e.hp !== 'number' || e.hp > 0))
+                    : [];
+                if (defeatStepActive && aliveEnemies.length === 0 && defeats < 2 && this.time && typeof this.time.delayedCall === 'function') {
+                    const mapTs = (this.currentMapData && this.currentMapData.tileSize) || 64;
+                    this.time.delayedCall(900, () => {
+                        if (!this.enemies || this._isTransitioning) return;
+                        const stillAlive = this.enemies.getChildren().filter(e => e && e.active && !e.isDead && (typeof e.hp !== 'number' || e.hp > 0));
+                        const curDefeats = (gs.worldFlags && typeof gs.worldFlags.clairiere_slimes_defeated === 'number')
+                            ? gs.worldFlags.clairiere_slimes_defeated
+                            : 0;
+                        if (stillAlive.length === 0 && curDefeats < 2) {
+                            this.createEnemy(24 * mapTs + mapTs / 2, 13 * mapTs + mapTs / 2, 'minor', { questTarget: 'clearing_enemy' });
+                        }
+                    });
                 }
             }
         };
@@ -655,6 +753,9 @@ class WorldScene extends Phaser.Scene {
 
         // Grille A* synchronisée sur les murs/obstacles réels de la carte
         this.pathfinding = (typeof PathfindingManager !== 'undefined') ? new PathfindingManager(this) : null;
+        if (this.targetMapName === 'Clairiere' && this.gate && !this.gate.isOpen && this._shouldClearingGateBeOpen()) {
+            this.openClearingGate({ silent: true });
+        }
         if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.attachWorldScene === 'function') {
             window.uiManager.attachWorldScene(this);
         }
@@ -783,9 +884,38 @@ class WorldScene extends Phaser.Scene {
                     window.announce(`Lieu découvert : ${lm.name}`);
                 }
                 if (!isInitial && gs && typeof gs.completeQuestGoal === 'function') {
+                    if (lm.id === 'clearing_peaceful') {
+                        if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                        gs.worldFlags.clearing_peaceful_visited = true;
+                        if (typeof gs.fastForwardFirstStepsFromAction === 'function') {
+                            gs.fastForwardFirstStepsFromAction('explore_peaceful');
+                        }
+                        if (typeof gs.markTutorialCueDone === 'function') {
+                            gs.markTutorialCueDone('explore_clearing');
+                        }
+                    }
+                    const fsBefore = Array.isArray(gs.quests) ? gs.quests.find(q => q && q.id === 'first_steps') : null;
+                    const wasFsActive = Boolean(fsBefore && fsBefore.status === 'active');
                     if (gs.completeQuestGoal('explore', lm.id)) {
                         this.events.emit('QuestUpdated');
                         this.events.emit('HudDirty');
+                        if (typeof this._resetTutorialStuckTimer === 'function') this._resetTutorialStuckTimer();
+                        if (lm.id === 'clearing_stele' && wasFsActive && fsBefore && fsBefore.status === 'completed') {
+                            if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                            gs.worldFlags.clearing_stele_inspected = true;
+                            if (!gs.tutorialState) gs.tutorialState = {};
+                            gs.tutorialState.completed = true;
+                            if (typeof gs.markTutorialCueDone === 'function') gs.markTutorialCueDone('stele_exit');
+                            if (typeof gs.save === 'function') gs.save();
+                            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                                window.audioManager.play('quest');
+                            }
+                            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                                window.announce('Quête terminée : Premiers Pas dans la Clairière ! Nouvelle quête : Quitter la Clairière des Premiers Pas.');
+                            }
+                            this.events.emit('DiscoveryBanner', 'Quête terminée ! (+60 XP, +25 Or, Potion ×1)', '#8ae645');
+                            this.events.emit('InventoryUpdated');
+                        }
                         if (lm.id === 'clearing_exit') {
                             const leaveQ = Array.isArray(gs.quests) && gs.quests.find(q => q.id === 'leave_clearing');
                             if (leaveQ && leaveQ.status === 'completed') {
@@ -815,20 +945,44 @@ class WorldScene extends Phaser.Scene {
                 const ly = (lm.tileY !== undefined ? lm.tileY : 0) * ts + ts / 2;
                 const radius = lm.radius || 128;
                 const dist = Math.hypot(this.player.x - lx, this.player.y - ly);
-                if (dist <= radius && gs.completeQuestGoal('explore', lm.id)) {
-                    anyExploreCompleted = true;
-                    if (lm.id === 'clearing_exit') {
-                        const updatedLeaveQ = gs.quests.find(qq => qq.id === 'leave_clearing');
-                        if (updatedLeaveQ && updatedLeaveQ.status === 'completed') {
+                if (dist <= radius) {
+                    if (lm.id === 'clearing_peaceful') {
+                        if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                        gs.worldFlags.clearing_peaceful_visited = true;
+                    }
+                    const wasActiveFs = (q.id === 'first_steps' && q.status === 'active');
+                    if (gs.completeQuestGoal('explore', lm.id)) {
+                        anyExploreCompleted = true;
+                        if (lm.id === 'clearing_stele' && wasActiveFs && q.status === 'completed') {
+                            if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                            gs.worldFlags.clearing_stele_inspected = true;
+                            if (!gs.tutorialState) gs.tutorialState = {};
+                            gs.tutorialState.completed = true;
+                            if (typeof gs.markTutorialCueDone === 'function') gs.markTutorialCueDone('stele_exit');
+                            if (typeof gs.save === 'function') gs.save();
                             if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
                                 window.audioManager.play('quest');
                             }
-                            this.events.emit('DiscoveryBanner', 'Quête terminée : En route vers la suite !', '#8ae645');
+                            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                                window.announce('Quête terminée : Premiers Pas dans la Clairière ! Nouvelle quête : Quitter la Clairière des Premiers Pas.');
+                            }
+                            this.events.emit('DiscoveryBanner', 'Quête terminée ! (+60 XP, +25 Or, Potion ×1)', '#8ae645');
+                            this.events.emit('InventoryUpdated');
+                        }
+                        if (lm.id === 'clearing_exit') {
+                            const updatedLeaveQ = gs.quests.find(qq => qq.id === 'leave_clearing');
+                            if (updatedLeaveQ && updatedLeaveQ.status === 'completed') {
+                                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                                    window.audioManager.play('quest');
+                                }
+                                this.events.emit('DiscoveryBanner', 'Quête terminée : En route vers la suite !', '#8ae645');
+                            }
                         }
                     }
                 }
             });
             if (anyExploreCompleted) {
+                if (typeof this._resetTutorialStuckTimer === 'function') this._resetTutorialStuckTimer();
                 this.events.emit('QuestUpdated');
                 this.events.emit('HudDirty');
             }
@@ -1269,11 +1423,12 @@ class WorldScene extends Phaser.Scene {
             const posY = cy + ts * 0.2;
             const shadow = this.add.sprite(cx, posY, 'tex_shadow');
             shadow.setScale(isRock ? 1.1 : (isHerb ? 0.9 : 1.0), 0.7);
+            const defaultRespawn = this.targetMapName === 'Clairiere' ? 15000 : 0;
             const node = new ResourceNode(this, cx, posY, {
                 id: meta && meta.id ? meta.id : null,
                 type,
                 quantity: (meta && typeof meta.quantity === 'number') ? meta.quantity : 1,
-                respawnMs: (meta && (meta.respawnMs || meta.respawn)) || 0,
+                respawnMs: (meta && (meta.respawnMs || meta.respawn)) || defaultRespawn,
                 interactionRadius: (meta && meta.interactionRadius) || 72,
                 shadow
             });
@@ -1312,6 +1467,9 @@ class WorldScene extends Phaser.Scene {
                         const ok = node.harvest(p, sc);
                         if (ok) {
                             sc.hasHarvestedResource = true;
+                            if (typeof sc._onTutorialHarvestProgress === 'function') {
+                                sc._onTutorialHarvestProgress();
+                            }
                             if (node.isDestroyed && !(node.respawnMs > 0) && sc.walls) {
                                 sc.walls.remove(node);
                             }
@@ -1518,7 +1676,166 @@ class WorldScene extends Phaser.Scene {
         if (prp.solid !== false) {
             this.createWall(cx, cy + ts * 0.2, prp.footprintW || 32, prp.footprintH || 18);
         }
-        return this.createProp(cx, cy, ts, texKey);
+        const sprite = this.createProp(cx, cy, ts, texKey);
+        if ((prp.interactType === 'examine' || prp.signText) && this.add) {
+            const zone = this.add.zone(cx, cy, ts * 1.15, ts * 1.15);
+            this.physics.add.existing(zone, true);
+            zone.signText = prp.signText || '';
+            zone.examineData = {
+                id: prp.interactId || prp.id || `prop_${Math.round(cx)}_${Math.round(cy)}`,
+                title: prp.signTitle || prp.label || 'Observation',
+                text: prp.signText || ''
+            };
+            zone.sprite = sprite;
+            if (this.interactiveZones) {
+                this.interactiveZones.add(zone);
+            }
+            if (this.interactionManager) {
+                this.interactionManager.register(zone, {
+                    id: zone.examineData.id,
+                    type: 'examine',
+                    radius: 78,
+                    priority: 1,
+                    label: prp.label || prp.signTitle || 'Examiner',
+                    onInteract: () => this._handleExamineInteraction(zone.examineData)
+                });
+            }
+        }
+        return sprite;
+    }
+
+    _handleExamineInteraction(data) {
+        if (!data) return false;
+        const title = data.title || 'Observation';
+        const text = data.text || '';
+        if (typeof this._resetTutorialStuckTimer === 'function') {
+            this._resetTutorialStuckTimer();
+        }
+        if (this.events) {
+            this.events.emit('StartDialogue', title, text, () => {}, { skippable: true });
+        }
+        return true;
+    }
+
+    createStele(steleCfg, ts) {
+        if (!steleCfg) return null;
+        const sx = steleCfg.tileX * ts + ts / 2;
+        const sy = steleCfg.tileY * ts + ts / 2;
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+        const tex = hasTex(steleCfg.texture)
+            ? steleCfg.texture
+            : (hasTex(steleCfg.fallbackTexture) ? steleCfg.fallbackTexture : 'tex_ruin');
+
+        this.createWall(sx, sy + ts * 0.2, 42, 22);
+        const sprite = this.add.sprite(sx, sy + ts * 0.22, tex);
+        sprite.setOrigin(0.5, 0.88);
+        const shadow = this.add.sprite(sx, sy + ts * 0.22, 'tex_shadow');
+        shadow.setScale(1.3, 0.75);
+        this._applyDepth(sprite, 0, { baseY: sy + ts * 0.22, shadow });
+
+        let runeRing = null;
+        if (this.add && typeof this.add.graphics === 'function') {
+            runeRing = this.add.graphics();
+            runeRing.lineStyle(2, 0xffd54f, 0.55);
+            runeRing.strokeEllipse(Math.round(sx), Math.round(sy + ts * 0.22), 54, 24);
+            runeRing.setDepth(Math.floor(sy + ts * 0.22) - 0.3);
+            const reduced = Boolean(window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+            if (!reduced && this.tweens && typeof this.tweens.add === 'function') {
+                this.tweens.add({ targets: runeRing, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1 });
+            }
+        }
+
+        const zone = this.add.zone(sx, sy, ts * 1.3, ts * 1.3);
+        this.physics.add.existing(zone, true);
+        zone.steleData = steleCfg;
+        zone.signText = steleCfg.loreText || '';
+        zone.sprite = sprite;
+        this.interactiveZones.add(zone);
+
+        if (this.interactionManager) {
+            this.interactionManager.register(zone, {
+                id: steleCfg.id || 'clearing_stele',
+                type: 'examine',
+                radius: steleCfg.interactionRadius || 88,
+                priority: 3,
+                label: `Examiner ${steleCfg.name || 'la stèle runique'}`,
+                onInteract: () => this._handleSteleInteraction(steleCfg, sprite)
+            });
+        }
+        this.stele = { x: sx, y: sy, sprite, shadow, runeRing, zone, config: steleCfg };
+        return this.stele;
+    }
+
+    _handleSteleInteraction(steleCfg, sprite = null) {
+        if (!steleCfg) return false;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const qFs = (gs && Array.isArray(gs.quests)) ? gs.quests.find(q => q && q.id === 'first_steps') : null;
+        const step = (qFs && qFs.status === 'active' && Array.isArray(qFs.steps)) ? qFs.steps[qFs.stepIndex || 0] : null;
+        const curStepId = step ? step.id : null;
+        const defeats = (gs && gs.worldFlags && typeof gs.worldFlags.clairiere_slimes_defeated === 'number')
+            ? gs.worldFlags.clairiere_slimes_defeated
+            : 0;
+
+        let msg = steleCfg.loreText || "Les runes anciennes palpitent doucement vers l'est.";
+        let didCompleteFirstSteps = false;
+
+        if (gs && qFs && qFs.status === 'active') {
+            if (curStepId === 'inspect_clearing_stele' || (curStepId === 'defeat_trail_enemies' && defeats >= 2)) {
+                if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                gs.worldFlags.clearing_stele_inspected = true;
+                if (typeof gs.fastForwardFirstStepsFromAction === 'function') {
+                    gs.fastForwardFirstStepsFromAction('stele');
+                } else if (typeof gs.completeQuestGoal === 'function') {
+                    gs.completeQuestGoal('explore', 'clearing_stele');
+                }
+                if (qFs.status === 'completed') {
+                    didCompleteFirstSteps = true;
+                }
+            } else if (curStepId === 'defeat_trail_enemies' && defeats < 2) {
+                msg = "Les runes de la stèle vibrent, troublées par les créatures qui rôdent encore sur le Vieux Sentier.\nÉcarte les menaces proches puis examine à nouveau la stèle.";
+            }
+        }
+
+        if (didCompleteFirstSteps && gs) {
+            if (!gs.tutorialState) gs.tutorialState = {};
+            gs.tutorialState.completed = true;
+            if (typeof gs.markTutorialCueDone === 'function') gs.markTutorialCueDone('stele_exit');
+            if (typeof gs.save === 'function') gs.save();
+            this._shakeCamera(160, 0.004);
+            if (this.stele) {
+                this._spawnSkillRingVfx(this.stele.x, this.stele.y + 8, 74, 0xffe37d);
+            }
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('quest');
+            }
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce('Quête terminée : Premiers Pas dans la Clairière ! Nouvelle quête : Quitter la Clairière des Premiers Pas.');
+            }
+            if (this.events) {
+                this.events.emit('DiscoveryBanner', 'Quête terminée ! (+60 XP, +25 Or, Potion ×1)', '#8ae645');
+                this.events.emit('InventoryUpdated');
+            }
+        }
+
+        if (sprite && typeof sprite.setTint === 'function' && (didCompleteFirstSteps || (qFs && qFs.status === 'completed'))) {
+            sprite.setTint(0xffe082);
+        }
+
+        if (typeof this._resetTutorialStuckTimer === 'function') {
+            this._resetTutorialStuckTimer();
+        }
+        if (this.events) {
+            this.events.emit('QuestUpdated');
+            this.events.emit('HudDirty');
+            this.events.emit('StartDialogue', steleCfg.name || 'Stèle Runique', msg, () => {}, {
+                skippable: true,
+                optionalTopic: {
+                    label: 'En savoir plus',
+                    text: "Les gravures mentionnent un ancien sceau protégeant le Village à l'est. Quelque chose cherche à le fracturer depuis les profondeurs du Sanctuaire."
+                }
+            });
+        }
+        return true;
     }
 
     createExtraDoor(dr, ts) {
@@ -1888,22 +2205,48 @@ class WorldScene extends Phaser.Scene {
                 priority: 1,
                 label: 'Examiner la barrière',
                 canInteract: () => Boolean(this.gate && !this.gate.isOpen),
-                onInteract: () => {
-                    this.events.emit(
-                        'StartDialogue',
-                        'Barrière',
-                        "La barrière bloque le Vieux Sentier.\nParle au Guide après avoir fabriqué ton Bâton renforcé.",
-                        () => {}
-                    );
-                    return true;
-                }
+                onInteract: () => this._handleGateInteraction()
             });
         }
         return this.gate;
     }
 
-    openClearingGate() {
+    _shouldClearingGateBeOpen() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs) return false;
+        if (gs.worldFlags && gs.worldFlags.clearing_gate_open) return true;
+        const qFs = Array.isArray(gs.quests) ? gs.quests.find(q => q && q.id === 'first_steps') : null;
+        if (qFs && (qFs.status === 'completed' || (qFs.stepIndex || 0) >= 4)) return true;
+        const hasStaff = (typeof gs._hasReinforcedStaff === 'function')
+            ? gs._hasReinforcedStaff()
+            : Boolean(
+                (typeof gs.hasItem === 'function' && gs.hasItem('reinforced_staff', 1)) ||
+                (gs.equipment && gs.equipment.weapon && gs.equipment.weapon.id === 'reinforced_staff')
+            );
+        if (hasStaff && (!qFs || (qFs.stepIndex || 0) >= 1)) return true;
+        return false;
+    }
+
+    _handleGateInteraction() {
+        if (!this.gate || this.gate.isOpen) return false;
+        if (this._shouldClearingGateBeOpen()) {
+            return this.openClearingGate({ celebratory: true });
+        }
+        if (this.events) {
+            this.events.emit(
+                'StartDialogue',
+                'Barrière',
+                "La barrière scelle le Vieux Sentier.\nFabrique le Bâton renforcé à l'Établi central pour l'ouvrir.",
+                () => {},
+                { skippable: true }
+            );
+        }
+        return true;
+    }
+
+    openClearingGate(options = {}) {
         if (!this.gate) return false;
+        const wasOpen = Boolean(this.gate.isOpen);
         this.gate.isOpen = true;
         if (this.gate.wall) {
             if (this.gate.wall.body && typeof this.gate.wall.body.setEnable === 'function') {
@@ -1929,17 +2272,22 @@ class WorldScene extends Phaser.Scene {
                 window.gameState.save();
             }
         }
-        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-            window.audioManager.play('ui_open');
-        }
-        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
-            window.announce('Passage ouvert : Le Vieux Sentier.');
-        }
         if (this.pathfinding && typeof this.pathfinding.rebuildFromScene === 'function') {
             this.pathfinding.rebuildFromScene(this);
         }
-        if (this.events) {
-            this.events.emit('DiscoveryBanner', 'Passage ouvert : Le Vieux Sentier', '#8ae645');
+        if (!wasOpen && !(options && options.silent)) {
+            if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+                window.audioManager.play('quest');
+            }
+            const bannerMsg = (options && options.celebratory)
+                ? 'Votre nouveau bâton rayonne : la barrière du Vieux Sentier est ouverte !'
+                : 'Passage ouvert : Le Vieux Sentier';
+            if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+                window.announce(bannerMsg);
+            }
+            if (this.events) {
+                this.events.emit('DiscoveryBanner', bannerMsg, '#8ae645');
+            }
         }
         return true;
     }
@@ -1957,14 +2305,14 @@ class WorldScene extends Phaser.Scene {
         let cx = minX * ts + width / 2;
         let baseY = (maxY + 1) * ts;
 
-        // Collision 2.5D : fondation solide sur row maxY (porte ouverte au centre) + paroi arrière anti-intrusion,
+        // Collision 2.5D : fondation solide sur row maxY (porte élargie ~61 px au centre) + paroi arrière anti-intrusion,
         // tout en laissant le nord du toit praticable pour l'occlusion 2.5D
         let foundationY = maxY * ts + ts * 0.75;
         let foundationH = ts * 0.5;
         // Mur gauche
-        this.createWall(minX * ts + width * 0.22, foundationY, width * 0.38, foundationH);
-        // Mur droit (porte libre au centre)
-        this.createWall(minX * ts + width * 0.78, foundationY, width * 0.38, foundationH);
+        this.createWall(minX * ts + width * 0.18, foundationY, width * 0.32, foundationH);
+        // Mur droit (porte libre au centre ~61 px)
+        this.createWall(minX * ts + width * 0.82, foundationY, width * 0.32, foundationH);
         // Paroi arrière de la façade (empêche Toya de marcher à l'intérieur des murs, sans bloquer derrière le toit)
         this.createWall(cx, maxY * ts + ts * 0.18, width * 0.86, ts * 0.36);
 
@@ -2430,99 +2778,111 @@ class WorldScene extends Phaser.Scene {
 
     _handleIntroGuideInteraction(npc) {
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
-        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
         const quest = gs && Array.isArray(gs.quests) ? gs.quests.find(q => q.id === 'first_steps') : null;
         let dialogueText = npc.dialogue || "Explore la clairière, jeune aventurier !";
+        let dialoguePages = null;
+        let optionalTopic = null;
+
+        if (typeof this._resetTutorialStuckTimer === 'function') {
+            this._resetTutorialStuckTimer();
+        }
+        if (gs && typeof gs.markTutorialCueDone === 'function') {
+            gs.markTutorialCueDone('talk_guide');
+        }
+
+        const hasReinforcedStaff = Boolean(
+            gs && (
+                (typeof gs._hasReinforcedStaff === 'function' && gs._hasReinforcedStaff()) ||
+                (typeof gs.hasItem === 'function' && gs.hasItem('reinforced_staff', 1)) ||
+                (gs.equipment && gs.equipment.weapon && gs.equipment.weapon.id === 'reinforced_staff')
+            )
+        );
 
         if (quest && quest.status === 'active' && Array.isArray(quest.steps)) {
-            if (typeof gs.syncQuestProgress === 'function') {
-                gs.syncQuestProgress();
+            const wasTalkStep = Boolean(quest.steps[quest.stepIndex || 0] && quest.steps[quest.stepIndex || 0].id === 'talk_guide');
+            if (typeof gs.fastForwardFirstStepsFromAction === 'function') {
+                gs.fastForwardFirstStepsFromAction('talk');
+            } else if (typeof gs.completeQuestGoal === 'function') {
+                gs.completeQuestGoal('talk', npc.id || 'npc_guide_intro');
             }
+
+            if ((hasReinforcedStaff || (gs.worldFlags && gs.worldFlags.clearing_gate_open)) && this.gate && !this.gate.isOpen) {
+                this.openClearingGate({ celebratory: true });
+            }
+
             const stepIdx = quest.stepIndex || 0;
             const step = quest.steps[stepIdx] || null;
             const stepId = step ? step.id : null;
-            const hasReinforcedStaff = Boolean(
-                (typeof gs.hasItem === 'function' && gs.hasItem('reinforced_staff', 1)) ||
-                (gs.equipment && gs.equipment.weapon && gs.equipment.weapon.id === 'reinforced_staff')
-            );
+            const woodQty = typeof gs.getItemCount === 'function' ? gs.getItemCount('wood') : 0;
+            const stoneQty = typeof gs.getItemCount === 'function' ? gs.getItemCount('stone') : 0;
 
-            if (stepId === 'explore_clearing') {
-                const gatherIdx = quest.steps.findIndex(s => s.id === 'gather_materials');
-                if (gatherIdx >= 0) gs.advanceQuestStep('first_steps', gatherIdx);
-                if (typeof gs.syncQuestProgress === 'function') gs.syncQuestProgress();
-                const updatedStep = quest.steps[quest.stepIndex || 0];
-                if (updatedStep && updatedStep.id === 'return_workbench') {
-                    if (hasReinforcedStaff) {
-                        const passageIdx = quest.steps.findIndex(s => s.id === 'talk_open_passage');
-                        if (passageIdx >= 0) gs.advanceQuestStep('first_steps', passageIdx);
-                        this.openClearingGate();
-                        const trailIdx = quest.steps.findIndex(s => s.id === 'explore_old_trail');
-                        if (trailIdx >= 0) gs.advanceQuestStep('first_steps', trailIdx);
-                        const atkPrompt = im ? im.getPrompt('ATTACK', 'Attaquer') : '[Espace / Clic] Attaquer';
-                        dialogueText = `Magnifique Bâton renforcé !\nJ'ai ouvert la barrière vers le Vieux Sentier à l'est, mais deux créatures y rôdent. Reste vigilant (${atkPrompt}) !`;
-                    } else {
-                        const craftIdx = quest.steps.findIndex(s => s.id === 'craft_reinforced_staff');
-                        if (craftIdx >= 0) gs.advanceQuestStep('first_steps', craftIdx);
-                        const interactPrompt = im ? im.getPrompt('INTERACT', 'Utiliser l\'établi') : "[E] Utiliser l'établi";
-                        dialogueText = `Tu as déjà tout ce qu'il faut ! Garde ton Bois et ta Pierre.\nApproche-toi de l'établi juste à côté (${interactPrompt}) pour fabriquer un Bâton renforcé.`;
-                    }
-                } else {
-                    const interactPrompt = im ? im.getPrompt('INTERACT', 'Récolter') : '[E] Récolter';
-                    dialogueText = `Te voilà bien réveillé ! Explore la clairière et rapporte-moi Bois ×3 et Pierre ×2 (${interactPrompt}).`;
-                }
+            if (quest.status === 'completed') {
+                dialoguePages = [
+                    "Incroyable, Toya ! Tu as sécurisé le sentier et examiné la stèle par toi-même.",
+                    "Suis le sentier à l'est pour rejoindre le Village : le Sanctuaire t'attend."
+                ];
+            } else if (stepId === 'explore_clearing') {
+                dialoguePages = [
+                    "Te voilà debout, Toya ! La route du Sanctuaire a tremblé cette nuit, et d'étranges lueurs parcourent le Vieux Sentier.",
+                    "Explore le bosquet à l'est du chalet : rassemble du bois et de la pierre pour forger un Bâton renforcé."
+                ];
+                optionalTopic = {
+                    label: 'En savoir plus',
+                    text: "Eldrin : « Cette clairière reste paisible, mais au-delà de la barrière à l'est, des créatures s'agitent. Un vieux carnet t'attend aussi dans la cabane. »"
+                };
             } else if (stepId === 'gather_materials') {
-                const woodQty = typeof gs.getItemCount === 'function' ? gs.getItemCount('wood') : 0;
-                const stoneQty = typeof gs.getItemCount === 'function' ? gs.getItemCount('stone') : 0;
-                dialogueText = `Il nous faut Bois ×3 (${woodQty}/3) et Pierre ×2 (${stoneQty}/2) pour renforcer ton équipement.`;
-            } else if (stepId === 'return_workbench' || stepId === 'craft_reinforced_staff') {
-                if (hasReinforcedStaff) {
-                    const passageIdx = quest.steps.findIndex(s => s.id === 'talk_open_passage');
-                    if (passageIdx >= 0) gs.advanceQuestStep('first_steps', passageIdx);
-                    this.openClearingGate();
-                    const trailIdx = quest.steps.findIndex(s => s.id === 'explore_old_trail');
-                    if (trailIdx >= 0) gs.advanceQuestStep('first_steps', trailIdx);
-                    const atkPrompt = im ? im.getPrompt('ATTACK', 'Attaquer') : '[Espace / Clic] Attaquer';
-                    dialogueText = `Magnifique Bâton renforcé !\nJ'ai ouvert la barrière vers le Vieux Sentier à l'est, mais deux créatures y rôdent. Reste vigilant (${atkPrompt}) !`;
-                } else if (stepId === 'return_workbench') {
-                    const craftIdx = quest.steps.findIndex(s => s.id === 'craft_reinforced_staff');
-                    if (craftIdx >= 0) gs.advanceQuestStep('first_steps', craftIdx);
-                    const interactPrompt = im ? im.getPrompt('INTERACT', 'Utiliser l\'établi') : "[E] Utiliser l'établi";
-                    dialogueText = `Parfait, garde précieusement tes matériaux !\nUtilise l'établi juste à côté (${interactPrompt}) pour fabriquer ton Bâton renforcé.`;
+                if (wasTalkStep) {
+                    dialoguePages = [
+                        "Bien vu d'avoir déjà repéré le bosquet !",
+                        `Rassemble Bois ×3 (${woodQty}/3) et Pierre ×2 (${stoneQty}/2), puis passe à l'Établi central.`
+                    ];
                 } else {
-                    const interactPrompt = im ? im.getPrompt('INTERACT', 'Utiliser l\'établi') : "[E] Utiliser l'établi";
-                    dialogueText = `Fabrique le Bâton renforcé à l'établi (${interactPrompt}) avec Bois ×2 et Pierre ×1.`;
+                    dialogueText = `Il te faut Bois ×3 (${woodQty}/3) et Pierre ×2 (${stoneQty}/2) dans le bosquet, puis passe à l'Établi central.`;
                 }
-            } else if (stepId === 'talk_open_passage') {
-                this.openClearingGate();
-                const trailIdx = quest.steps.findIndex(s => s.id === 'explore_old_trail');
-                if (trailIdx >= 0) gs.advanceQuestStep('first_steps', trailIdx);
-                const atkPrompt = im ? im.getPrompt('ATTACK', 'Attaquer') : '[Espace / Clic] Attaquer';
-                dialogueText = `Magnifique Bâton renforcé !\nJ'ai ouvert la barrière vers le Vieux Sentier à l'est, mais deux créatures y rôdent. Reste vigilant (${atkPrompt}) !`;
-            } else if (stepId === 'explore_old_trail' || stepId === 'defeat_trail_enemies') {
-                dialogueText = "Suis le Vieux Sentier à l'est et neutralise les deux créatures qui bloquent la route.";
-            } else if (stepId === 'return_final_reward') {
-                gs.completeQuestGoal('talk', npc.id || 'npc_guide_intro');
-                if (!gs.tutorialState) gs.tutorialState = {};
-                gs.tutorialState.completed = true;
-                if (typeof gs.save === 'function') gs.save();
-                if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
-                    window.audioManager.play('quest');
-                }
-                if (typeof window !== 'undefined' && typeof window.announce === 'function') {
-                    window.announce('Quête terminée : Premiers Pas dans la Clairière ! Nouvelle quête : Quitter la Clairière des Premiers Pas.');
-                }
-                this.events.emit('DiscoveryBanner', 'Quête terminée ! (+60 XP, +25 Or)', '#8ae645');
-                this.events.emit('InventoryUpdated');
-                dialogueText = "Bravo Toya ! Tu as prouvé ta valeur.\nPrends ces baies et ces pièces d'or : la route au bout du Vieux Sentier t'attend désormais !";
+                optionalTopic = {
+                    label: 'En savoir plus',
+                    text: "Eldrin : « Les souches, rochers et buissons de la clairière repoussent régulièrement. Prends le temps d'explorer ! »"
+                };
+            } else if (stepId === 'craft_reinforced_staff') {
+                dialogueText = "Tu as déjà tout ce qu'il faut ! Approche-toi de l'Établi central devant toi pour façonner ton Bâton renforcé.";
+                optionalTopic = {
+                    label: 'En savoir plus',
+                    text: "Eldrin : « Dès que ton bâton sera prêt, son éclat ouvrira de lui-même la barrière du Vieux Sentier vers l'est. »"
+                };
+            } else if (stepId === 'defeat_trail_enemies') {
+                dialogueText = "Ton Bâton renforcé rayonne ! Traverse la barrière ouverte à l'est, écarte les créatures du Vieux Sentier et examine la stèle runique.";
+                optionalTopic = {
+                    label: 'En savoir plus',
+                    text: "Eldrin : « En combat, clique un ennemi pour frapper, utilise les compétences en bas d'écran et esquive avec un clic droit. »"
+                };
+            } else if (stepId === 'inspect_clearing_stele') {
+                dialogueText = "Le Vieux Sentier est dégagé ! Examine la stèle runique tout au bout du chemin pour découvrir la source des secousses.";
             }
         } else if (quest && quest.status === 'completed') {
-            dialogueText = "Le Vieux Sentier est sécurisé, Toya ! Suis la sortie à l'est quand tu seras prêt pour la suite de l'aventure.";
+            if (gs && (!gs.worldFlags || !gs.worldFlags.eldrin_farewell_gift)) {
+                if (!gs.worldFlags || typeof gs.worldFlags !== 'object') gs.worldFlags = {};
+                gs.worldFlags.eldrin_farewell_gift = true;
+                if (typeof gs.addItem === 'function') {
+                    gs.addItem({ id: 'berry', name: 'Baie sauvage', qty: 1, iconKey: 'item_berry' });
+                }
+                if (this.events) this.events.emit('InventoryUpdated');
+                dialogueText = "Bonne route vers le Village, Toya ! Garde cette baie pour le voyage — je veillerai sur la clairière.";
+            } else {
+                dialogueText = "Le Vieux Sentier est libre, Toya ! Suis la sortie à l'est pour rejoindre le Village.";
+            }
+            optionalTopic = {
+                label: 'En savoir plus',
+                text: "Eldrin : « Parle à l'Ancien et au Forgeron Borin au Village. Ils savent comment apaiser le Sanctuaire Ancien. »"
+            };
         }
 
         if (this.events) {
             this.events.emit('QuestUpdated');
             this.events.emit('HudDirty');
-            this.events.emit('StartDialogue', npc.name || 'Guide', dialogueText, () => {});
+            const payload = dialoguePages || dialogueText;
+            const opts = { skippable: true };
+            if (optionalTopic) opts.optionalTopic = optionalTopic;
+            this.events.emit('StartDialogue', npc.name || 'Guide', payload, () => {}, opts);
         }
     }
 
@@ -2567,8 +2927,15 @@ class WorldScene extends Phaser.Scene {
             }
         } else if (interactiveZone.workbenchData) {
             this.openWorkbench();
+        } else if (interactiveZone.steleData) {
+            this._handleSteleInteraction(interactiveZone.steleData, interactiveZone.sprite);
         } else if (interactiveZone.altarData) {
             this._handleAltarInteraction(interactiveZone.altarData, interactiveZone.sprite);
+        } else if (interactiveZone.examineData || interactiveZone.signText) {
+            this._handleExamineInteraction(interactiveZone.examineData || {
+                title: 'Panneau',
+                text: interactiveZone.signText || ''
+            });
         } else if (interactiveZone.chestData) {
             let chest = interactiveZone.chestData;
             if (!chest.opened) {
@@ -2774,8 +3141,14 @@ class WorldScene extends Phaser.Scene {
         this.updateDiscovery(false);
         this.updateContextPrompt();
 
-        if ((this.targetMapName === "Village" || this.targetMapName === "Clairiere") && !(window.gameState && window.gameState.tutorialState && window.gameState.tutorialState.completed)) {
+        if (this.targetMapName === 'Clairiere' && this.gate && !this.gate.isOpen && this._shouldClearingGateBeOpen()) {
+            this.openClearingGate({ celebratory: true });
+        }
+
+        if (this.targetMapName === "Village" && !(window.gameState && window.gameState.tutorialState && window.gameState.tutorialState.completed)) {
             this.updateTutorial();
+        } else if (this.targetMapName === "Clairiere" && !(window.gameState && window.gameState.tutorialState && window.gameState.tutorialState.completed)) {
+            this._updateAdaptiveClearingTutorial(typeof delta === 'number' ? delta : 16);
         }
 
         if (im && typeof im.endFrame === 'function') {
@@ -2852,62 +3225,201 @@ class WorldScene extends Phaser.Scene {
 
     setupClearingTutorial() {
         this.tutorialTexts = [];
-        const ts = this.currentMapData.tileSize;
-        const im = (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
-        const fmt = (fn) => fn(im);
-        const addHint = (x, y, textFactory) => {
-            const initialText = typeof textFactory === 'function' ? fmt(textFactory) : textFactory;
-            let t = this.add.text(x * ts + ts / 2, y * ts, initialText, {
-                fontSize: '8px',
-                fontFamily: '"Press Start 2P"',
-                color: '#ffe57f',
-                backgroundColor: '#161018cc',
-                padding: { x: 6, y: 4 },
-                align: 'center',
-                stroke: '#000',
-                strokeThickness: 2
-            }).setOrigin(0.5).setAlpha(0);
-            t.setDepth(9002);
-            this.tutorialTexts.push({
-                obj: t,
-                textFactory: typeof textFactory === 'function' ? textFactory : () => textFactory,
-                triggerX: x * ts + ts / 2,
-                triggerY: y * ts + ts / 2,
-                active: false,
-                done: false,
-                condition: null
-            });
-            return t;
-        };
+        this._tutorialStuckTimerMs = 0;
+        this._tutorialLastProgressAt = this._getNowMs();
+        this._tutorialLastPos = this.player ? { x: this.player.x, y: this.player.y } : { x: 0, y: 0 };
+        this._tutorialDistanceMoved = 0;
+        this._tutorialCueLevel = 0;
+        this._activeTutorialTarget = null;
+        this._tutorialPingTarget = null;
+        if (this.add && typeof this.add.graphics === 'function') {
+            this._tutorialAffordanceGraphics = this.add.graphics().setDepth(8905);
+            this._tutorialPingGraphics = this.add.graphics().setDepth(8906);
+        }
+    }
 
-        // 1. Déplacement naturel 100 % souris devant la cabane (disparaît dès les premiers pas)
-        addHint(5, 6.2, (m) => m && m.inputMode === 'gamepad'
-            ? "Stick G : Bouger  |  RB : Courir"
-            : "Clic gauche : marcher  |  Double-clic : courir");
-        this.tutorialTexts[0].condition = () => Boolean(this.player && this.player.body && this.player.body.velocity.length() > 10);
-        this.tutorialTexts[0].active = true;
-        this.tutorialTexts[0].obj.setAlpha(1);
+    _resetTutorialStuckTimer() {
+        this._tutorialStuckTimerMs = 0;
+        this._tutorialLastProgressAt = this._getNowMs();
+        this._tutorialCueLevel = 0;
+        this._tutorialPingTarget = null;
+    }
 
-        // 2. Récolte intelligente par simple clic sur bois / pierre / herbe
-        addHint(7, 4.3, (m) => m && m.inputMode === 'gamepad'
-            ? m.getPrompt('INTERACT', 'Récolter')
-            : "Clic gauche : récolter bois / pierre");
-        this.tutorialTexts[1].triggerDist = 160;
-        this.tutorialTexts[1].condition = () => Boolean(this.hasHarvestedResource);
+    _onTutorialHarvestProgress() {
+        this._resetTutorialStuckTimer();
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (gs && typeof gs.markTutorialCueDone === 'function') {
+            gs.markTutorialCueDone('move');
+            gs.markTutorialCueDone('explore_clearing');
+            const wood = typeof gs.getItemCount === 'function' ? gs.getItemCount('wood') : 0;
+            const stone = typeof gs.getItemCount === 'function' ? gs.getItemCount('stone') : 0;
+            if (wood >= 3 && stone >= 2) {
+                gs.markTutorialCueDone('gather');
+            }
+        }
+    }
 
-        // 3. Établi & Inventaire à la souris
-        addHint(11.4, 9.0, (m) => m && m.inputMode === 'gamepad'
-            ? m.getPrompt('INTERACT', "Utiliser l'établi")
-            : "Clic Établi : fabriquer & équiper");
-        this.tutorialTexts[2].triggerDist = 170;
-        this.tutorialTexts[2].condition = () => Boolean(window.gameState && window.gameState.equipment && window.gameState.equipment.weapon);
+    _getActiveTutorialTarget() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !this.player) return null;
+        const qFs = Array.isArray(gs.quests) ? gs.quests.find(q => q && q.id === 'first_steps') : null;
+        const leaveQ = Array.isArray(gs.quests) ? gs.quests.find(q => q && q.id === 'leave_clearing') : null;
+        const wood = typeof gs.getItemCount === 'function' ? gs.getItemCount('wood') : 0;
+        const stone = typeof gs.getItemCount === 'function' ? gs.getItemCount('stone') : 0;
+        const hasStaff = (typeof gs._hasReinforcedStaff === 'function')
+            ? gs._hasReinforcedStaff()
+            : Boolean((gs.hasItem && gs.hasItem('reinforced_staff', 1)) || (gs.equipment && gs.equipment.weapon && gs.equipment.weapon.id === 'reinforced_staff'));
 
-        // 4. Combat, Compétences & Esquive à l'entrée du Vieux Sentier
-        addHint(20.2, 10.6, (m) => m && m.inputMode === 'gamepad'
-            ? `${m.getPrompt('ATTACK', 'Attaquer')}  |  ${m.getPrompt('DODGE', 'Esquiver')}`
-            : "Clic ennemi : attaquer  |  Barre bas : sort  |  Clic D : esquive");
-        this.tutorialTexts[3].triggerDist = 190;
-        this.tutorialTexts[3].condition = () => Boolean(this.hasUsedSkill || (this.player && (this.player.isAttacking || this.player.isDodging)));
+        const zones = (this.interactiveZones && typeof this.interactiveZones.getChildren === 'function')
+            ? this.interactiveZones.getChildren()
+            : [];
+        const guideZone = zones.find(z => z && z.npcData && z.npcData.id === 'npc_guide_intro') || null;
+
+        if (leaveQ && leaveQ.status === 'active') {
+            const doors = (this.doorGroup && typeof this.doorGroup.getChildren === 'function') ? this.doorGroup.getChildren() : [];
+            const exitDoor = doors.find(d => d && d.doorData && d.doorData.targetMap === 'Village');
+            if (exitDoor) return { kind: 'door', x: exitDoor.x, y: exitDoor.y, radius: 28, color: 0x8ae645 };
+        }
+        if (!qFs || qFs.status !== 'active') return null;
+
+        const step = Array.isArray(qFs.steps) ? qFs.steps[qFs.stepIndex || 0] : null;
+        const stepId = step ? step.id : null;
+
+        if (stepId === 'talk_guide' && guideZone) {
+            return { kind: 'npc', x: guideZone.x, y: guideZone.y + 12, radius: 26, color: 0xffe37d };
+        }
+        if (!hasStaff && (stepId === 'craft_reinforced_staff' || (wood >= 3 && stone >= 2 && (qFs.stepIndex || 0) <= 3)) && this.workbench) {
+            return { kind: 'workbench', x: this.workbench.x, y: this.workbench.y + 10, radius: 30, color: 0xffe37d };
+        }
+        if (stepId === 'explore_clearing' || stepId === 'gather_materials') {
+            const wantType = wood < 3 ? 'wood' : (stone < 2 ? 'stone' : null);
+            const nodes = Array.isArray(this.resourceNodes) ? this.resourceNodes : [];
+            let nearest = null;
+            let bestDist = Infinity;
+            for (let i = 0; i < nodes.length; i++) {
+                const n = nodes[i];
+                if (!n || n.active === false || n.isDestroyed || n.isDepleted) continue;
+                if (wantType && n.type !== wantType) continue;
+                const d = Math.hypot(n.x - this.player.x, n.y - this.player.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    nearest = n;
+                }
+            }
+            if (nearest) return { kind: 'resource', x: nearest.x, y: nearest.y, radius: 24, color: 0x8ae645 };
+            if (this.workbench && wood >= 2 && stone >= 1) {
+                return { kind: 'workbench', x: this.workbench.x, y: this.workbench.y + 10, radius: 30, color: 0xffe37d };
+            }
+        }
+        if (stepId === 'defeat_trail_enemies') {
+            if (this.gate && !this.gate.isOpen) {
+                return { kind: 'gate', x: this.gate.x, y: this.gate.y + 10, radius: 30, color: 0xffb74d };
+            }
+            const enemies = (this.enemies && typeof this.enemies.getChildren === 'function') ? this.enemies.getChildren() : [];
+            let nearestEnemy = null;
+            let bestDist = Infinity;
+            for (let i = 0; i < enemies.length; i++) {
+                const e = enemies[i];
+                if (!e || !e.active || e.isDead || (typeof e.hp === 'number' && e.hp <= 0)) continue;
+                const d = Math.hypot(e.x - this.player.x, e.y - this.player.y);
+                if (d < bestDist) {
+                    bestDist = d;
+                    nearestEnemy = e;
+                }
+            }
+            if (nearestEnemy) return { kind: 'enemy', x: nearestEnemy.x, y: nearestEnemy.y, radius: 24, color: 0xff8a80 };
+        }
+        if (stepId === 'inspect_clearing_stele' && this.stele) {
+            return { kind: 'stele', x: this.stele.x, y: this.stele.y + 10, radius: 32, color: 0x8be3f7 };
+        }
+        return null;
+    }
+
+    _updateAdaptiveClearingTutorial(deltaMs = 16) {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        if (!gs || !this.player || !this.player.active) return;
+
+        // Suivi de distance parcourue pour auto-compléter le repère 'move' dès 48 px
+        if (this._tutorialLastPos) {
+            const movedDelta = Math.hypot(this.player.x - this._tutorialLastPos.x, this.player.y - this._tutorialLastPos.y);
+            if (movedDelta > 0.5) {
+                this._tutorialDistanceMoved = (this._tutorialDistanceMoved || 0) + movedDelta;
+                this._tutorialLastPos = { x: this.player.x, y: this.player.y };
+                if (movedDelta >= 6) {
+                    this._resetTutorialStuckTimer();
+                }
+                if (this._tutorialDistanceMoved >= 48 && typeof gs.markTutorialCueDone === 'function') {
+                    gs.markTutorialCueDone('move');
+                }
+            }
+        }
+        if (this.player.isAttacking || this.player.isDodging) {
+            this._resetTutorialStuckTimer();
+        }
+
+        // Pause du chrono d'escalade lorsqu'un dialogue ou une fenêtre modale est ouvert
+        const hud = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
+        const hybridOpen = Boolean(typeof window !== 'undefined' && window.hybridUI && typeof window.hybridUI.isOpen === 'function' && window.hybridUI.isOpen());
+        const modalOpen = Boolean(
+            (hud && (hud.isMenuActive || hud.isDialogueActive || hud.isMainMenuActive || hud.isDefeatModalActive)) ||
+            hybridOpen ||
+            (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.hasActiveModal === 'function' && window.uiManager.hasActiveModal())
+        );
+
+        const hintsDisabled = Boolean(gs.tutorialState && gs.tutorialState.hintsDisabled);
+        if (!modalOpen && !hintsDisabled) {
+            this._tutorialStuckTimerMs = (this._tutorialStuckTimerMs || 0) + Math.max(0, Math.min(200, deltaMs));
+        }
+
+        if (hintsDisabled || modalOpen) {
+            this._tutorialCueLevel = 0;
+            this._tutorialPingTarget = null;
+        } else if (this._tutorialStuckTimerMs >= 25000) {
+            this._tutorialCueLevel = 2;
+        } else if (this._tutorialStuckTimerMs >= 12000) {
+            this._tutorialCueLevel = 1;
+        } else {
+            this._tutorialCueLevel = 0;
+        }
+
+        const target = modalOpen ? null : this._getActiveTutorialTarget();
+        this._activeTutorialTarget = target;
+
+        if (this._tutorialAffordanceGraphics && typeof this._tutorialAffordanceGraphics.clear === 'function') {
+            this._tutorialAffordanceGraphics.clear();
+            if (target && !hintsDisabled) {
+                const reduced = Boolean(gs.accessibility && gs.accessibility.reducedMotion);
+                const nowMs = this._getNowMs();
+                const pulse = reduced ? 0 : Math.sin(nowMs * 0.005);
+                const alpha = reduced ? 0.36 : (0.34 + 0.18 * pulse);
+                const rx = Math.round(target.radius + (reduced ? 0 : pulse * 3));
+                const ry = Math.max(8, Math.round(rx * 0.52));
+                this._tutorialAffordanceGraphics.lineStyle(2, target.color || 0xffe37d, alpha);
+                this._tutorialAffordanceGraphics.strokeEllipse(Math.round(target.x), Math.round(target.y), rx * 2, ry * 2);
+            }
+        }
+
+        if (this._tutorialPingGraphics && typeof this._tutorialPingGraphics.clear === 'function') {
+            this._tutorialPingGraphics.clear();
+            if (this._tutorialCueLevel >= 2 && target && !hintsDisabled) {
+                this._tutorialPingTarget = target;
+                const dx = target.x - this.player.x;
+                const dy = target.y - this.player.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist > 64) {
+                    const ux = dx / dist;
+                    const uy = dy / dist;
+                    const ax = Math.round(this.player.x + ux * 40);
+                    const ay = Math.round(this.player.y - 10 + uy * 40);
+                    this._tutorialPingGraphics.fillStyle(target.color || 0xffe37d, 0.85);
+                    this._tutorialPingGraphics.fillCircle(ax, ay, 4);
+                    this._tutorialPingGraphics.lineStyle(2, 0x161018, 0.9);
+                    this._tutorialPingGraphics.strokeCircle(ax, ay, 5);
+                }
+            } else {
+                this._tutorialPingTarget = null;
+            }
+        }
     }
 
     setupTutorial() {
@@ -3048,6 +3560,9 @@ class WorldScene extends Phaser.Scene {
             }
             if (ok) {
                 this.hasHarvestedResource = true;
+                if (typeof this._onTutorialHarvestProgress === 'function') {
+                    this._onTutorialHarvestProgress();
+                }
                 if (resZone.isDestroyed && !(resZone.respawnMs > 0) && this.walls && typeof this.walls.remove === 'function') {
                     this.walls.remove(resZone);
                     if (this.pathfinding && typeof this.pathfinding.rebuildFromScene === 'function') {
@@ -3490,6 +4005,10 @@ class WorldScene extends Phaser.Scene {
         const moved = this.navigateToWorldPoint(worldX, worldY, { sprint: isDoubleClick, showMarker: true });
         if (moved) {
             this._isHoldingMove = Boolean(pointer && pointer.isDown !== false);
+            if (typeof this._resetTutorialStuckTimer === 'function') this._resetTutorialStuckTimer();
+            if (window.gameState && typeof window.gameState.markTutorialCueDone === 'function') {
+                window.gameState.markTutorialCueDone('move');
+            }
         } else {
             this._isHoldingMove = false;
         }
@@ -3729,13 +4248,7 @@ class WorldScene extends Phaser.Scene {
             this.pendingAction = null;
             this.player.clearMovePath();
             if (tgt && !tgt.isOpen) {
-                this.events.emit(
-                    'StartDialogue',
-                    'Barrière',
-                    "La barrière bloque le Vieux Sentier.\nParle au Guide après avoir fabriqué ton Bâton renforcé.",
-                    () => {}
-                );
-                return true;
+                return this._handleGateInteraction();
             }
             return false;
         }
@@ -3993,6 +4506,8 @@ class WorldScene extends Phaser.Scene {
             }
             this._startSkillCooldown('whirlwind', cfg.cooldownMs || 4000);
             this.hasUsedSkill = true;
+            if (typeof this._resetTutorialStuckTimer === 'function') this._resetTutorialStuckTimer();
+            if (gs && typeof gs.markTutorialCueDone === 'function') gs.markTutorialCueDone('skill_ready');
 
             const hasWide = Boolean(gs && typeof gs.hasSkill === 'function' && gs.hasSkill('whirlwind_wide'));
             const radius = (cfg.radius || 92) + (hasWide ? 28 : 0);
@@ -4099,6 +4614,8 @@ class WorldScene extends Phaser.Scene {
         }
         this._startSkillCooldown(sk.id, sk.cooldownMs || 6000);
         this.hasUsedSkill = true;
+        if (typeof this._resetTutorialStuckTimer === 'function') this._resetTutorialStuckTimer();
+        if (gs && typeof gs.markTutorialCueDone === 'function') gs.markTutorialCueDone('skill_ready');
         this.player.faceToward(tx, ty);
         if (typeof this.player.playActionAnimation === 'function') {
             this.player.playActionAnimation('cast', 340);
