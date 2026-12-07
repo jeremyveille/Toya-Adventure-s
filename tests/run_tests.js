@@ -153,7 +153,13 @@ function runTests() {
     const resMouseUx = child_process.spawnSync(process.execPath, [suiteMouseUxPath], { stdio: 'inherit' });
     const suiteMouseUxPassed = resMouseUx.status === 0;
 
-    // --- 9. AGGREGATED REPORT ---
+    // --- 9. HYBRID PHASER / HTML-CSS UI SUITE (15 TESTS) ---
+    console.log("\n--- 9. HYBRID PHASER / HTML-CSS UI SUITE (15 TESTS) ---");
+    const suiteHybridUiPath = path.join(__dirname, 'test_hybrid_ui_suite.js');
+    const resHybridUi = child_process.spawnSync(process.execPath, [suiteHybridUiPath], { stdio: 'inherit' });
+    const suiteHybridUiPassed = resHybridUi.status === 0;
+
+    // --- 10. AGGREGATED REPORT ---
     const totalLegacy = legacyPassed + legacyFailed;
     const total25d = 52;
     const passed25d = suite25dPassed ? 52 : 0;
@@ -183,9 +189,13 @@ function runTests() {
     const passedMouseUx = suiteMouseUxPassed ? 18 : 0;
     const failedMouseUx = suiteMouseUxPassed ? 0 : 18;
 
-    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack + totalMouseUx;
-    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack + passedMouseUx;
-    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack + failedMouseUx;
+    const totalHybridUi = 15;
+    const passedHybridUi = suiteHybridUiPassed ? 15 : 0;
+    const failedHybridUi = suiteHybridUiPassed ? 0 : 15;
+
+    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack + totalMouseUx + totalHybridUi;
+    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack + passedMouseUx + passedHybridUi;
+    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack + failedMouseUx + failedHybridUi;
 
     console.log("\n================================================================================");
     console.log("                  GRAND TOTAL TEST EXECUTION SUMMARY");
@@ -198,13 +208,14 @@ function runTests() {
     console.log(`  6. SpriteKiln Overhaul QA Suite   : ${passedSpriteKiln} / ${totalSpriteKiln} PASS`);
     console.log(`  7. Adaptive Soundtrack Suite      : ${passedSoundtrack} / ${totalSoundtrack} PASS`);
     console.log(`  8. 100% Mouse UX/UI Suite         : ${passedMouseUx} / ${totalMouseUx} PASS`);
+    console.log(`  9. Hybrid Phaser/HTML-CSS Suite   : ${passedHybridUi} / ${totalHybridUi} PASS`);
     console.log("--------------------------------------------------------------------------------");
     console.log(`  TOTAL TESTS AGGREGATED            : ${grandTotal}`);
     console.log(`  TOTAL PASSED                      : ${grandPassed}`);
     console.log(`  TOTAL FAILED                      : ${grandFailed}`);
     console.log("================================================================================");
 
-    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed || !suiteMouseUxPassed) {
+    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed || !suiteMouseUxPassed || !suiteHybridUiPassed) {
         console.error("\n>>> EXECUTION COMPLETED WITH FAILURES <<<\n");
         process.exit(1);
     } else {

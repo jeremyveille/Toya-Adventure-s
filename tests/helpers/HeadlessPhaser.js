@@ -1395,6 +1395,658 @@ const Phaser = {
     }
 };
 
+// --- LIGHTWEIGHT NODE DOM MOCK (for Hybrid UI Controllers without external deps) ---
+function createHeadlessDOM(win) {
+    const docListeners = new Map();
+    const winListeners = new Map();
+
+    function addListenerToMap(map, type, fn, options) {
+        if (typeof fn !== 'function') return;
+        const capture = typeof options === 'boolean' ? options : Boolean(options && options.capture);
+        if (!map.has(type)) map.set(type, []);
+        const list = map.get(type);
+        if (!list.some(e => e.fn === fn && e.capture === capture)) {
+            list.push({ fn, capture });
+        }
+    }
+
+    function removeListenerFromMap(map, type, fn, options) {
+        if (!map.has(type)) return;
+        const capture = typeof options === 'boolean' ? options : Boolean(options && options.capture);
+        const filtered = map.get(type).filter(e => !(e.fn === fn && e.capture === capture));
+        if (filtered.length > 0) map.set(type, filtered);
+        else map.delete(type);
+    }
+
+    function parsePx(val) {
+        if (typeof val === 'number' && Number.isFinite(val)) return val;
+        if (typeof val === 'string') {
+            const m = val.match(/^(-?\d+(?:\.\d+)?)px$/i);
+            if (m) return parseFloat(m[1]);
+        }
+        return null;
+    }
+
+    function toCamelCase(str) {
+        return String(str).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+    }
+
+    function toKebabCase(str) {
+        return String(str).replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);
+    }
+
+    function matchesSingleSelector(el, rawSel) {
+        if (!el || el.nodeType !== 1) return false;
+        let sel = rawSel.trim();
+        if (!sel) return false;
+        if (sel === '*') return true;
+
+        // Extract attribute selectors [attr] or [attr="val"]
+        const attrChecks = [];
+        sel = sel.replace(/\[([^\]]+)\]/g, (_, inner) => {
+            const eqIdx = inner.indexOf('=');
+            if (eqIdx === -1) {
+                attrChecks.push({ name: inner.trim(), hasVal: false });
+            } else {
+                const name = inner.slice(0, eqIdx).trim();
+                let val = inner.slice(eqIdx + 1).trim();
+                if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+                    val = val.slice(1, -1);
+                }
+                attrChecks.push({ name, hasVal: true, val });
+            }
+            return '';
+        });
+
+        // Extract #id and .class tokens and optional leading tag
+        let tag = null;
+        let id = null;
+        const classes = [];
+        const tokenRegex = /([#.][A-Za-z0-9_-]+)|([A-Za-z0-9_-]+)/g;
+        let match;
+        while ((match = tokenRegex.exec(sel)) !== null) {
+            const tok = match[0];
+            if (tok.startsWith('#')) id = tok.slice(1);
+            else if (tok.startsWith('.')) classes.push(tok.slice(1));
+            else tag = tok.toUpperCase();
+        }
+
+        if (tag && el.tagName !== tag) return false;
+        if (id && el.id !== id) return false;
+        for (let i = 0; i < classes.length; i++) {
+            if (!el.classList.contains(classes[i])) return false;
+        }
+        for (let i = 0; i < attrChecks.length; i++) {
+            const ac = attrChecks[i];
+            if (!el.hasAttribute(ac.name)) return false;
+            if (ac.hasVal && String(el.getAttribute(ac.name)) !== ac.val) return false;
+        }
+        return true;
+    }
+
+    function matchesSelector(el, selector) {
+        if (!selector || typeof selector !== 'string') return false;
+        const groups = selector.split(',');
+        for (let g = 0; g < groups.length; g++) {
+            const parts = groups[g].trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) continue;
+            if (!matchesSingleSelector(el, parts[parts.length - 1])) continue;
+            if (parts.length === 1) return true;
+            let cur = el.parentNode;
+            let idx = parts.length - 2;
+            while (cur && idx >= 0) {
+                if (matchesSingleSelector(cur, parts[idx])) idx--;
+                cur = cur.parentNode;
+            }
+            if (idx < 0) return true;
+        }
+        return false;
+    }
+
+    class MockClassList {
+        constructor(el) {
+            this._el = el;
+            this._set = new Set();
+        }
+        _syncFromString(str) {
+            this._set.clear();
+            String(str || '').split(/\s+/).filter(Boolean).forEach(c => this._set.add(c));
+        }
+        _toString() {
+            return Array.from(this._set).join(' ');
+        }
+        add(...tokens) {
+            tokens.forEach(t => { if (t) this._set.add(String(t)); });
+            this._el._className = this._toString();
+        }
+        remove(...tokens) {
+            tokens.forEach(t => this._set.delete(String(t)));
+            this._el._className = this._toString();
+        }
+        toggle(token, force) {
+            const key = String(token);
+            if (force === undefined) {
+                if (this._set.has(key)) {
+                    this._set.delete(key);
+                    this._el._className = this._toString();
+                    return false;
+                }
+                this._set.add(key);
+                this._el._className = this._toString();
+                return true;
+            }
+            if (force) this._set.add(key);
+            else this._set.delete(key);
+            this._el._className = this._toString();
+            return Boolean(force);
+        }
+        contains(token) {
+            return this._set.has(String(token));
+        }
+    }
+
+    class MockStyle {
+        constructor() {
+            this._props = new Map();
+        }
+        setProperty(k, v) {
+            const val = v === undefined || v === null ? '' : String(v);
+            this._props.set(String(k), val);
+            this[k] = val;
+        }
+        getPropertyValue(k) {
+            if (this._props.has(String(k))) return this._props.get(String(k));
+            return this[k] !== undefined ? String(this[k]) : '';
+        }
+        removeProperty(k) {
+            this._props.delete(String(k));
+            delete this[k];
+        }
+    }
+
+    class MockDOMElement {
+        constructor(tagName = 'div') {
+            this.nodeType = 1;
+            this.tagName = String(tagName).toUpperCase();
+            this._id = '';
+            this._className = '';
+            this.classList = new MockClassList(this);
+            this.style = new MockStyle();
+            this.attributes = new Map();
+            const self = this;
+            this.dataset = new Proxy({}, {
+                get(target, prop) {
+                    if (typeof prop !== 'string') return undefined;
+                    return target[prop];
+                },
+                set(target, prop, val) {
+                    if (typeof prop === 'string') {
+                        target[prop] = String(val);
+                        self.attributes.set(`data-${toKebabCase(prop)}`, String(val));
+                    }
+                    return true;
+                },
+                deleteProperty(target, prop) {
+                    if (typeof prop === 'string') {
+                        delete target[prop];
+                        self.attributes.delete(`data-${toKebabCase(prop)}`);
+                    }
+                    return true;
+                }
+            });
+            this.children = [];
+            this.parentNode = null;
+            this._textContent = '';
+            this._hidden = false;
+            this._disabled = false;
+            this.checked = false;
+            this.type = '';
+            this.value = '';
+            this.tabIndex = -1;
+            this.draggable = false;
+            this.src = '';
+            this.alt = '';
+            this.width = 0;
+            this.height = 0;
+            this.title = '';
+            this.selectionStart = 0;
+            this.selectionEnd = 0;
+            this._listeners = new Map();
+            this._mockRect = null;
+        }
+
+        get id() { return this._id; }
+        set id(v) {
+            this._id = String(v || '');
+            if (this._id) this.attributes.set('id', this._id);
+            else this.attributes.delete('id');
+        }
+
+        get className() { return this._className; }
+        set className(v) {
+            this._className = String(v || '');
+            this.classList._syncFromString(this._className);
+            if (this._className) this.attributes.set('class', this._className);
+            else this.attributes.delete('class');
+        }
+
+        get hidden() { return this._hidden; }
+        set hidden(v) {
+            this._hidden = Boolean(v);
+            if (this._hidden) this.attributes.set('hidden', '');
+            else this.attributes.delete('hidden');
+        }
+
+        get disabled() { return this._disabled; }
+        set disabled(v) {
+            this._disabled = Boolean(v);
+            if (this._disabled) this.attributes.set('disabled', '');
+            else this.attributes.delete('disabled');
+        }
+
+        get innerHTML() {
+            return this._textContent;
+        }
+        set innerHTML(val) {
+            for (let i = 0; i < this.children.length; i++) {
+                this.children[i].parentNode = null;
+            }
+            this.children = [];
+            this._textContent = val === undefined || val === null ? '' : String(val);
+        }
+
+        get textContent() {
+            if (this.children.length === 0) return this._textContent;
+            return this.children.map(c => c.textContent).join('');
+        }
+        set textContent(val) {
+            for (let i = 0; i < this.children.length; i++) {
+                this.children[i].parentNode = null;
+            }
+            this.children = [];
+            this._textContent = val === undefined || val === null ? '' : String(val);
+        }
+
+        get innerText() { return this.textContent; }
+        set innerText(val) { this.textContent = val; }
+
+        setAttribute(name, value) {
+            const k = String(name).toLowerCase();
+            const v = value === undefined || value === null ? '' : String(value);
+            this.attributes.set(k, v);
+            if (k === 'id') this._id = v;
+            else if (k === 'class') { this._className = v; this.classList._syncFromString(v); }
+            else if (k === 'hidden') this._hidden = true;
+            else if (k === 'disabled') this._disabled = true;
+            else if (k === 'tabindex') this.tabIndex = Number(v);
+            else if (k === 'type') this.type = v;
+            else if (k === 'value') this.value = v;
+            else if (k.startsWith('data-')) this.dataset[toCamelCase(k.slice(5))] = v;
+        }
+
+        getAttribute(name) {
+            const k = String(name).toLowerCase();
+            if (k === 'id') return this._id || null;
+            if (k === 'class') return this._className || null;
+            if (k === 'tabindex') return this.attributes.has('tabindex') ? this.attributes.get('tabindex') : null;
+            return this.attributes.has(k) ? this.attributes.get(k) : null;
+        }
+
+        removeAttribute(name) {
+            const k = String(name).toLowerCase();
+            this.attributes.delete(k);
+            if (k === 'id') this._id = '';
+            else if (k === 'class') { this._className = ''; this.classList._syncFromString(''); }
+            else if (k === 'hidden') this._hidden = false;
+            else if (k === 'disabled') this._disabled = false;
+            else if (k === 'tabindex') this.tabIndex = -1;
+            else if (k.startsWith('data-')) delete this.dataset[toCamelCase(k.slice(5))];
+        }
+
+        hasAttribute(name) {
+            const k = String(name).toLowerCase();
+            if (k === 'hidden') return this._hidden;
+            if (k === 'disabled') return this._disabled;
+            return this.attributes.has(k);
+        }
+
+        appendChild(child) {
+            if (!child) return child;
+            if (child.parentNode && typeof child.parentNode.removeChild === 'function') {
+                child.parentNode.removeChild(child);
+            }
+            child.parentNode = this;
+            this.children.push(child);
+            return child;
+        }
+
+        removeChild(child) {
+            const idx = this.children.indexOf(child);
+            if (idx !== -1) {
+                this.children.splice(idx, 1);
+                child.parentNode = null;
+            }
+            return child;
+        }
+
+        replaceChildren(...nodes) {
+            for (let i = 0; i < this.children.length; i++) {
+                this.children[i].parentNode = null;
+            }
+            this.children = [];
+            this._textContent = '';
+            for (let i = 0; i < nodes.length; i++) {
+                if (nodes[i] && typeof nodes[i] === 'object') this.appendChild(nodes[i]);
+            }
+        }
+
+        contains(node) {
+            let cur = node;
+            while (cur) {
+                if (cur === this) return true;
+                cur = cur.parentNode;
+            }
+            return false;
+        }
+
+        setSelectionRange(start, end) {
+            this.selectionStart = start;
+            this.selectionEnd = end;
+        }
+
+        matches(selector) {
+            return matchesSelector(this, selector);
+        }
+
+        closest(selector) {
+            let cur = this;
+            while (cur && cur.nodeType === 1) {
+                if (matchesSelector(cur, selector)) return cur;
+                cur = cur.parentNode;
+            }
+            return null;
+        }
+
+        querySelectorAll(selector) {
+            const out = [];
+            const walk = (node) => {
+                for (let i = 0; i < node.children.length; i++) {
+                    const ch = node.children[i];
+                    if (matchesSelector(ch, selector)) out.push(ch);
+                    walk(ch);
+                }
+            };
+            walk(this);
+            return out;
+        }
+
+        querySelector(selector) {
+            const walk = (node) => {
+                for (let i = 0; i < node.children.length; i++) {
+                    const ch = node.children[i];
+                    if (matchesSelector(ch, selector)) return ch;
+                    const found = walk(ch);
+                    if (found) return found;
+                }
+                return null;
+            };
+            return walk(this);
+        }
+
+        addEventListener(type, fn, options) {
+            addListenerToMap(this._listeners, type, fn, options);
+        }
+
+        removeEventListener(type, fn, options) {
+            removeListenerFromMap(this._listeners, type, fn, options);
+        }
+
+        dispatchEvent(rawEvt) {
+            const evt = Object.assign({
+                type: '',
+                bubbles: true,
+                cancelable: true,
+                defaultPrevented: false,
+                target: this,
+                currentTarget: this,
+                _stopped: false,
+                _immStopped: false,
+                preventDefault() { if (this.cancelable !== false) this.defaultPrevented = true; },
+                stopPropagation() { this._stopped = true; },
+                stopImmediatePropagation() { this._stopped = true; this._immStopped = true; }
+            }, rawEvt || {});
+            evt.target = evt.target || this;
+
+            const path = [];
+            let cur = this;
+            while (cur) {
+                path.push(cur);
+                cur = cur.parentNode;
+            }
+            const ancestorsTopDown = path.slice().reverse();
+
+            // 1. Capture phase (document -> ancestors)
+            const docCap = (docListeners.get(evt.type) || []).filter(l => l.capture);
+            for (let i = 0; i < docCap.length && !evt._stopped; i++) {
+                evt.currentTarget = doc;
+                docCap[i].fn.call(doc, evt);
+                if (evt._immStopped) break;
+            }
+            for (let a = 0; a < ancestorsTopDown.length - 1 && !evt._stopped; a++) {
+                const node = ancestorsTopDown[a];
+                const caps = (node._listeners.get(evt.type) || []).filter(l => l.capture);
+                for (let i = 0; i < caps.length; i++) {
+                    evt.currentTarget = node;
+                    caps[i].fn.call(node, evt);
+                    if (evt._immStopped) break;
+                }
+            }
+
+            // 2. Target & Bubble phases
+            for (let p = 0; p < path.length && !evt._stopped; p++) {
+                const node = path[p];
+                const isTarget = p === 0;
+                const list = (node._listeners.get(evt.type) || []).filter(l => isTarget || !l.capture);
+                for (let i = 0; i < list.length; i++) {
+                    evt.currentTarget = node;
+                    list[i].fn.call(node, evt);
+                    if (evt._immStopped) break;
+                }
+                if (evt.bubbles === false) break;
+            }
+
+            if (!evt._stopped && evt.bubbles !== false) {
+                const docBub = (docListeners.get(evt.type) || []).filter(l => !l.capture);
+                for (let i = 0; i < docBub.length; i++) {
+                    evt.currentTarget = doc;
+                    docBub[i].fn.call(doc, evt);
+                    if (evt._immStopped) break;
+                }
+            }
+            return !evt.defaultPrevented;
+        }
+
+        focus() {
+            const prev = doc.activeElement;
+            if (prev === this) return;
+            doc.activeElement = this;
+            if (prev && typeof prev.dispatchEvent === 'function') {
+                prev.dispatchEvent({ type: 'blur', bubbles: false, relatedTarget: this });
+                prev.dispatchEvent({ type: 'focusout', bubbles: true, relatedTarget: this });
+            }
+            this.dispatchEvent({ type: 'focus', bubbles: false, relatedTarget: prev });
+            this.dispatchEvent({ type: 'focusin', bubbles: true, relatedTarget: prev });
+        }
+
+        blur() {
+            if (doc.activeElement !== this) return;
+            doc.activeElement = doc.body;
+            this.dispatchEvent({ type: 'blur', bubbles: false, relatedTarget: doc.body });
+            this.dispatchEvent({ type: 'focusout', bubbles: true, relatedTarget: doc.body });
+        }
+
+        click() {
+            if (this._disabled) return;
+            this.dispatchEvent({ type: 'click', bubbles: true, cancelable: true, button: 0 });
+        }
+
+        _isVisiblyHidden() {
+            let cur = this;
+            while (cur && cur.nodeType === 1) {
+                if (cur._hidden || cur.classList.contains('is-hidden') || cur.style.display === 'none') {
+                    return true;
+                }
+                cur = cur.parentNode;
+            }
+            return !doc.documentElement.contains(this);
+        }
+
+        getBoundingClientRect() {
+            if (this._mockRect) {
+                return Object.assign({}, this._mockRect);
+            }
+            if (this._isVisiblyHidden()) {
+                return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+            }
+            const sx = parsePx(this.style.left);
+            const sy = parsePx(this.style.top);
+            const sw = parsePx(this.style.width);
+            const sh = parsePx(this.style.height);
+            if (sx !== null || sy !== null || sw !== null || sh !== null) {
+                const l = sx !== null ? sx : 0;
+                const t = sy !== null ? sy : 0;
+                const w = sw !== null ? sw : 160;
+                const h = sh !== null ? sh : 40;
+                return { left: l, top: t, right: l + w, bottom: t + h, width: w, height: h };
+            }
+            if (this.id === 'game-container' || this.id === 'ui-overlay' || this.tagName === 'CANVAS' || this.classList.contains('hybrid-modal-backdrop')) {
+                return { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 };
+            }
+            if (this.classList.contains('hybrid-modal')) {
+                return { left: 32, top: 24, right: 768, bottom: 576, width: 736, height: 552 };
+            }
+            if (this.classList.contains('hybrid-equip-slot') && this.parentNode) {
+                const idx = Math.max(0, this.parentNode.children.indexOf(this));
+                const top = 130 + idx * 54;
+                return { left: 480, top, right: 740, bottom: top + 46, width: 260, height: 46 };
+            }
+            if (this.classList.contains('hybrid-inv-cell') && this.parentNode) {
+                const idx = Math.max(0, this.parentNode.children.indexOf(this));
+                const col = idx % 3;
+                const row = Math.floor(idx / 3);
+                const left = 56 + col * 116;
+                const top = 160 + row * 86;
+                return { left, top, right: left + 108, bottom: top + 78, width: 108, height: 78 };
+            }
+            if (this.classList.contains('hybrid-discard-zone')) {
+                return { left: 480, top: 470, right: 740, bottom: 510, width: 260, height: 40 };
+            }
+            return { left: 48, top: 48, right: 208, bottom: 88, width: 160, height: 40 };
+        }
+    }
+
+    const htmlEl = new MockDOMElement('html');
+    const bodyEl = new MockDOMElement('body');
+    htmlEl.appendChild(bodyEl);
+    const liveRegion = new MockDOMElement('div');
+    liveRegion.id = 'aria-live-region';
+    bodyEl.appendChild(liveRegion);
+
+    const doc = {
+        documentElement: htmlEl,
+        body: bodyEl,
+        activeElement: bodyEl,
+        createElement(tag) {
+            return new MockDOMElement(tag);
+        },
+        getElementById(id) {
+            if (!id) return null;
+            const walk = (node) => {
+                if (node.id === id) return node;
+                for (let i = 0; i < node.children.length; i++) {
+                    const found = walk(node.children[i]);
+                    if (found) return found;
+                }
+                return null;
+            };
+            return walk(htmlEl);
+        },
+        querySelector(sel) {
+            return htmlEl.querySelector(sel);
+        },
+        querySelectorAll(sel) {
+            return htmlEl.querySelectorAll(sel);
+        },
+        elementsFromPoint(x, y) {
+            const hits = [];
+            const walk = (node) => {
+                for (let i = node.children.length - 1; i >= 0; i--) {
+                    const ch = node.children[i];
+                    walk(ch);
+                    const r = ch.getBoundingClientRect();
+                    if (r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+                        hits.push(ch);
+                    }
+                }
+            };
+            walk(bodyEl);
+            return hits;
+        },
+        elementFromPoint(x, y) {
+            const hits = this.elementsFromPoint(x, y);
+            for (let i = 0; i < hits.length; i++) {
+                if (hits[i].style.pointerEvents !== 'none') return hits[i];
+            }
+            return null;
+        },
+        addEventListener(type, fn, options) {
+            addListenerToMap(docListeners, type, fn, options);
+        },
+        removeEventListener(type, fn, options) {
+            removeListenerFromMap(docListeners, type, fn, options);
+        },
+        dispatchEvent(evt) {
+            const e = Object.assign({
+                type: '',
+                target: doc,
+                currentTarget: doc,
+                defaultPrevented: false,
+                _stopped: false,
+                preventDefault() { this.defaultPrevented = true; },
+                stopPropagation() { this._stopped = true; }
+            }, evt || {});
+            const list = (docListeners.get(e.type) || []).slice();
+            for (let i = 0; i < list.length && !e._stopped; i++) {
+                list[i].fn.call(doc, e);
+            }
+            return !e.defaultPrevented;
+        }
+    };
+
+    win.innerWidth = 800;
+    win.innerHeight = 600;
+    win.addEventListener = (type, fn, options) => addListenerToMap(winListeners, type, fn, options);
+    win.removeEventListener = (type, fn, options) => removeListenerFromMap(winListeners, type, fn, options);
+    win.dispatchEvent = (evt) => {
+        const e = Object.assign({
+            type: '',
+            target: win,
+            currentTarget: win,
+            defaultPrevented: false,
+            _stopped: false,
+            preventDefault() { this.defaultPrevented = true; },
+            stopPropagation() { this._stopped = true; }
+        }, evt || {});
+        const list = (winListeners.get(e.type) || []).slice();
+        for (let i = 0; i < list.length && !e._stopped; i++) {
+            list[i].fn.call(win, e);
+        }
+        return !e.defaultPrevented;
+    };
+
+    return doc;
+}
+
 // --- HARNESS BUILDER & ENVIRONMENT SETUP ---
 function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     // 1. Globals
@@ -1410,37 +2062,8 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         clear() { this._data = {}; }
     };
 
-    // DOM Accessibility Announcer mock
-    const bodyClasses = new Set();
-    global.document = {
-        body: {
-            classList: {
-                toggle(cls, force) {
-                    if (force === undefined) {
-                        if (bodyClasses.has(cls)) {
-                            bodyClasses.delete(cls);
-                            return false;
-                        }
-                        bodyClasses.add(cls);
-                        return true;
-                    }
-                    if (force) bodyClasses.add(cls);
-                    else bodyClasses.delete(cls);
-                    return Boolean(force);
-                },
-                add(...classes) { classes.forEach(c => bodyClasses.add(c)); },
-                remove(...classes) { classes.forEach(c => bodyClasses.delete(c)); },
-                contains(cls) { return bodyClasses.has(cls); }
-            }
-        },
-        getElementById(id) {
-            return {
-                id,
-                textContent: '',
-                innerText: ''
-            };
-        }
-    };
+    // Lightweight Node DOM mock (#ui-overlay NOT mounted by default to preserve existing 367 tests)
+    global.document = createHeadlessDOM(global.window);
 
     // Audio Manager mock (SFX + Bande originale adaptative)
     const AudioManager = require(path.join(rootDir, 'src/managers/AudioManager.js'));
@@ -1532,6 +2155,12 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const { UIManager, uiManager } = require(path.join(rootDir, 'src/ui/UIManager.js'));
     const { ActionBar, ACTION_BAR_SLOTS } = require(path.join(rootDir, 'src/ui/ActionBar.js'));
     const { Minimap } = require(path.join(rootDir, 'src/ui/Minimap.js'));
+    const { HybridUIManager, hybridUI } = require(path.join(rootDir, 'src/ui/dom/HybridUIManager.js'));
+    const { TooltipController, tooltipController } = require(path.join(rootDir, 'src/ui/dom/TooltipController.js'));
+    const { ContextMenuController, contextMenuController } = require(path.join(rootDir, 'src/ui/dom/ContextMenuController.js'));
+    const { InventoryController, inventoryController } = require(path.join(rootDir, 'src/ui/dom/InventoryController.js'));
+    const { CraftingController, craftingController } = require(path.join(rootDir, 'src/ui/dom/CraftingController.js'));
+    const { InputContextController, inputContextController } = require(path.join(rootDir, 'src/ui/dom/InputContextController.js'));
     const ResourceNode = require(path.join(rootDir, 'src/objects/ResourceNode.js'));
     const Pickup = require(path.join(rootDir, 'src/objects/Pickup.js'));
     global.GameConfig = GameConfig;
@@ -1573,9 +2202,133 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     global.ActionBar = ActionBar;
     global.ACTION_BAR_SLOTS = ACTION_BAR_SLOTS;
     global.Minimap = Minimap;
+    global.HybridUIManager = HybridUIManager;
+    global.hybridUI = hybridUI;
+    global.TooltipController = TooltipController;
+    global.tooltipController = tooltipController;
+    global.ContextMenuController = ContextMenuController;
+    global.contextMenuController = contextMenuController;
+    global.InventoryController = InventoryController;
+    global.inventoryController = inventoryController;
+    global.CraftingController = CraftingController;
+    global.craftingController = craftingController;
+    global.InputContextController = InputContextController;
+    global.inputContextController = inputContextController;
     global.ResourceNode = ResourceNode;
     global.Pickup = Pickup;
     global.inputManager = new InputManager();
+
+    function resetHybridControllers(unmountOnly = false) {
+        if (hybridUI) {
+            if (hybridUI._isOpen && typeof hybridUI.closeMenu === 'function') {
+                hybridUI.closeMenu({ fromHud: true });
+            }
+            hybridUI._mounted = false;
+            hybridUI._overlayEl = null;
+            hybridUI._backdropEl = null;
+            hybridUI._modalEl = null;
+            hybridUI._isOpen = false;
+            hybridUI._activeType = null;
+            hybridUI._context = {};
+            hybridUI._previouslyFocusedElement = null;
+            hybridUI._globalBound = false;
+        }
+        if (tooltipController) {
+            tooltipController.hide();
+            tooltipController._el = null;
+            tooltipController._globalBound = false;
+        }
+        if (contextMenuController) {
+            contextMenuController.close({ silentSync: true });
+            contextMenuController._el = null;
+            contextMenuController._outsideBound = false;
+        }
+        if (inventoryController) {
+            inventoryController.cancelDrag();
+            inventoryController._containerEl = null;
+            inventoryController._bagGridHostEl = null;
+            inventoryController._equipColHostEl = null;
+            inventoryController._searchInputEl = null;
+            inventoryController._pointerListenersBound = false;
+            if (!unmountOnly) {
+                inventoryController.filter = 'all';
+                inventoryController.searchQuery = '';
+                inventoryController.selectedBagIndex = null;
+            }
+        }
+        if (craftingController) {
+            craftingController._containerEl = null;
+            craftingController._listHostEl = null;
+            craftingController._detailHostEl = null;
+            craftingController._searchInputEl = null;
+            craftingController._lastCraftedEquipCandidate = null;
+            craftingController._craftFeedback = null;
+            if (!unmountOnly) {
+                craftingController.selectedRecipeId = null;
+                craftingController.quantity = 1;
+                craftingController.searchQuery = '';
+                craftingController.onlyCraftable = false;
+            }
+        }
+        if (inputContextController) {
+            inputContextController._listenersBound = false;
+            inputContextController._lastKeyboardCaptured = null;
+            if (unmountOnly) {
+                inputContextController._deps = {};
+            }
+        }
+    }
+
+    function unmountHybridDOM() {
+        resetHybridControllers(true);
+        ['game-container', 'hybrid-tooltip', 'hybrid-context-menu'].forEach((id) => {
+            const node = global.document.getElementById(id);
+            if (node && node.parentNode) {
+                node.parentNode.removeChild(node);
+            }
+        });
+        if (global.document && global.document.body) {
+            global.document.activeElement = global.document.body;
+        }
+    }
+
+    function mountHybridDOM() {
+        unmountHybridDOM();
+        resetHybridControllers(false);
+
+        const gameContainer = global.document.createElement('div');
+        gameContainer.id = 'game-container';
+        gameContainer.setAttribute('aria-label', 'Zone de jeu interactive');
+        gameContainer.setAttribute('role', 'application');
+        gameContainer._mockRect = { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 };
+
+        const canvas = global.document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 600;
+        canvas.style.imageRendering = 'pixelated';
+        canvas.style.aspectRatio = '4 / 3';
+        canvas._mockRect = { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 };
+        gameContainer.appendChild(canvas);
+
+        const overlay = global.document.createElement('div');
+        overlay.id = 'ui-overlay';
+        overlay.className = 'hybrid-ui-overlay';
+        overlay.setAttribute('aria-live', 'off');
+        overlay._mockRect = { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 };
+        gameContainer.appendChild(overlay);
+
+        global.document.body.appendChild(gameContainer);
+        hybridUI.mount(overlay);
+        inputContextController.attach({
+            uiManager: global.uiManager,
+            inputManager: global.inputManager,
+            hybridUI,
+            contextMenuController
+        });
+        return { gameContainer, canvas, overlay };
+    }
+
+    resetHybridControllers(true);
 
     const mapsSource = fs.readFileSync(path.join(rootDir, 'src/maps/maps.js'), 'utf8');
     const MapsData = new Function(mapsSource + '; return MapsData;')();
@@ -1695,6 +2448,20 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         ActionBar,
         ACTION_BAR_SLOTS,
         Minimap,
+        HybridUIManager,
+        hybridUI,
+        TooltipController,
+        tooltipController,
+        ContextMenuController,
+        contextMenuController,
+        InventoryController,
+        inventoryController,
+        CraftingController,
+        craftingController,
+        InputContextController,
+        inputContextController,
+        mountHybridDOM,
+        unmountHybridDOM,
         ResourceNode,
         Pickup,
         MapsData,
