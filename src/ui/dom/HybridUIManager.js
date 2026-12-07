@@ -183,6 +183,7 @@ class HybridUIManager {
         backdrop.className = 'hybrid-modal-backdrop is-hidden';
         backdrop.hidden = true;
         backdrop.setAttribute('aria-hidden', 'true');
+        backdrop.inert = true;
         backdrop.addEventListener('pointerdown', (e) => {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             this._notifyDomInteraction();
@@ -574,6 +575,7 @@ class HybridUIManager {
         }
 
         if (this._backdropEl) {
+            this._backdropEl.inert = false;
             this._backdropEl.hidden = false;
             this._backdropEl.classList.remove('is-hidden');
             this._backdropEl.setAttribute('aria-hidden', 'false');
@@ -608,7 +610,39 @@ class HybridUIManager {
         this._activeType = null;
         this._context = {};
 
+        const prevFocus = this._previouslyFocusedElement;
+        this._previouslyFocusedElement = null;
+
+        // Déplace ou libère le focus hors de la modale AVANT aria-hidden="true" / hidden=true
+        // pour respecter WAI-ARIA et éviter l'avertissement Chromium "Blocked aria-hidden".
+        if (typeof document !== 'undefined') {
+            const isInsideBackdrop = (el) => Boolean(
+                el && this._backdropEl && (
+                    el === this._backdropEl ||
+                    (typeof this._backdropEl.contains === 'function' && this._backdropEl.contains(el))
+                )
+            );
+            const canRestorePrev = Boolean(
+                prevFocus &&
+                prevFocus !== document.body &&
+                prevFocus.isConnected !== false &&
+                !isInsideBackdrop(prevFocus) &&
+                typeof prevFocus.focus === 'function'
+            );
+            if (canRestorePrev) {
+                try {
+                    prevFocus.focus();
+                } catch (_) {}
+            }
+            if (isInsideBackdrop(document.activeElement) && typeof document.activeElement.blur === 'function') {
+                try {
+                    document.activeElement.blur();
+                } catch (_) {}
+            }
+        }
+
         if (this._backdropEl) {
+            this._backdropEl.inert = true;
             this._backdropEl.hidden = true;
             this._backdropEl.classList.add('is-hidden');
             this._backdropEl.setAttribute('aria-hidden', 'true');
@@ -637,13 +671,6 @@ class HybridUIManager {
                 }
             }
         }
-
-        if (this._previouslyFocusedElement && typeof this._previouslyFocusedElement.focus === 'function') {
-            try {
-                this._previouslyFocusedElement.focus();
-            } catch (_) {}
-        }
-        this._previouslyFocusedElement = null;
         return true;
     }
 

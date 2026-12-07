@@ -120,6 +120,7 @@ test('HU-00', 'Repository guardrails: asset lock, no JustDown in HUDScene, no "t
     // 3. index.html contains #game-container > #ui-overlay, hybrid-ui.css, and DOM scripts before main.js
     const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
     assert.ok(indexHtml.includes('href="src/ui/dom/hybrid-ui.css"'), 'index.html loads hybrid-ui.css');
+    assert.ok(/willReadFrequently:\s*true[\s\S]*phaser@3\.55\.2\/dist\/phaser\.min\.js/.test(indexHtml), 'Canvas2D willReadFrequently shim is loaded before Phaser 3.55.2');
     assert.ok(/id="game-container"[\s\S]*id="ui-overlay"/.test(indexHtml), '#ui-overlay mounted inside #game-container');
     assert.ok(/image-rendering:\s*pixelated/.test(indexHtml), 'canvas retains image-rendering: pixelated');
     assert.ok(/aspect-ratio:\s*4\s*\/\s*3/.test(indexHtml), 'canvas retains 4 / 3 aspect ratio');
@@ -241,12 +242,28 @@ test('HU-02', 'HUDScene.toggleMenu <-> HybridUIManager sync, focus trap, Escape/
     assert.strictEqual(window.uiManager.wasClickConsumed(), true, 'Closing menu consumes pointer click');
     assert.ok(env.announceLogs.some(m => /fermé/i.test(m)));
 
-    // Open again & close via DOM [X] button
+    // Open again & close via DOM [X] button (verify focus is released BEFORE aria-hidden="true")
     h.hudScene.toggleMenu('QUETES');
     assert.strictEqual(window.hybridUI.isOpen(), true);
     const closeBtn = document.querySelector('.hybrid-close-btn');
-    assert.ok(closeBtn);
+    const backdrop = document.querySelector('.hybrid-modal-backdrop');
+    assert.ok(closeBtn && backdrop);
+    closeBtn.focus();
+    let focusInsideAtAriaHidden = false;
+    const origSetAttr = backdrop.setAttribute.bind(backdrop);
+    backdrop.setAttribute = function(k, v) {
+        if (k === 'aria-hidden' && v === 'true') {
+            const act = document.activeElement;
+            if (act && (act === backdrop || backdrop.contains(act))) {
+                focusInsideAtAriaHidden = true;
+            }
+        }
+        return origSetAttr(k, v);
+    };
     closeBtn.click();
+    backdrop.setAttribute = origSetAttr;
+    assert.strictEqual(focusInsideAtAriaHidden, false, 'Focus must be released before setting aria-hidden="true" on modal backdrop');
+    assert.strictEqual(backdrop.inert, true, 'Closed modal backdrop is marked inert');
     assert.strictEqual(window.hybridUI.isOpen(), false);
     assert.strictEqual(h.hudScene.isMenuActive, false);
     assert.strictEqual(h.worldScene.isPaused, false);

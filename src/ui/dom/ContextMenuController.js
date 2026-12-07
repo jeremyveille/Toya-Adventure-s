@@ -83,6 +83,7 @@ class ContextMenuController {
         el.setAttribute('role', 'menu');
         el.setAttribute('aria-label', 'Menu contextuel');
         el.setAttribute('aria-hidden', 'true');
+        el.inert = true;
         el.hidden = true;
         el.style.pointerEvents = 'auto';
         el.style.position = 'fixed';
@@ -266,6 +267,7 @@ class ContextMenuController {
                 this._itemButtons.push(btn);
             });
 
+            el.inert = false;
             el.hidden = false;
             el.classList.remove('is-hidden');
             el.setAttribute('aria-hidden', 'false');
@@ -331,7 +333,37 @@ class ContextMenuController {
         this._openingEvent = null;
         this._unbindOutsideListeners();
 
+        const prevFocus = this._previouslyFocused;
+        this._previouslyFocused = null;
+
+        // Libère le focus hors du menu contextuel AVANT aria-hidden="true" / hidden=true
+        if (typeof document !== 'undefined') {
+            const isInsideMenu = (el) => Boolean(
+                el && this._el && (
+                    el === this._el ||
+                    (typeof this._el.contains === 'function' && this._el.contains(el))
+                )
+            );
+            if (
+                wasOpen && options && options.restoreFocus &&
+                prevFocus && prevFocus !== document.body &&
+                prevFocus.isConnected !== false &&
+                !isInsideMenu(prevFocus) &&
+                typeof prevFocus.focus === 'function'
+            ) {
+                try {
+                    prevFocus.focus();
+                } catch (_) {}
+            }
+            if (isInsideMenu(document.activeElement) && typeof document.activeElement.blur === 'function') {
+                try {
+                    document.activeElement.blur();
+                } catch (_) {}
+            }
+        }
+
         if (this._el) {
+            this._el.inert = true;
             this._el.hidden = true;
             this._el.classList.add('is-hidden');
             this._el.setAttribute('aria-hidden', 'true');
@@ -342,13 +374,6 @@ class ContextMenuController {
         if (!(options && options.silentSync)) {
             this._syncManagerState(false, []);
         }
-
-        if (wasOpen && options && options.restoreFocus && this._previouslyFocused && typeof this._previouslyFocused.focus === 'function') {
-            try {
-                this._previouslyFocused.focus();
-            } catch (_) {}
-        }
-        this._previouslyFocused = null;
     }
 }
 

@@ -7,6 +7,24 @@
     <meta name="description" content="Un jeu RPG 2.5D pixel-art dans le navigateur.">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230c151c'/%3E%3Cpath d='M8 2l5 3v4c0 3-2 4.5-5 5-3-.5-5-2-5-5V5l5-3z' fill='%236ea844' stroke='%23d4af37' stroke-width='1.2'/%3E%3Crect x='7' y='5' width='2' height='6' fill='%23fff6a1'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="src/ui/dom/hybrid-ui.css">
+    <script>
+        // Phaser 3.55.2 crée des contextes Canvas2D internes (MeasureText, CanvasFeatures, CanvasTexture)
+        // sans willReadFrequently: true (ajouté dans Phaser 3.60), ce qui génère des avertissements Chromium.
+        (function patchCanvas2DWillReadFrequently() {
+            if (typeof HTMLCanvasElement === 'undefined' || !HTMLCanvasElement.prototype) return;
+            const origGetContext = HTMLCanvasElement.prototype.getContext;
+            if (typeof origGetContext !== 'function') return;
+            HTMLCanvasElement.prototype.getContext = function(type, attributes) {
+                if (type === '2d') {
+                    const opts = (attributes && typeof attributes === 'object')
+                        ? Object.assign({ willReadFrequently: true }, attributes)
+                        : { willReadFrequently: true };
+                    return origGetContext.call(this, type, opts);
+                }
+                return origGetContext.call(this, type, attributes);
+            };
+        })();
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js" crossorigin="anonymous"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
@@ -412,6 +430,7 @@
 
         function showRgpdDialog() {
             previouslyFocusedElement = document.activeElement;
+            rgpdDialog.inert = false;
             rgpdDialog.style.display = 'flex';
             rgpdDialog.setAttribute('aria-hidden', 'false');
             rgpdDialog.focus();
@@ -419,9 +438,17 @@
         }
 
         function hideRgpdDialog() {
+            const active = document.activeElement;
+            if (previouslyFocusedElement && previouslyFocusedElement !== document.body && !rgpdDialog.contains(previouslyFocusedElement) && typeof previouslyFocusedElement.focus === 'function') {
+                previouslyFocusedElement.focus();
+            }
+            if (active && (active === rgpdDialog || rgpdDialog.contains(active)) && typeof active.blur === 'function') {
+                active.blur();
+            }
+            previouslyFocusedElement = null;
+            rgpdDialog.inert = true;
             rgpdDialog.style.display = 'none';
             rgpdDialog.setAttribute('aria-hidden', 'true');
-            if (previouslyFocusedElement) previouslyFocusedElement.focus();
         }
 
         if (localStorage.getItem('rpg_save_consent') === null) {
