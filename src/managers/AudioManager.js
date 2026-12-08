@@ -736,6 +736,64 @@ class AudioManager {
                 }
                 osc.start(now);
                 osc.stop(now + 0.06);
+            } else if (type === 'jump') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(480, now + 0.09);
+                gain.gain.setValueAtTime(0.08 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.005 * sfxScale), now + 0.095);
+                osc.start(now);
+                osc.stop(now + 0.095);
+            } else if (type === 'land') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(125, now);
+                osc.frequency.exponentialRampToValueAtTime(55, now + 0.06);
+                gain.gain.setValueAtTime(0.075 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.004 * sfxScale), now + 0.065);
+                osc.start(now);
+                osc.stop(now + 0.065);
+            } else if (type === 'climb') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.045);
+                gain.gain.setValueAtTime(0.04 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.004 * sfxScale), now + 0.045);
+                osc.start(now);
+                osc.stop(now + 0.045);
+            } else if (type === 'lever') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.setValueAtTime(520, now + 0.05);
+                gain.gain.setValueAtTime(0.095 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.008 * sfxScale), now + 0.13);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            } else if (type === 'door_open') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.setValueAtTime(270, now + 0.09);
+                osc.frequency.setValueAtTime(420, now + 0.18);
+                gain.gain.setValueAtTime(0.11 * sfxScale, now);
+                gain.gain.linearRampToValueAtTime(0.005 * sfxScale, now + 0.30);
+                osc.start(now);
+                osc.stop(now + 0.30);
+            } else if (type === 'checkpoint') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523, now);
+                osc.frequency.setValueAtTime(784, now + 0.08);
+                osc.frequency.setValueAtTime(1046, now + 0.16);
+                gain.gain.setValueAtTime(0.095 * sfxScale, now);
+                gain.gain.linearRampToValueAtTime(0.005 * sfxScale, now + 0.28);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            } else if (type === 'trap') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(85, now + 0.10);
+                gain.gain.setValueAtTime(0.09 * sfxScale, now);
+                gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, 0.006 * sfxScale), now + 0.105);
+                osc.start(now);
+                osc.stop(now + 0.105);
             }
         } catch (_) {
             // Safe no-op in headless or restricted audio environments

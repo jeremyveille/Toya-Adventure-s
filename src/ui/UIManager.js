@@ -13,6 +13,7 @@ class UIManager {
         this._regions = new Map();
         this._hudScene = null;
         this._worldScene = null;
+        this._platformerScene = null;
         this._consumedUntilMs = 0;
         this._modalStack = [];
     }
@@ -40,7 +41,8 @@ class UIManager {
                     hybridUI: window.hybridUI,
                     contextMenuController: window.contextMenuController,
                     hudScene: this._hudScene,
-                    worldScene: this._worldScene
+                    worldScene: this._worldScene,
+                    platformerScene: this._platformerScene
                 });
             }
         }
@@ -48,6 +50,9 @@ class UIManager {
 
     attachWorldScene(scene) {
         this._worldScene = scene || null;
+        if (scene) {
+            this._platformerScene = null;
+        }
         if (typeof window !== 'undefined' && window.cursorManager && typeof window.cursorManager.attachCanvas === 'function') {
             window.cursorManager.attachCanvas(scene);
         }
@@ -58,10 +63,32 @@ class UIManager {
                 hybridUI: window.hybridUI,
                 contextMenuController: window.contextMenuController,
                 hudScene: this._hudScene,
-                worldScene: this._worldScene
+                worldScene: this._worldScene,
+                platformerScene: this._platformerScene
             });
         }
         this.applyAccessibility(scene);
+    }
+
+    attachPlatformerScene(scene) {
+        this._platformerScene = scene || null;
+        if (typeof window !== 'undefined' && window.cursorManager && typeof window.cursorManager.attachCanvas === 'function') {
+            window.cursorManager.attachCanvas(scene);
+        }
+        if (typeof window !== 'undefined' && window.inputContextController && typeof window.inputContextController.attach === 'function') {
+            window.inputContextController.attach({
+                uiManager: this,
+                inputManager: window.inputManager,
+                hybridUI: window.hybridUI,
+                contextMenuController: window.contextMenuController,
+                hudScene: this._hudScene,
+                worldScene: this._worldScene,
+                platformerScene: this._platformerScene
+            });
+        }
+        if (scene) {
+            this.applyAccessibility(scene);
+        }
     }
 
     registerRegion(id, rectOrGetter) {
@@ -164,7 +191,10 @@ class UIManager {
         if (!gs || !gs.accessibility) return;
         const acc = gs.accessibility;
 
-        const ws = worldScene || this._worldScene;
+        const activeDefault = (this._hudScene && this._hudScene._platformerMode && this._platformerScene)
+            ? this._platformerScene
+            : this._worldScene;
+        const ws = worldScene || activeDefault;
         if (ws && ws.cameras && ws.cameras.main) {
             const cam = ws.cameras.main;
             const zoom = typeof acc.cameraZoom === 'number' && Number.isFinite(acc.cameraZoom)

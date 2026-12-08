@@ -12,8 +12,8 @@ const config = {
     },
     // Le jeu démarre avec WorldScene (ou CharacterShowcaseScene si ?showcase=characters|bestiary)
     scene: (typeof window !== 'undefined' && window.location && /[?&]showcase=(characters|bestiary)/.test(window.location.search))
-        ? [ CharacterShowcaseScene, WorldScene, BattleScene, UIScene, HUDScene ]
-        : [ WorldScene, BattleScene, UIScene, HUDScene, CharacterShowcaseScene ],
+        ? [ CharacterShowcaseScene, WorldScene, PlatformerScene, BattleScene, UIScene, HUDScene ]
+        : [ WorldScene, PlatformerScene, BattleScene, UIScene, HUDScene, CharacterShowcaseScene ],
     input: {
         gamepad: true
     },

@@ -63,6 +63,7 @@ class WorldScene extends Phaser.Scene {
             : null;
         this.targetMapName = safeData.map || savedMap || (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__) || "Village";
         this.spawnOverride = safeData.spawn || null;
+        this._fromPlatformer = Boolean(safeData.fromPlatformer);
         this.isDead = false;
         this._isTransitioning = false;
     }
@@ -208,6 +209,9 @@ class WorldScene extends Phaser.Scene {
         const width = layout[0].length;
 
         this.physics.world.setBounds(0, 0, width * ts, height * ts);
+        if (this.physics.world.gravity) {
+            this.physics.world.gravity.y = 0;
+        }
 
         this.walls = this.physics.add.staticGroup();
         this.interactiveZones = this.physics.add.staticGroup();
@@ -235,6 +239,45 @@ class WorldScene extends Phaser.Scene {
         this.depthSortSystem = (typeof DepthSortSystem !== 'undefined') ? new DepthSortSystem(this) : null;
         this.depthSort = this.depthSortSystem;
         this.interactionManager = (typeof InteractionManager !== 'undefined') ? new InteractionManager(this) : null;
+        if (this.interactionManager && typeof this.interactionManager.pickWorldTarget === 'function') {
+            const origPickWorldTarget = this.interactionManager.pickWorldTarget.bind(this.interactionManager);
+            this.interactionManager.pickWorldTarget = (wx, wy, sc = this.interactionManager.scene) => {
+                const picked = origPickWorldTarget(wx, wy, sc);
+                if (picked && picked.kind !== 'resource' && picked.kind !== 'door') {
+                    return picked;
+                }
+                const targetScene = sc || this;
+                if (targetScene && targetScene.interactiveZones && typeof targetScene.interactiveZones.getChildren === 'function') {
+                    const zones = targetScene.interactiveZones.getChildren();
+                    let bestPassageZone = null;
+                    let bestDist = Infinity;
+                    for (let i = 0; i < zones.length; i++) {
+                        const z = zones[i];
+                        if (!z || z.active === false || !z.platformerPassageData) continue;
+                        const d = Math.hypot(wx - z.x, wy - (z.y - 12));
+                        if (d <= 44 && d < bestDist) {
+                            bestDist = d;
+                            bestPassageZone = z;
+                        }
+                    }
+                    if (bestPassageZone) {
+                        const passage = bestPassageZone.platformerPassageData;
+                        return {
+                            kind: 'platformer_entrance',
+                            target: bestPassageZone,
+                            x: bestPassageZone.x,
+                            y: bestPassageZone.y,
+                            cursor: 'open',
+                            interactRange: passage.interactionRadius || 76,
+                            highlightRadius: 28,
+                            label: passage.name || 'Descendre dans les profondeurs',
+                            canInteract: true
+                        };
+                    }
+                }
+                return picked;
+            };
+        }
         this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap)
             ? new AmbientLifeSystem(this, { worldWidth: width * ts, worldHeight: height * ts })
             : null;
@@ -487,6 +530,9 @@ class WorldScene extends Phaser.Scene {
         }
         if (Array.isArray(this.currentMapData.extraDoors)) {
             this.currentMapData.extraDoors.forEach(dr => this.createExtraDoor(dr, ts));
+        }
+        if (Array.isArray(this.currentMapData.platformerPassages)) {
+            this.currentMapData.platformerPassages.forEach(p => this.createPlatformerPassage(p, ts));
         }
         if (Array.isArray(this.currentMapData.waterfalls)) {
             this.currentMapData.waterfalls.forEach(wf => this.createWaterfall(wf, ts));
@@ -779,6 +825,9 @@ class WorldScene extends Phaser.Scene {
         }
         this.updateDiscovery(true);
         this._syncWorldMusic();
+        if (this._fromPlatformer && this.cameras && this.cameras.main && typeof this.cameras.main.fadeIn === 'function') {
+            this.cameras.main.fadeIn(300, 0, 0, 0);
+        }
     }
 
     _syncWorldMusic(dangerLevelOverride = null) {
@@ -1850,6 +1899,170 @@ class WorldScene extends Phaser.Scene {
         };
         this.doorGroup.add(zone);
         return zone;
+    }
+
+    _ensurePlatformerHatchTextures(ts = 64, entryKey = 'prop_ladder_hatch_down', returnKey = 'prop_ladder_hatch_up') {
+        if (!this.textures || typeof this.textures.exists !== 'function' || !this.make || typeof this.make.graphics !== 'function') {
+            return;
+        }
+        if (!this.textures.exists(entryKey) && !this.textures.exists('tex_ladder_hatch_down_fb')) {
+            const gDown = this.make.graphics({ x: 0, y: 0, add: false });
+            gDown.fillStyle(0x1a1418, 1);
+            gDown.fillRect(10, 12, ts - 20, ts - 20);
+            gDown.fillStyle(0x546e7a, 1);
+            gDown.fillRect(12, 14, ts - 24, ts - 24);
+            gDown.fillStyle(0x140d0c, 1);
+            gDown.fillRect(18, 20, ts - 36, ts - 34);
+            gDown.fillStyle(0xc68b59, 1);
+            gDown.fillRect(22, 20, 4, ts - 34);
+            gDown.fillRect(ts - 26, 20, 4, ts - 34);
+            for (let ry = 24; ry < ts - 18; ry += 8) {
+                gDown.fillRect(22, ry, ts - 44, 3);
+            }
+            gDown.lineStyle(2, 0x4fc3f7, 0.9);
+            gDown.strokeRect(12, 14, ts - 24, ts - 24);
+            gDown.generateTexture('tex_ladder_hatch_down_fb', ts, ts);
+            if (typeof gDown.destroy === 'function') gDown.destroy();
+        }
+        if (!this.textures.exists(returnKey) && !this.textures.exists('tex_ladder_hatch_up_fb')) {
+            const gUp = this.make.graphics({ x: 0, y: 0, add: false });
+            gUp.fillStyle(0x1a1418, 1);
+            gUp.fillRect(10, 12, ts - 20, ts - 20);
+            gUp.fillStyle(0x607d8b, 1);
+            gUp.fillRect(12, 14, ts - 24, ts - 24);
+            gUp.fillStyle(0x37474f, 1);
+            gUp.fillRect(18, 22, ts - 36, ts - 36);
+            gUp.fillStyle(0xc68b59, 1);
+            gUp.fillRect(22, 14, 4, ts - 32);
+            gUp.fillRect(ts - 26, 14, 4, ts - 32);
+            for (let ry = 18; ry < ts - 22; ry += 8) {
+                gUp.fillRect(22, ry, ts - 44, 3);
+            }
+            gUp.lineStyle(2, 0xd4a438, 0.85);
+            gUp.strokeRect(12, 14, ts - 24, ts - 24);
+            gUp.generateTexture('tex_ladder_hatch_up_fb', ts, ts);
+            if (typeof gUp.destroy === 'function') gUp.destroy();
+        }
+    }
+
+    createPlatformerPassage(passage, ts = 64) {
+        if (!passage || !this.add) return null;
+        const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
+        const entryKey = passage.texture || 'prop_ladder_hatch_down';
+        const returnKey = passage.returnTexture || 'prop_ladder_hatch_up';
+        if (!hasTex(entryKey) || !hasTex(returnKey)) {
+            this._ensurePlatformerHatchTextures(ts, entryKey, returnKey);
+        }
+
+        const ex = passage.tileX * ts + ts / 2;
+        const ey = passage.tileY * ts + ts / 2;
+        const entryTex = hasTex(entryKey) ? entryKey : 'tex_ladder_hatch_down_fb';
+
+        const entrySprite = this.add.sprite(ex, ey + ts * 0.12, entryTex);
+        entrySprite.setOrigin(0.5, 0.85);
+        this._applyDepth(entrySprite, 0, { baseY: ey + ts * 0.12 });
+
+        if (typeof this.add.graphics === 'function') {
+            const runeRing = this.add.graphics();
+            runeRing.lineStyle(2, 0x4fc3f7, 0.65);
+            runeRing.strokeEllipse(Math.round(ex), Math.round(ey + ts * 0.08), 52, 26);
+            runeRing.setDepth(Math.floor(ey + ts * 0.08) - 0.3);
+            const reduced = Boolean(window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
+            if (!reduced && this.tweens && typeof this.tweens.add === 'function') {
+                this.tweens.add({ targets: runeRing, alpha: 0.3, duration: 1100, yoyo: true, repeat: -1 });
+            }
+        }
+
+        const zone = this.add.zone(ex, ey, ts * 1.3, ts * 1.3);
+        if (this.physics && this.physics.add) {
+            this.physics.add.existing(zone, true);
+        }
+        zone.platformerPassageData = passage;
+        zone.sprite = entrySprite;
+        if (this.interactiveZones) {
+            this.interactiveZones.add(zone);
+        }
+
+        if (this.interactionManager) {
+            this.interactionManager.register(zone, {
+                id: passage.id || 'platformer_passage',
+                type: 'use',
+                radius: passage.interactionRadius || 76,
+                priority: 3,
+                label: passage.name || 'Descendre dans les profondeurs',
+                onInteract: () => this.enterPlatformerDungeon(passage)
+            });
+        }
+
+        if (typeof passage.returnTileX === 'number' && typeof passage.returnTileY === 'number') {
+            const rx = passage.returnTileX * ts + ts / 2;
+            const ry = passage.returnTileY * ts + ts / 2;
+            const retTex = hasTex(returnKey) ? returnKey : 'tex_ladder_hatch_up_fb';
+            const retSprite = this.add.sprite(rx, ry + ts * 0.12, retTex);
+            retSprite.setOrigin(0.5, 0.85);
+            this._applyDepth(retSprite, 0, { baseY: ry + ts * 0.12 });
+
+            const retZone = this.add.zone(rx, ry, ts * 1.15, ts * 1.15);
+            if (this.physics && this.physics.add) {
+                this.physics.add.existing(retZone, true);
+            }
+            retZone.signText = 'Escalier de remontée depuis les Profondeurs Oubliées.';
+            retZone.examineData = {
+                id: `${passage.id || 'platformer'}_return`,
+                title: 'Escalier de remontée',
+                text: 'Escalier de remontée depuis les Profondeurs Oubliées.'
+            };
+            retZone.sprite = retSprite;
+            if (this.interactiveZones) {
+                this.interactiveZones.add(retZone);
+            }
+            if (this.interactionManager) {
+                this.interactionManager.register(retZone, {
+                    id: retZone.examineData.id,
+                    type: 'examine',
+                    radius: 72,
+                    priority: 1,
+                    label: 'Examiner la remontée',
+                    onInteract: () => this._handleExamineInteraction(retZone.examineData)
+                });
+            }
+        }
+
+        return zone;
+    }
+
+    enterPlatformerDungeon(passage) {
+        if (this._isTransitioning || !passage) return false;
+        this._isTransitioning = true;
+        this._isHoldingMove = false;
+        this.pendingAction = null;
+        if (this.player) {
+            this.player.active = false;
+            if (typeof this.player.clearMovePath === 'function') this.player.clearMovePath();
+            if (typeof this.player.setVelocity === 'function') this.player.setVelocity(0);
+        }
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('step_stone');
+        }
+        if (typeof window !== 'undefined' && window.gameState && typeof window.gameState.save === 'function') {
+            window.gameState.save();
+        }
+        const payload = {
+            dungeonId: passage.dungeonId || 'forgotten_depths',
+            returnMap: this.targetMapName || 'AncientSanctuary',
+            returnSpawn: passage.returnSpawn || { x: 4.0, y: 3.1 }
+        };
+        if (this.cameras && this.cameras.main && typeof this.cameras.main.fadeOut === 'function') {
+            this.cameras.main.fadeOut(300, 0, 0, 0);
+        }
+        if (this.time && typeof this.time.delayedCall === 'function') {
+            this.time.delayedCall(300, () => {
+                this.scene.start('PlatformerScene', payload);
+            });
+        } else {
+            this.scene.start('PlatformerScene', payload);
+        }
+        return true;
     }
 
     createWaterfall(wf, ts) {
@@ -2931,6 +3144,8 @@ class WorldScene extends Phaser.Scene {
             this._handleSteleInteraction(interactiveZone.steleData, interactiveZone.sprite);
         } else if (interactiveZone.altarData) {
             this._handleAltarInteraction(interactiveZone.altarData, interactiveZone.sprite);
+        } else if (interactiveZone.platformerPassageData) {
+            this.enterPlatformerDungeon(interactiveZone.platformerPassageData);
         } else if (interactiveZone.examineData || interactiveZone.signText) {
             this._handleExamineInteraction(interactiveZone.examineData || {
                 title: 'Panneau',
@@ -3866,6 +4081,25 @@ class WorldScene extends Phaser.Scene {
                 if (cm) {
                     cm.setCursor(picked.cursor || 'normal');
                     cm.setHoverTarget(this, picked);
+                    if (cm._hoverLabel) {
+                        if (picked.kind === 'platformer_entrance') {
+                            const cam = this.cameras && this.cameras.main;
+                            const zoom = (cam && typeof cam.zoom === 'number' && cam.zoom > 0) ? cam.zoom : 1;
+                            const rawW = (typeof cm._hoverLabel.width === 'number' && cm._hoverLabel.width > 16)
+                                ? cm._hoverLabel.width
+                                : ((picked.label ? picked.label.length : 28) * 8 + 10);
+                            const halfW = rawW * 0.5;
+                            const worldRightLimit = (cam && typeof cam.getWorldPoint === 'function')
+                                ? cam.getWorldPoint(646, 0).x
+                                : (cam ? (cam.scrollX + 400 + (646 - 400) / zoom) : 646);
+                            const lx = Math.min(Math.round(picked.x), Math.round(worldRightLimit - halfW));
+                            const ly = Math.round(picked.y + 34);
+                            if (typeof cm._hoverLabel.setOrigin === 'function') cm._hoverLabel.setOrigin(0.5, 0);
+                            if (typeof cm._hoverLabel.setPosition === 'function') cm._hoverLabel.setPosition(lx, ly);
+                        } else if (typeof cm._hoverLabel.setOrigin === 'function') {
+                            cm._hoverLabel.setOrigin(0.5, 1);
+                        }
+                    }
                 }
             } else {
                 const walkable = !this.pathfinding || this.pathfinding.isWalkableWorld(wp.x, wp.y);
@@ -3933,7 +4167,7 @@ class WorldScene extends Phaser.Scene {
         const picked = this.interactionManager && typeof this.interactionManager.pickWorldTarget === 'function'
             ? this.interactionManager.pickWorldTarget(worldX, worldY, this)
             : null;
-        const peacefulInteractiveKinds = ['npc', 'workbench', 'chest', 'sign', 'door', 'pickup', 'altar', 'gate', 'resource'];
+        const peacefulInteractiveKinds = ['npc', 'workbench', 'chest', 'sign', 'door', 'pickup', 'altar', 'gate', 'resource', 'platformer_entrance'];
         const hasPointerEvent = Boolean(pointer && pointer.event);
         const wantsContextMenu = Boolean(
             (pointer && pointer.contextMenu === true) ||
@@ -4259,6 +4493,15 @@ class WorldScene extends Phaser.Scene {
             if (tgt && tgt.doorData) {
                 this.enterDoor(this.player, tgt);
                 return true;
+            }
+            return false;
+        }
+
+        if (act.kind === 'platformer_entrance') {
+            this.pendingAction = null;
+            this.player.clearMovePath();
+            if (tgt && tgt.platformerPassageData) {
+                return this.enterPlatformerDungeon(tgt.platformerPassageData);
             }
             return false;
         }

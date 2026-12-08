@@ -15,6 +15,7 @@ class InputContextController {
         this._deps = {};
         this._listenersBound = false;
         this._lastKeyboardCaptured = null;
+        this._lastDomPointerDownAt = 0;
         this._boundFocusIn = null;
         this._boundFocusOut = null;
         this._boundWindowBlur = null;
@@ -44,9 +45,28 @@ class InputContextController {
 
     _getWorldScene() {
         const ui = this._getUiManager();
+        const hud = this._getHudScene();
+        if (hud && hud._platformerMode && hud._platformerScene) {
+            return hud._platformerScene;
+        }
+        if (this._deps.platformerScene) {
+            const ps = this._deps.platformerScene;
+            const psActive = ps.sys && typeof ps.sys.isActive === 'function'
+                ? ps.sys.isActive()
+                : Boolean(hud && hud._platformerMode);
+            if (psActive) return ps;
+        }
+        if (ui && ui._platformerScene && hud && hud._platformerMode) {
+            return ui._platformerScene;
+        }
+        if (hud && hud.scene && typeof hud.scene.get === 'function') {
+            const ps = hud.scene.get('PlatformerScene');
+            if (ps && typeof hud.scene.isActive === 'function' && hud.scene.isActive('PlatformerScene')) {
+                return ps;
+            }
+        }
         if (this._deps.worldScene) return this._deps.worldScene;
         if (ui && ui._worldScene) return ui._worldScene;
-        const hud = this._getHudScene();
         if (hud && hud.scene && typeof hud.scene.get === 'function') {
             return hud.scene.get('WorldScene');
         }
@@ -60,9 +80,12 @@ class InputContextController {
         };
         addScene(this._getWorldScene());
         addScene(this._getHudScene());
+        addScene(this._deps.worldScene);
+        addScene(this._deps.platformerScene);
         const ui = this._getUiManager();
         if (ui) {
             addScene(ui._worldScene);
+            addScene(ui._platformerScene);
             addScene(ui._hudScene);
         }
         if (typeof window !== 'undefined' && window.Phaser && Array.isArray(window.Phaser.GAMES)) {
@@ -127,6 +150,10 @@ class InputContextController {
             Object.assign(this._deps, deps);
         }
 
+        if (this._listenersBound && deps && deps.forceRebind) {
+            this.detach();
+        }
+
         if (!this._listenersBound && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
             this._boundFocusIn = (e) => {
                 const target = (e && e.target) ? e.target : document.activeElement;
@@ -161,6 +188,7 @@ class InputContextController {
             document.addEventListener('focusin', this._boundFocusIn, true);
             document.addEventListener('focusout', this._boundFocusOut, true);
             document.addEventListener('pointerdown', this._boundOverlayPointerDown, true);
+            document.addEventListener('mousedown', this._boundOverlayPointerDown, true);
             if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
                 window.addEventListener('blur', this._boundWindowBlur);
             }
@@ -168,6 +196,31 @@ class InputContextController {
         }
 
         this._syncPhaserKeyboardCapture(this.isDomInputCaptured());
+        return this;
+    }
+
+    /**
+     * Détache proprement les écouteurs DOM/fenêtre.
+     */
+    detach() {
+        if (!this._listenersBound) return this;
+        if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+            if (this._boundFocusIn) document.removeEventListener('focusin', this._boundFocusIn, true);
+            if (this._boundFocusOut) document.removeEventListener('focusout', this._boundFocusOut, true);
+            if (this._boundOverlayPointerDown) {
+                document.removeEventListener('pointerdown', this._boundOverlayPointerDown, true);
+                document.removeEventListener('mousedown', this._boundOverlayPointerDown, true);
+            }
+        }
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function' && this._boundWindowBlur) {
+            window.removeEventListener('blur', this._boundWindowBlur);
+        }
+        this._boundFocusIn = null;
+        this._boundFocusOut = null;
+        this._boundWindowBlur = null;
+        this._boundOverlayPointerDown = null;
+        this._listenersBound = false;
+        this._lastDomPointerDownAt = 0;
         return this;
     }
 
@@ -203,17 +256,30 @@ class InputContextController {
     }
 
     /**
+     * Indique si un clic DOM récent sur l'overlay a déjà consommé le pointeur.
+     */
+    wasDomClickConsumed(windowMs = 180) {
+        return Boolean(this._lastDomPointerDownAt > 0 && (Date.now() - this._lastDomPointerDownAt) < windowMs);
+    }
+
+    /**
      * Empêche un clic ou glisser DOM de fuiter vers WorldScene ou InputManager.
      */
     notifyDomPointerInteraction() {
+        this._lastDomPointerDownAt = Date.now();
         const ui = this._getUiManager();
         if (ui && typeof ui.consumePointerClick === 'function') {
             ui.consumePointerClick(180);
         }
-        const ws = this._getWorldScene();
-        if (ws) {
-            ws._isHoldingMove = false;
-        }
+        [
+            this._getWorldScene(),
+            this._deps.worldScene,
+            this._deps.platformerScene,
+            ui && ui._worldScene,
+            ui && ui._platformerScene
+        ].forEach((sc) => {
+            if (sc) sc._isHoldingMove = false;
+        });
         const im = this._getInputManager();
         if (im && im._mouseState) {
             im._mouseState.leftJustDown = false;
@@ -251,6 +317,8 @@ class InputContextController {
             msg = picked.canInteract === false ? 'Ce coffre a déjà été pillé.' : 'Un coffre scellé contenant peut-être un trésor.';
         } else if (picked.kind === 'altar') {
             msg = "Autel runique ancien vibrant d'énergie.";
+        } else if (picked.kind === 'platformer_entrance') {
+            msg = `${picked.label || 'Passage souterrain'} — Descente vers le donjon en vue latérale.`;
         }
         this._notify(msg, 'info', 2200);
         this._announce(msg);
@@ -348,6 +416,16 @@ class InputContextController {
                         }
                     });
                 }
+            } else if (kind === 'platformer_entrance') {
+                opts.push({
+                    label: 'Descendre',
+                    variant: 'forest',
+                    onClick: () => {
+                        if (ws && typeof ws.startSmartInteraction === 'function') {
+                            ws.startSmartInteraction(picked);
+                        }
+                    }
+                });
             } else {
                 // door | altar | gate | pickup | sign
                 if (picked.canInteract !== false) {

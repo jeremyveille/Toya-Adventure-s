@@ -125,9 +125,18 @@ class ActionBar {
                 hitZone
             };
 
+            const isBlockedByDom = () => {
+                if (typeof window === 'undefined' || !window.inputContextController) return false;
+                const icc = window.inputContextController;
+                const blocking = typeof icc.isDomBlockingWorldInput === 'function' && icc.isDomBlockingWorldInput();
+                const consumed = typeof icc.wasDomClickConsumed === 'function' && icc.wasDomClickConsumed();
+                return Boolean(blocking || consumed);
+            };
+
             if (hitZone && typeof hitZone.setInteractive === 'function') {
                 hitZone.setInteractive({ useHandCursor: true });
                 hitZone.on('pointerover', (pointer) => {
+                    if (isBlockedByDom()) return;
                     slotEntry.hovered = true;
                     this._drawSlotBg(slotEntry, false);
                     if (typeof window !== 'undefined' && window.tooltipManager) {
@@ -146,6 +155,7 @@ class ActionBar {
                     }
                 });
                 hitZone.on('pointerdown', (pointer, lx, ly, event) => {
+                    if (isBlockedByDom()) return;
                     if (event && typeof event.stopPropagation === 'function') event.stopPropagation();
                     if (typeof window !== 'undefined' && window.uiManager) {
                         window.uiManager.consumePointerClick(160);
@@ -203,10 +213,32 @@ class ActionBar {
         return { title: cfg.name, lines };
     }
 
+    _getActiveGameplayScene() {
+        if (this.scene && this.scene._platformerMode && this.scene._platformerScene) {
+            return this.scene._platformerScene;
+        }
+        const ui = (typeof window !== 'undefined' && window.uiManager) ? window.uiManager : null;
+        if (this.scene && this.scene.scene && typeof this.scene.scene.get === 'function') {
+            const ps = this.scene.scene.get('PlatformerScene');
+            const psActive = ps && (
+                (typeof this.scene.scene.isActive === 'function' && this.scene.scene.isActive('PlatformerScene')) ||
+                (ps.sys && typeof ps.sys.isActive === 'function' && ps.sys.isActive())
+            );
+            if (psActive) return ps;
+        }
+        if (ui && ui._platformerScene && (!this.scene || this.scene._platformerMode)) {
+            const ps = ui._platformerScene;
+            const psActive = ps.sys && typeof ps.sys.isActive === 'function' ? ps.sys.isActive() : (ps.active !== false);
+            if (psActive) return ps;
+        }
+        if (this.scene && this.scene.scene && typeof this.scene.scene.get === 'function') {
+            return this.scene.scene.get('WorldScene');
+        }
+        return (ui && ui._worldScene) || null;
+    }
+
     activateSlot(skillId) {
-        const ws = (this.scene && this.scene.scene && typeof this.scene.scene.get === 'function')
-            ? this.scene.scene.get('WorldScene')
-            : null;
+        const ws = this._getActiveGameplayScene();
         if (skillId === 'heal') {
             if (this.scene && typeof this.scene._tryUseBestHeal === 'function') {
                 return this.scene._tryUseBestHeal();
@@ -221,9 +253,7 @@ class ActionBar {
 
     update() {
         if (!this.visible || !this.cooldownGraphics) return;
-        const ws = (this.scene && this.scene.scene && typeof this.scene.scene.get === 'function')
-            ? this.scene.scene.get('WorldScene')
-            : null;
+        const ws = this._getActiveGameplayScene();
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const inv = (gs && Array.isArray(gs.inventory)) ? gs.inventory : [];
 

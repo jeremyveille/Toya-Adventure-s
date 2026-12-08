@@ -83,6 +83,7 @@ class HUDScene extends Phaser.Scene {
         if (this.dialogueClickZone && typeof this.dialogueClickZone.setInteractive === 'function') {
             this.dialogueClickZone.setInteractive({ useHandCursor: true });
             this.dialogueClickZone.on('pointerdown', (ptr, lx, ly, evt) => {
+                if (this._isDomPointerBlocked()) return;
                 if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
                 if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(180);
                 if (this.isDialogueActive) {
@@ -159,6 +160,14 @@ class HUDScene extends Phaser.Scene {
         this._defeatModalObjects = [];
         this._hudToolbarButtons = [];
         this._hudTopButtons = [];
+        this._platformerMode = false;
+        this._platformerScene = null;
+        this._boundGameplayScene = null;
+        this._platformerStatusBg = null;
+        this._platformerStatusTitle = null;
+        this._platformerCheckpointText = null;
+        this._platformerAssistBtn = null;
+        this._platformerJumpBtn = null;
 
         this.mapOverlayGraphics = this.add.graphics().setDepth(31);
         this.mapOverlayGraphics.setVisible(false);
@@ -186,11 +195,13 @@ class HUDScene extends Phaser.Scene {
             if (typeof this.hudPortrait.setInteractive === 'function') {
                 this.hudPortrait.setInteractive({ useHandCursor: true });
                 this.hudPortrait.on('pointerdown', (p, lx, ly, evt) => {
+                    if (this._isDomPointerBlocked()) return;
                     if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
                     if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(160);
                     this.toggleMenu('PERSONNAGE');
                 });
                 this.hudPortrait.on('pointerover', (p) => {
+                    if (this._isDomPointerBlocked()) return;
                     if (typeof window !== 'undefined' && window.tooltipManager) {
                         window.tooltipManager.show(p ? p.x : 60, p ? p.y + 12 : 80, {
                             title: 'Toya — Fiche Héros',
@@ -239,8 +250,9 @@ class HUDScene extends Phaser.Scene {
         }).setOrigin(0.5, 0).setDepth(13);
         this.targetCloseBtn = (typeof window !== 'undefined' && window.themeManager)
             ? window.themeManager.createButton(this, 502, 14, 16, 16, 'X', () => {
-                const ws = this.scene && this.scene.get('WorldScene');
-                if (ws && typeof ws.cancelPendingAction === 'function') ws.cancelPendingAction('ground_click');
+                const gsScene = this._getActiveGameplayScene();
+                if (gsScene && typeof gsScene.cancelPendingAction === 'function') gsScene.cancelPendingAction('ground_click');
+                if (gsScene && typeof gsScene.selectCombatTarget === 'function') gsScene.selectCombatTarget(null);
             }, { depth: 14, fontSize: 7, variant: 'close', tooltip: { title: 'Désengager', lines: ['Annule le ciblage en cours.'] } })
             : null;
         this._setTargetFrameVisible(false);
@@ -341,6 +353,7 @@ class HUDScene extends Phaser.Scene {
         }
         if (typeof this.hudAudioText.on === 'function') {
             this.hudAudioText.on('pointerdown', (p, lx, ly, evt) => {
+                if (this._isDomPointerBlocked()) return;
                 if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
                 if (typeof window !== 'undefined' && window.uiManager) window.uiManager.consumePointerClick(160);
                 this.toggleAudioMute();
@@ -434,22 +447,20 @@ class HUDScene extends Phaser.Scene {
             });
         }
 
-        // Écouteurs globaux WorldScene
+        // Écouteurs globaux WorldScene / PlatformerScene (12 événements)
         const worldScene = this.scene.get('WorldScene');
-        this._boundWorldScene = worldScene;
-        if (worldScene && worldScene.events) {
-            worldScene.events.on('StartDialogue', this.showDialogue, this);
-            worldScene.events.on('DiscoveryBanner', this.showDiscoveryBanner, this);
-            worldScene.events.on('ZoneChanged', this.onZoneChanged, this);
-            worldScene.events.on('PromptUpdate', this.updateContextPrompt, this);
-            worldScene.events.on('InventoryUpdated', this._markHudAndObjectiveDirty, this);
-            worldScene.events.on('QuestUpdated', this._markHudAndObjectiveDirty, this);
-            worldScene.events.on('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
-            worldScene.events.on('HudDirty', this._markHudAndObjectiveDirty, this);
-            worldScene.events.on('OpenWorkbench', this.openWorkbench, this);
-            worldScene.events.on('OpenShop', this.openShop, this);
-            worldScene.events.on('TargetSelected', this._onTargetSelected, this);
-            worldScene.events.on('PlayerDefeated', this.showDefeatModal, this);
+        this._bindGameplayEvents(worldScene);
+
+        const activePs = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('PlatformerScene') : null;
+        const isPsActive = Boolean(
+            activePs && (
+                (typeof this.scene.isActive === 'function' && this.scene.isActive('PlatformerScene')) ||
+                (activePs.sys && typeof activePs.sys.isActive === 'function' && activePs.sys.isActive()) ||
+                (typeof window !== 'undefined' && window.uiManager && window.uiManager._platformerScene === activePs && activePs.active !== false)
+            )
+        );
+        if (isPsActive) {
+            this.setPlatformerMode(true, activePs);
         }
 
         if (this.events && typeof this.events.once === 'function') {
@@ -577,6 +588,14 @@ class HUDScene extends Phaser.Scene {
         return (typeof window !== 'undefined' && window.inputManager) ? window.inputManager : null;
     }
 
+    _isDomPointerBlocked() {
+        const icc = (typeof window !== 'undefined' && window.inputContextController) ? window.inputContextController : null;
+        if (!icc) return false;
+        const blocking = typeof icc.isDomBlockingWorldInput === 'function' && icc.isDomBlockingWorldInput();
+        const consumed = typeof icc.wasDomClickConsumed === 'function' && icc.wasDomClickConsumed();
+        return Boolean(blocking || consumed);
+    }
+
     _isReducedMotion() {
         return Boolean(typeof window !== 'undefined' && window.gameState && window.gameState.accessibility && window.gameState.accessibility.reducedMotion);
     }
@@ -600,21 +619,313 @@ class HUDScene extends Phaser.Scene {
         this._objectiveDirty = true;
     }
 
-    _onShutdown() {
-        if (this._boundWorldScene && this._boundWorldScene.events) {
-            this._boundWorldScene.events.off('StartDialogue', this.showDialogue, this);
-            this._boundWorldScene.events.off('DiscoveryBanner', this.showDiscoveryBanner, this);
-            this._boundWorldScene.events.off('ZoneChanged', this.onZoneChanged, this);
-            this._boundWorldScene.events.off('PromptUpdate', this.updateContextPrompt, this);
-            this._boundWorldScene.events.off('InventoryUpdated', this._markHudAndObjectiveDirty, this);
-            this._boundWorldScene.events.off('QuestUpdated', this._markHudAndObjectiveDirty, this);
-            this._boundWorldScene.events.off('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
-            this._boundWorldScene.events.off('HudDirty', this._markHudAndObjectiveDirty, this);
-            this._boundWorldScene.events.off('OpenWorkbench', this.openWorkbench, this);
-            this._boundWorldScene.events.off('OpenShop', this.openShop, this);
-            this._boundWorldScene.events.off('TargetSelected', this._onTargetSelected, this);
-            this._boundWorldScene.events.off('PlayerDefeated', this.showDefeatModal, this);
+    _getActiveGameplayScene() {
+        if (this._platformerMode && this._platformerScene) {
+            return this._platformerScene;
         }
+        if (this.scene && typeof this.scene.get === 'function') {
+            const ps = this.scene.get('PlatformerScene');
+            const psActive = ps && (
+                (typeof this.scene.isActive === 'function' && this.scene.isActive('PlatformerScene')) ||
+                (ps.sys && typeof ps.sys.isActive === 'function' && ps.sys.isActive())
+            );
+            if (psActive) return ps;
+            return this.scene.get('WorldScene');
+        }
+        return null;
+    }
+
+    _unbindGameplayEvents() {
+        const scenes = [];
+        if (this._boundGameplayScene) scenes.push(this._boundGameplayScene);
+        if (this._boundWorldScene && this._boundWorldScene !== this._boundGameplayScene) {
+            scenes.push(this._boundWorldScene);
+        }
+        scenes.forEach((sc) => {
+            if (!sc || !sc.events || typeof sc.events.off !== 'function') return;
+            sc.events.off('StartDialogue', this.showDialogue, this);
+            sc.events.off('DiscoveryBanner', this.showDiscoveryBanner, this);
+            sc.events.off('ZoneChanged', this.onZoneChanged, this);
+            sc.events.off('PromptUpdate', this.updateContextPrompt, this);
+            sc.events.off('InventoryUpdated', this._markHudAndObjectiveDirty, this);
+            sc.events.off('QuestUpdated', this._markHudAndObjectiveDirty, this);
+            sc.events.off('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
+            sc.events.off('HudDirty', this._markHudAndObjectiveDirty, this);
+            sc.events.off('OpenWorkbench', this.openWorkbench, this);
+            sc.events.off('OpenShop', this.openShop, this);
+            sc.events.off('TargetSelected', this._onTargetSelected, this);
+            sc.events.off('PlayerDefeated', this.showDefeatModal, this);
+        });
+        this._boundGameplayScene = null;
+        this._boundWorldScene = null;
+    }
+
+    _bindGameplayEvents(scene) {
+        this._unbindGameplayEvents();
+        if (!scene || !scene.events || typeof scene.events.on !== 'function') return;
+        this._boundGameplayScene = scene;
+        this._boundWorldScene = scene;
+        scene.events.on('StartDialogue', this.showDialogue, this);
+        scene.events.on('DiscoveryBanner', this.showDiscoveryBanner, this);
+        scene.events.on('ZoneChanged', this.onZoneChanged, this);
+        scene.events.on('PromptUpdate', this.updateContextPrompt, this);
+        scene.events.on('InventoryUpdated', this._markHudAndObjectiveDirty, this);
+        scene.events.on('QuestUpdated', this._markHudAndObjectiveDirty, this);
+        scene.events.on('EquipmentUpdated', this._markHudAndObjectiveDirty, this);
+        scene.events.on('HudDirty', this._markHudAndObjectiveDirty, this);
+        scene.events.on('OpenWorkbench', this.openWorkbench, this);
+        scene.events.on('OpenShop', this.openShop, this);
+        scene.events.on('TargetSelected', this._onTargetSelected, this);
+        scene.events.on('PlayerDefeated', this.showDefeatModal, this);
+    }
+
+    _ensurePlatformerHudElements() {
+        const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const assistOn = Boolean(
+            (gs && gs.accessibility && gs.accessibility.jumpAssistEnabled) ||
+            (this._platformerScene && this._platformerScene.jumpAssistEnabled)
+        );
+        const cpName = (this._platformerScene && this._platformerScene.activeCheckpoint && this._platformerScene.activeCheckpoint.name) || 'Départ';
+
+        if (!this._platformerStatusBg && this.add && typeof this.add.graphics === 'function') {
+            this._platformerStatusBg = this.add.graphics().setDepth(12);
+            this._drawFantasyBox(this._platformerStatusBg, 654, 10, 136, 96, 0.94);
+        }
+        if (!this._platformerStatusTitle && this.add && typeof this.add.text === 'function') {
+            this._platformerStatusTitle = this.add.text(664, 18, 'Profondeurs', {
+                fontSize: '8px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#ffe37d',
+                stroke: '#120b10',
+                strokeThickness: 2
+            }).setDepth(13);
+        }
+        if (!this._platformerCheckpointText && this.add && typeof this.add.text === 'function') {
+            const shortCp = cpName.length > 13 ? `${cpName.slice(0, 12)}…` : cpName;
+            this._platformerCheckpointText = this.add.text(664, 38, `Pt: ${shortCp}`, {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#8ae645',
+                stroke: '#120b10',
+                strokeThickness: 2
+            }).setDepth(13);
+        }
+        if (!this._platformerAssistBtn && tm && typeof tm.createButton === 'function') {
+            this._platformerAssistBtn = tm.createButton(
+                this,
+                662,
+                66,
+                120,
+                26,
+                `Aide Saut: ${assistOn ? 'ON' : 'OFF'}`,
+                () => this._togglePlatformerJumpAssist(),
+                {
+                    depth: 13,
+                    fontSize: 6,
+                    variant: assistOn ? 'forest' : 'wood',
+                    tooltip: { title: 'Assistance au saut', lines: ['Facilite les sauts et', 'l\'accroche aux rebords.'] }
+                }
+            );
+        }
+        if (!this._platformerJumpBtn && tm && typeof tm.createButton === 'function') {
+            this._platformerJumpBtn = tm.createButton(
+                this,
+                526,
+                544,
+                68,
+                42,
+                'Saut',
+                () => {
+                    const ps = this._platformerScene || this._getActiveGameplayScene();
+                    if (ps && typeof ps.triggerManualJump === 'function') {
+                        ps.triggerManualJump();
+                    }
+                },
+                {
+                    depth: 14,
+                    fontSize: 8,
+                    variant: 'forest',
+                    tooltip: { title: 'Sauter [Espace]', lines: ['Saut manuel immédiat', 'ou grimpe sur échelle.'] }
+                }
+            );
+        }
+
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.registerRegion === 'function') {
+            window.uiManager.registerRegion('platformer_status', { x: 654, y: 10, w: 136, h: 96 });
+            window.uiManager.registerRegion('platformer_assist', { x: 662, y: 66, w: 120, h: 26 });
+            window.uiManager.registerRegion('platformer_jump', { x: 526, y: 544, w: 68, h: 42 });
+        }
+        this._syncPlatformerHudElements();
+    }
+
+    _destroyPlatformerHudElements() {
+        if (this._platformerStatusBg && typeof this._platformerStatusBg.destroy === 'function') {
+            this._platformerStatusBg.destroy();
+        }
+        if (this._platformerStatusTitle && typeof this._platformerStatusTitle.destroy === 'function') {
+            this._platformerStatusTitle.destroy();
+        }
+        if (this._platformerCheckpointText && typeof this._platformerCheckpointText.destroy === 'function') {
+            this._platformerCheckpointText.destroy();
+        }
+        if (this._platformerAssistBtn && typeof this._platformerAssistBtn.destroy === 'function') {
+            this._platformerAssistBtn.destroy();
+        }
+        if (this._platformerJumpBtn && typeof this._platformerJumpBtn.destroy === 'function') {
+            this._platformerJumpBtn.destroy();
+        }
+        this._platformerStatusBg = null;
+        this._platformerStatusTitle = null;
+        this._platformerCheckpointText = null;
+        this._platformerAssistBtn = null;
+        this._platformerJumpBtn = null;
+        if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.unregisterRegion === 'function') {
+            window.uiManager.unregisterRegion('platformer_jump');
+            window.uiManager.unregisterRegion('platformer_assist');
+            window.uiManager.unregisterRegion('platformer_status');
+        }
+    }
+
+    _syncPlatformerHudElements() {
+        if (!this._platformerMode) return;
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const ps = this._platformerScene;
+        const assistOn = Boolean(
+            (gs && gs.accessibility && gs.accessibility.jumpAssistEnabled) ||
+            (ps && ps.jumpAssistEnabled)
+        );
+        if (this._platformerAssistBtn && typeof this._platformerAssistBtn.setLabel === 'function') {
+            const label = `Aide Saut: ${assistOn ? 'ON' : 'OFF'}`;
+            if (this._platformerAssistBtn.text && this._platformerAssistBtn.text.text !== label) {
+                this._platformerAssistBtn.setLabel(label);
+            }
+        }
+        if (this._platformerCheckpointText && typeof this._platformerCheckpointText.setText === 'function') {
+            const cpName = (ps && ps.activeCheckpoint && ps.activeCheckpoint.name) || 'Départ';
+            const shortCp = cpName.length > 13 ? `${cpName.slice(0, 12)}…` : cpName;
+            const text = `Pt: ${shortCp}`;
+            if (this._platformerCheckpointText.text !== text) {
+                this._platformerCheckpointText.setText(text);
+            }
+        }
+    }
+
+    _togglePlatformerJumpAssist() {
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        let next = false;
+        if (gs) {
+            if (!gs.accessibility) gs.accessibility = {};
+            next = !Boolean(gs.accessibility.jumpAssistEnabled);
+            gs.accessibility.jumpAssistEnabled = next;
+            if (typeof gs.save === 'function') gs.save();
+        } else if (this._platformerScene) {
+            next = !Boolean(this._platformerScene.jumpAssistEnabled);
+        }
+        if (this._platformerScene) {
+            this._platformerScene.jumpAssistEnabled = next;
+        }
+        this._syncPlatformerHudElements();
+        if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
+            window.audioManager.play('collect');
+        }
+        if (typeof window !== 'undefined' && typeof window.announce === 'function') {
+            window.announce(next ? 'Assistance au saut activée.' : 'Assistance au saut désactivée.');
+        }
+        this._hudDirty = true;
+    }
+
+    setPlatformerMode(enabled, platformerScene = null) {
+        const isEnabled = Boolean(enabled);
+        this._platformerMode = isEnabled;
+        this._platformerScene = isEnabled
+            ? (platformerScene || (this.scene && typeof this.scene.get === 'function' ? this.scene.get('PlatformerScene') : null))
+            : null;
+
+        const worldScene = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+        this._bindGameplayEvents(isEnabled ? this._platformerScene : worldScene);
+
+        if (typeof window !== 'undefined') {
+            if (window.uiManager && typeof window.uiManager.attachPlatformerScene === 'function') {
+                window.uiManager.attachPlatformerScene(this._platformerScene);
+            }
+            if (window.inputContextController && typeof window.inputContextController.attach === 'function') {
+                window.inputContextController.attach({
+                    uiManager: window.uiManager,
+                    inputManager: this._getInputManager(),
+                    hybridUI: window.hybridUI,
+                    contextMenuController: window.contextMenuController,
+                    hudScene: this,
+                    worldScene,
+                    platformerScene: this._platformerScene
+                });
+            }
+        }
+
+        this._selectedWorldTarget = null;
+        this._setTargetFrameVisible(false);
+
+        if (isEnabled) {
+            if (this.minimap && typeof this.minimap.setVisible === 'function') {
+                this.minimap.setVisible(false);
+            }
+            this._ensurePlatformerHudElements();
+            this._currentZoneLabel = 'Vue Latérale';
+            this._currentZoneColor = '#8be3f7';
+            this._currentZoneDangerLevel = 'hostile';
+        } else {
+            this._destroyPlatformerHudElements();
+            if (this.minimap && typeof this.minimap.setVisible === 'function') {
+                this.minimap.setVisible(true);
+            }
+            const initZone = (worldScene && worldScene.mapDiscovery && worldScene.mapDiscovery.currentZone)
+                ? worldScene.mapDiscovery.currentZone
+                : null;
+            const initMapDanger = (worldScene && worldScene.currentMapData && worldScene.currentMapData.dangerLevel) || 'peaceful';
+            this._currentZoneLabel = (initZone && initZone.dangerLabel) || (initMapDanger === 'wild' ? 'Zone Sauvage' : 'Zone Paisible');
+            this._currentZoneColor = (initZone && initZone.color) || (initMapDanger === 'wild' ? '#ff9800' : '#8ae645');
+            this._currentZoneDangerLevel = (initZone && initZone.dangerLevel) || initMapDanger;
+        }
+
+        this._hudDirty = true;
+        this._objectiveDirty = true;
+        this.drawMinimalHUD();
+        this.updateObjectiveTracker(true);
+    }
+
+    _pauseActiveGameplayScene() {
+        const activeScene = this._getActiveGameplayScene();
+        if (this._platformerMode) {
+            if (activeScene && activeScene.physics && typeof activeScene.physics.pause === 'function') {
+                activeScene.physics.pause();
+            }
+            if (this.scene && typeof this.scene.pause === 'function') {
+                this.scene.pause('PlatformerScene');
+            }
+        } else if (this.scene && typeof this.scene.pause === 'function') {
+            this.scene.pause('WorldScene');
+        }
+    }
+
+    _resumeActiveGameplayScene() {
+        const activeScene = this._getActiveGameplayScene();
+        if (this._platformerMode) {
+            if (this.scene && typeof this.scene.resume === 'function') {
+                this.scene.resume('PlatformerScene');
+            }
+            if (activeScene && activeScene.physics && typeof activeScene.physics.resume === 'function') {
+                activeScene.physics.resume();
+            }
+        } else if (this.scene && typeof this.scene.resume === 'function') {
+            this.scene.resume('WorldScene');
+        }
+    }
+
+    _onShutdown() {
+        this._unbindGameplayEvents();
+        this._destroyPlatformerHudElements();
+        this._platformerMode = false;
+        this._platformerScene = null;
         if (this.actionBar && typeof this.actionBar.destroy === 'function') this.actionBar.destroy();
         if (this.minimap && typeof this.minimap.destroy === 'function') this.minimap.destroy();
         if (this.objectiveToggleBtn && typeof this.objectiveToggleBtn.destroy === 'function') this.objectiveToggleBtn.destroy();
@@ -652,6 +963,7 @@ class HUDScene extends Phaser.Scene {
             this.typewriterEvent.remove();
             this.typewriterEvent = null;
         }
+        this.hudBarGraphics = null;
     }
 
     _getHudSignature() {
@@ -904,7 +1216,8 @@ class HUDScene extends Phaser.Scene {
 
     _updateTargetFrame() {
         const tgt = this._selectedWorldTarget;
-        if (!tgt || !tgt.active || tgt.isDead || (typeof tgt.hp === 'number' && tgt.hp <= 0) || this.isMenuActive || this.isDialogueActive) {
+        const tgtActive = Boolean(tgt && (tgt.active || (tgt.sprite && tgt.sprite.active)));
+        if (!tgtActive || tgt.isDead || (typeof tgt.hp === 'number' && tgt.hp <= 0) || this.isMenuActive || this.isDialogueActive) {
             this._setTargetFrameVisible(false);
             return;
         }
@@ -915,6 +1228,7 @@ class HUDScene extends Phaser.Scene {
         const nameMap = {
             minor: 'Slime Forestier',
             slime: 'Slime Forestier',
+            spider: 'Araignée des Cavernes',
             wolf: 'Loup des Bois',
             boar: 'Sanglier Cuirassé',
             goblin: 'Gobelin',
@@ -1042,7 +1356,52 @@ class HUDScene extends Phaser.Scene {
     updateObjectiveTracker(force = false) {
         if (!this.objectiveGroup || !this.objectiveBox) return;
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
-        const obj = (gs && typeof gs.getActiveObjective === 'function') ? gs.getActiveObjective() : null;
+        let obj = null;
+        if (this._platformerMode && gs && Array.isArray(gs.quests)) {
+            const targetQuestId = (this._platformerScene && this._platformerScene.dungeonId) || 'forgotten_depths';
+            const dungeonQuest = gs.quests.find(q => q && q.id === targetQuestId && q.status === 'active')
+                || gs.quests.find(q => q && q.id === 'forgotten_depths' && q.status === 'active');
+            if (dungeonQuest) {
+                if (Array.isArray(dungeonQuest.steps) && dungeonQuest.steps.length > 0) {
+                    const stepIndex = dungeonQuest.stepIndex || 0;
+                    const step = dungeonQuest.steps[stepIndex] || dungeonQuest.steps[dungeonQuest.steps.length - 1];
+                    let counters = [];
+                    if (step.type === 'collect' && Array.isArray(step.requirements) && typeof gs.getItemCount === 'function') {
+                        counters = step.requirements.map(req => ({
+                            label: req.label || req.id,
+                            current: Math.min(req.qty, gs.getItemCount(req.id)),
+                            target: req.qty
+                        }));
+                    } else if (step.countNeeded) {
+                        counters = [{
+                            label: step.counterLabel || step.title || 'Progression',
+                            current: Math.min(step.countNeeded, dungeonQuest.stepProgress || 0),
+                            target: step.countNeeded
+                        }];
+                    }
+                    obj = {
+                        questId: dungeonQuest.id,
+                        title: dungeonQuest.title,
+                        objectiveText: step.objectiveText || step.title || dungeonQuest.desc || '',
+                        stepIndex,
+                        totalSteps: dungeonQuest.steps.length,
+                        counters
+                    };
+                } else {
+                    obj = {
+                        questId: dungeonQuest.id,
+                        title: dungeonQuest.title,
+                        objectiveText: dungeonQuest.desc || '',
+                        stepIndex: 0,
+                        totalSteps: 1,
+                        counters: []
+                    };
+                }
+            }
+        }
+        if (!obj) {
+            obj = (gs && typeof gs.getActiveObjective === 'function') ? gs.getActiveObjective() : null;
+        }
 
         let objKey = 'NONE';
         if (obj) {
@@ -1212,6 +1571,9 @@ class HUDScene extends Phaser.Scene {
         if (this.minimap && typeof this.minimap.update === 'function') {
             this.minimap.update(time);
         }
+        if (this._platformerMode) {
+            this._syncPlatformerHudElements();
+        }
         this._updateTargetFrame();
         this._updateMouseTutorialCoach();
 
@@ -1227,14 +1589,14 @@ class HUDScene extends Phaser.Scene {
         }
 
         const im = this._getInputManager();
-        const worldScene = this.scene ? this.scene.get('WorldScene') : null;
-        const wsActive = worldScene
-            ? (worldScene.sys && typeof worldScene.sys.isActive === 'function'
-                ? (worldScene.sys.isActive() && !worldScene.sys.isPaused() && !worldScene.sys.isSleeping())
-                : (worldScene.active !== false && !worldScene.isPaused && !worldScene.isSleeping))
+        const gameplayScene = this._getActiveGameplayScene();
+        const gsActive = gameplayScene
+            ? (gameplayScene.sys && typeof gameplayScene.sys.isActive === 'function'
+                ? (gameplayScene.sys.isActive() && !gameplayScene.sys.isPaused() && !gameplayScene.sys.isSleeping())
+                : (gameplayScene.active !== false && !gameplayScene.isPaused && !gameplayScene.isSleeping))
             : false;
-        const worldActive = Boolean(worldScene && worldScene.player && wsActive);
-        if (im && typeof im.update === 'function' && (this.isMenuActive || this.isDialogueActive || !worldActive)) {
+        const gameplayActive = Boolean(gameplayScene && gameplayScene.player && gsActive);
+        if (im && typeof im.update === 'function' && (this.isMenuActive || this.isDialogueActive || !gameplayActive)) {
             im.update(time);
         }
 
@@ -1295,8 +1657,8 @@ class HUDScene extends Phaser.Scene {
                     window.contextMenuController.close({ restoreFocus: true });
                     return;
                 }
-                if (worldScene && worldScene.activeTargetingSkill && typeof worldScene.cancelSkillTargeting === 'function') {
-                    worldScene.cancelSkillTargeting(true);
+                if (gameplayScene && gameplayScene.activeTargetingSkill && typeof gameplayScene.cancelSkillTargeting === 'function') {
+                    gameplayScene.cancelSkillTargeting(true);
                     return;
                 }
                 this.togglePauseMenu();
@@ -1493,7 +1855,7 @@ class HUDScene extends Phaser.Scene {
                 this._lastCraftedEquipCandidate = null;
             }
             this._craftFeedback = msg;
-            const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+            const ws = this._getActiveGameplayScene();
             if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
                 ws.player.syncEquipmentLayers();
             }
@@ -1544,7 +1906,7 @@ class HUDScene extends Phaser.Scene {
             if (item.slot === 'weapon' && gs.tutorialState) {
                 gs.tutorialState.attackRevealed = true;
             }
-            const ws = this.scene && typeof this.scene.get === 'function' ? this.scene.get('WorldScene') : null;
+            const ws = this._getActiveGameplayScene();
             if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') {
                 ws.player.syncEquipmentLayers();
             }
@@ -1619,7 +1981,7 @@ class HUDScene extends Phaser.Scene {
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         if (!gs) return;
         if (!gs.accessibility) {
-            gs.accessibility = { cameraShakeEnabled: true, reducedMotion: false };
+            gs.accessibility = { cameraShakeEnabled: true, reducedMotion: false, jumpAssistEnabled: false };
         }
         gs.accessibility[key] = !Boolean(gs.accessibility[key]);
         if (typeof gs.save === 'function') {
@@ -1628,8 +1990,16 @@ class HUDScene extends Phaser.Scene {
         if (key === 'reducedMotion') {
             this._syncReducedMotionDomClass();
         }
-        const label = key === 'cameraShakeEnabled' ? 'Secousses caméra' : 'Animations réduites';
-        const stateLabel = gs.accessibility[key] ? 'activées' : 'désactivées';
+        if (key === 'jumpAssistEnabled') {
+            if (this._platformerScene) {
+                this._platformerScene.jumpAssistEnabled = Boolean(gs.accessibility[key]);
+            }
+            this._syncPlatformerHudElements();
+        }
+        const label = key === 'cameraShakeEnabled'
+            ? 'Secousses caméra'
+            : (key === 'jumpAssistEnabled' ? 'Aide au saut' : 'Animations réduites');
+        const stateLabel = gs.accessibility[key] ? 'activée(s)' : 'désactivée(s)';
         if (typeof window !== 'undefined' && typeof window.announce === 'function') {
             window.announce(`${label} ${stateLabel}.`);
         }
@@ -1851,6 +2221,54 @@ class HUDScene extends Phaser.Scene {
 
     renderDiscoveryMap() {
         if (!this.mapOverlayGraphics) return;
+        if (this._platformerMode) {
+            const pCatalog = (typeof PlatformerMapsData !== 'undefined')
+                ? PlatformerMapsData
+                : (typeof window !== 'undefined' && window.PlatformerMapsData ? window.PlatformerMapsData : {});
+            const ps = this._platformerScene || this._getActiveGameplayScene();
+            const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+            const dungeonId = (ps && ps.dungeonId) || (gs && gs.activePlatformerContext && gs.activePlatformerContext.dungeonId) || 'forgotten_depths';
+            const mapData = (ps && ps.mapData) || pCatalog[dungeonId] || null;
+            this._mapRenderRect = null;
+            if (!mapData || !Array.isArray(mapData.layoutText) || mapData.layoutText.length === 0) return;
+
+            const layout = mapData.layoutText;
+            const rows = layout.length;
+            const cols = layout[0].length;
+            const cellSize = Math.max(4, Math.min(6, Math.floor(390 / cols), Math.floor(235 / rows)));
+            const mapW = cols * cellSize;
+            const mapH = rows * cellSize;
+            const ox = 76;
+            const oy = 128;
+
+            this.mapOverlayGraphics.clear();
+            this.mapOverlayGraphics.setVisible(true);
+            this.mapOverlayGraphics.lineStyle(2, 0xc9a24b, 0.9);
+            this.mapOverlayGraphics.strokeRect(ox - 2, oy - 2, mapW + 4, mapH + 4);
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const ch = layout[y][x];
+                    let col = 0x14101c;
+                    if (ch === '#' || ch === '_') col = 0x2b2738;
+                    else if (ch === '=') col = 0x5f6f85;
+                    else if (ch === '-') col = 0xa67c52;
+                    else if (ch === '~') col = 0x9e2a3b;
+                    this.mapOverlayGraphics.fillStyle(col, 1);
+                    this.mapOverlayGraphics.fillRect(ox + x * cellSize, oy + y * cellSize, cellSize, cellSize);
+                }
+            }
+            const ts = mapData.tileSize || 64;
+            if (ps && ps.activeCheckpoint) {
+                this.mapOverlayGraphics.fillStyle(0xffd54f, 1);
+                this.mapOverlayGraphics.fillCircle(ox + (ps.activeCheckpoint.x / ts) * cellSize, oy + ((ps.activeCheckpoint.y - 16) / ts) * cellSize, 3);
+            }
+            if (ps && ps.player) {
+                this.mapOverlayGraphics.fillStyle(0xffffff, 1);
+                this.mapOverlayGraphics.fillCircle(ox + (ps.player.x / ts) * cellSize, oy + (ps.player.y / ts) * cellSize, 4);
+            }
+            return;
+        }
         const worldScene = this.scene.get('WorldScene');
         const mapName = (worldScene && worldScene.targetMapName) || 'Village';
         const mapData = (typeof MapsData !== 'undefined' && MapsData[mapName]) ? MapsData[mapName] : null;
@@ -1938,6 +2356,7 @@ class HUDScene extends Phaser.Scene {
     }
 
     handleMapClick(pointerX, pointerY) {
+        if (this._platformerMode) return;
         if (!this._mapRenderRect) return;
         const { ox, oy, cellSize, cols, rows, mapName } = this._mapRenderRect;
         const tx = Math.floor((pointerX - ox) / cellSize);
@@ -2068,12 +2487,15 @@ class HUDScene extends Phaser.Scene {
         this._startDialoguePage(pages[0]);
 
         // On bloque le joueur
-        const worldScene = this.scene.get('WorldScene');
-        if (worldScene && worldScene.player) {
-            worldScene.player.active = false;
-            if (typeof worldScene.player.setVelocity === 'function') {
-                worldScene.player.setVelocity(0);
+        const activeScene = this._getActiveGameplayScene();
+        if (activeScene && activeScene.player) {
+            activeScene.player.active = false;
+            if (typeof activeScene.player.setVelocity === 'function') {
+                activeScene.player.setVelocity(0);
             }
+        }
+        if (this._platformerMode && activeScene && activeScene.physics && typeof activeScene.physics.pause === 'function') {
+            activeScene.physics.pause();
         }
     }
 
@@ -2115,11 +2537,14 @@ class HUDScene extends Phaser.Scene {
         }
 
         // On libère le joueur
-        const worldScene = this.scene.get('WorldScene');
-        if (worldScene && worldScene.player) {
-            worldScene.player.active = true;
-            if (typeof worldScene._resetTutorialStuckTimer === 'function') {
-                worldScene._resetTutorialStuckTimer();
+        const activeScene = this._getActiveGameplayScene();
+        if (this._platformerMode && activeScene && activeScene.physics && typeof activeScene.physics.resume === 'function') {
+            activeScene.physics.resume();
+        }
+        if (activeScene && activeScene.player) {
+            activeScene.player.active = true;
+            if (typeof activeScene._resetTutorialStuckTimer === 'function') {
+                activeScene._resetTutorialStuckTimer();
             }
         }
         this._renderContextPrompt();
@@ -2291,7 +2716,7 @@ class HUDScene extends Phaser.Scene {
             if (typeof window !== 'undefined' && typeof window.announce === 'function') {
                 window.announce('Menu fermé.');
             }
-            this.scene.resume('WorldScene');
+            this._resumeActiveGameplayScene();
             this._renderContextPrompt();
             return;
         }
@@ -2341,7 +2766,7 @@ class HUDScene extends Phaser.Scene {
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
             window.audioManager.play('ui_open');
         }
-        this.scene.pause('WorldScene'); // Met le jeu en pause en fond
+        this._pauseActiveGameplayScene(); // Met le jeu en pause en fond
         this._renderMenuContent(type);
 
         if (hybridActive) {
@@ -2751,6 +3176,42 @@ class HUDScene extends Phaser.Scene {
                 this._addMenuButton(520, 262, '[Fermer]', () => this._triggerPauseOption(3), { color: '#ffab91', fontSize: '10px' });
             }
         } else if (type === "CARTE") {
+            if (this._platformerMode) {
+                const pCatalog = (typeof PlatformerMapsData !== 'undefined')
+                    ? PlatformerMapsData
+                    : (typeof window !== 'undefined' && window.PlatformerMapsData ? window.PlatformerMapsData : {});
+                const ps = this._platformerScene || this._getActiveGameplayScene();
+                const dungeonId = (ps && ps.dungeonId) || 'forgotten_depths';
+                const mapData = (ps && ps.mapData) || pCatalog[dungeonId] || null;
+                const flags = (gs && gs.worldFlags) ? gs.worldFlags : {};
+                this.renderDiscoveryMap();
+
+                const leversDone = (flags.depths_lever_west ? 1 : 0) + (flags.depths_lever_east ? 1 : 0);
+                const doorOpen = Boolean(flags.depths_door_sanctum_open || leversDone >= 2);
+                const chestOpened = Boolean(flags.depths_secret_chest_opened);
+                const cpName = (ps && ps.activeCheckpoint && ps.activeCheckpoint.name) || 'Départ';
+                const sidebarLines = [
+                    (mapData && mapData.name) || 'Les Profondeurs Oubliées',
+                    '',
+                    'Mode : Vue Latérale 2D',
+                    `Point sûr : ${cpName}`,
+                    `Leviers   : ${leversDone}/2`,
+                    `Porte     : ${doorOpen ? 'Ouverte' : 'Verrouillée'}`,
+                    `Coffre    : ${chestOpened ? 'Ouvert' : 'Caché'}`,
+                    '',
+                    '● Blanc : Toya',
+                    '● Or    : Brasero'
+                ];
+                const sidebarTxt = this.add.text(486, 118, sidebarLines.join('\n'), {
+                    fontSize: '8px',
+                    fontFamily: '"Press Start 2P", monospace',
+                    color: '#f0ead6',
+                    lineSpacing: 6,
+                    wordWrap: { width: 250 }
+                }).setDepth(32);
+                this._registerMenuWidget(sidebarTxt);
+                content = "";
+            } else {
             const worldScene = this.scene.get('WorldScene');
             const mapName = (worldScene && worldScene.targetMapName) || "Village";
             const discovery = worldScene && worldScene.mapDiscovery;
@@ -2825,6 +3286,7 @@ class HUDScene extends Phaser.Scene {
             }).setDepth(32);
             this._registerMenuWidget(footerTxt);
             content = "";
+            }
         }
 
         this.menuContent.setText(content);
@@ -3065,7 +3527,7 @@ class HUDScene extends Phaser.Scene {
                         () => {
                             if (isEq && typeof gs.unequipItem === 'function') {
                                 gs.unequipItem(slot);
-                                const ws = this.scene && this.scene.get('WorldScene');
+                                const ws = this._getActiveGameplayScene();
                                 if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
                                 this._hudDirty = true;
                                 this.refreshActiveMenu();
@@ -3150,7 +3612,7 @@ class HUDScene extends Phaser.Scene {
             if (inRect(this._bagDropRect, dropX, dropY)) {
                 const ok = window.gameState.unequipItem(drag.slot);
                 if (ok) {
-                    const ws = this.scene && this.scene.get('WorldScene');
+                    const ws = this._getActiveGameplayScene();
                     if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
                     if (typeof window !== 'undefined' && window.notificationManager) {
                         window.notificationManager.show(`${drag.item.name} remis dans le sac.`, 'info', 1400);
@@ -3185,7 +3647,7 @@ class HUDScene extends Phaser.Scene {
                     label: 'Déséquiper',
                     onClick: () => {
                         gs.unequipItem(slot);
-                        const ws = this.scene && this.scene.get('WorldScene');
+                        const ws = this._getActiveGameplayScene();
                         if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
                         this._hudDirty = true;
                         this.refreshActiveMenu();
@@ -3217,7 +3679,7 @@ class HUDScene extends Phaser.Scene {
                 label: `Retirer ${equipped.name.slice(0, 10)}`,
                 onClick: () => {
                     window.gameState.unequipItem(slot);
-                    const ws = this.scene && this.scene.get('WorldScene');
+                    const ws = this._getActiveGameplayScene();
                     if (ws && ws.player && typeof ws.player.syncEquipmentLayers === 'function') ws.player.syncEquipmentLayers();
                     this._hudDirty = true;
                     this.refreshActiveMenu();
@@ -3255,9 +3717,12 @@ class HUDScene extends Phaser.Scene {
         });
 
         const sortedQuests = [...filtered].sort((a, b) => {
+            const isPlatformer = Boolean(this._platformerMode);
             const score = (q) => {
                 const isClearingQuest = q.id === 'first_steps' || q.id === 'leave_clearing';
-                const matchesMap = (activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearingQuest : !isClearingQuest;
+                const matchesMap = isPlatformer
+                    ? (q.id === 'forgotten_depths')
+                    : ((activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearingQuest : !isClearingQuest);
                 const activeBoost = q.status === 'active' ? 10 : 0;
                 const pinBoost = gs.pinnedQuestId === q.id ? 200 : 0;
                 return pinBoost + (matchesMap ? 100 : 0) + activeBoost;
@@ -3414,7 +3879,7 @@ class HUDScene extends Phaser.Scene {
         gs.accessibility[key] = Number(next.toFixed(2));
         if (typeof gs.save === 'function') gs.save();
         if (typeof window !== 'undefined' && window.uiManager && typeof window.uiManager.applyAccessibility === 'function') {
-            window.uiManager.applyAccessibility(this.scene && this.scene.get('WorldScene'));
+            window.uiManager.applyAccessibility(this._getActiveGameplayScene());
         }
         this._hudDirty = true;
         this.refreshActiveMenu();
@@ -3449,9 +3914,31 @@ class HUDScene extends Phaser.Scene {
             this._hudDirty = true;
             this._objectiveDirty = true;
             if (this.isMenuActive) this.toggleMenu(this.activeMenuType);
+            if (this._platformerMode) {
+                this.setPlatformerMode(false);
+            }
+            const ps = this.scene && this.scene.get('PlatformerScene');
             const ws = this.scene && this.scene.get('WorldScene');
-            if (ws && ws.scene && typeof ws.scene.restart === 'function') {
+            if (this.scene && typeof this.scene.stop === 'function') {
+                if (ps) this.scene.stop('PlatformerScene');
                 this.scene.stop('HUDScene');
+            }
+            const ctx = gs.activePlatformerContext;
+            if (ctx && typeof ctx.dungeonId === 'string' && ctx.dungeonId && this.scene && typeof this.scene.start === 'function') {
+                if (ws && typeof this.scene.stop === 'function') {
+                    this.scene.stop('WorldScene');
+                }
+                this.scene.start('PlatformerScene', {
+                    dungeonId: ctx.dungeonId,
+                    returnMap: ctx.returnMap || 'AncientSanctuary',
+                    returnSpawn: ctx.returnSpawn || { x: 4.0, y: 3.1 },
+                    checkpointId: ctx.checkpointId || null,
+                    checkpointX: ctx.checkpointX,
+                    checkpointY: ctx.checkpointY
+                });
+            } else if (this.scene && typeof this.scene.start === 'function') {
+                this.scene.start('WorldScene', { map: gs.currentMap || (ws && ws.targetMapName) || 'Clairiere' });
+            } else if (ws && ws.scene && typeof ws.scene.restart === 'function') {
                 ws.scene.restart({ map: gs.currentMap || ws.targetMapName });
             }
         } else if (typeof window !== 'undefined' && window.notificationManager) {
@@ -3523,9 +4010,7 @@ class HUDScene extends Phaser.Scene {
     _showRgpdWaitingBackdrop() {
         this._closeRgpdWaitingBackdrop();
         this.isMainMenuActive = true;
-        if (this.scene && typeof this.scene.pause === 'function') {
-            this.scene.pause('WorldScene');
-        }
+        this._pauseActiveGameplayScene();
         if (this.add && typeof this.add.graphics === 'function') {
             const bg = this.add.graphics().setDepth(89);
             bg.fillStyle(0x100a0d, 0.92);
@@ -3550,9 +4035,7 @@ class HUDScene extends Phaser.Scene {
         }
         this._closeMainMenu(true);
         this.isMainMenuActive = true;
-        if (this.scene && typeof this.scene.pause === 'function') {
-            this.scene.pause('WorldScene');
-        }
+        this._pauseActiveGameplayScene();
         const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
         const hasSave = Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_v1'));
 
@@ -3577,11 +4060,62 @@ class HUDScene extends Phaser.Scene {
 
         if (tm && typeof tm.createButton === 'function') {
             const bPlay = tm.createButton(this, 248, 286, 304, 38, hasSave ? 'Continuer l\'aventure' : 'Jouer (Clairière)', () => {
+                const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+                const ctx = hasSave && gs ? gs.activePlatformerContext : null;
+                if (ctx && typeof ctx.dungeonId === 'string' && ctx.dungeonId && this.scene && typeof this.scene.start === 'function') {
+                    if (typeof window !== 'undefined') {
+                        window.__MAIN_MENU_DISMISSED__ = true;
+                        if (window.uiManager) window.uiManager.consumePointerClick(220);
+                    }
+                    this._closeMainMenu(true);
+                    if (this._platformerMode) {
+                        this.setPlatformerMode(false);
+                    }
+                    if (typeof this.scene.stop === 'function') {
+                        this.scene.stop('WorldScene');
+                        this.scene.stop('HUDScene');
+                    }
+                    this.scene.start('PlatformerScene', {
+                        dungeonId: ctx.dungeonId,
+                        returnMap: ctx.returnMap || 'AncientSanctuary',
+                        returnSpawn: ctx.returnSpawn || { x: 4.0, y: 3.1 },
+                        checkpointId: ctx.checkpointId || null,
+                        checkpointX: ctx.checkpointX,
+                        checkpointY: ctx.checkpointY
+                    });
+                    return;
+                }
                 this._closeMainMenu(false);
             }, { depth: 93, fontSize: 10, variant: 'forest' });
             const bNew = tm.createButton(this, 248, 336, 304, 34, 'Nouvelle Partie', () => {
                 if (window.gameState && typeof window.gameState.reset === 'function') {
                     window.gameState.reset();
+                }
+                const ps = this.scene && typeof this.scene.get === 'function' ? this.scene.get('PlatformerScene') : null;
+                const psActive = Boolean(
+                    this._platformerMode ||
+                    (ps && (
+                        (typeof this.scene.isActive === 'function' && this.scene.isActive('PlatformerScene')) ||
+                        (ps.sys && typeof ps.sys.isActive === 'function' && ps.sys.isActive())
+                    ))
+                );
+                if (psActive && this.scene && typeof this.scene.start === 'function') {
+                    if (typeof window !== 'undefined') {
+                        window.__MAIN_MENU_DISMISSED__ = true;
+                        if (window.uiManager) window.uiManager.consumePointerClick(220);
+                    }
+                    this._closeMainMenu(true);
+                    if (this._platformerMode) {
+                        this.setPlatformerMode(false);
+                    }
+                    if (typeof this.scene.stop === 'function') {
+                        this.scene.stop('PlatformerScene');
+                        this.scene.stop('HUDScene');
+                    }
+                    this.scene.start('WorldScene', {
+                        map: (window.gameState && window.gameState.currentMap) || 'Clairiere'
+                    });
+                    return;
                 }
                 this._closeMainMenu(false);
             }, { depth: 93, fontSize: 9 });
@@ -3607,8 +4141,8 @@ class HUDScene extends Phaser.Scene {
         }
         (this._mainMenuObjects || []).forEach(o => { if (o && typeof o.destroy === 'function') o.destroy(); });
         this._mainMenuObjects = [];
-        if (!silent && this.scene && typeof this.scene.resume === 'function') {
-            this.scene.resume('WorldScene');
+        if (!silent) {
+            this._resumeActiveGameplayScene();
         }
     }
 
@@ -3620,6 +4154,9 @@ class HUDScene extends Phaser.Scene {
         }
         this._closeDefeatModal();
         this.isDefeatModalActive = true;
+        if (this._platformerMode && this._platformerScene && this._platformerScene.physics && typeof this._platformerScene.physics.pause === 'function') {
+            this._platformerScene.physics.pause();
+        }
         const tm = (typeof window !== 'undefined' && window.themeManager) ? window.themeManager : null;
         const hasSave = Boolean(typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_v1'));
 
@@ -3640,8 +4177,8 @@ class HUDScene extends Phaser.Scene {
         if (tm && typeof tm.createButton === 'function') {
             const bRespawn = tm.createButton(this, 232, 292, 336, 36, 'Réapparaître au point sûr', () => {
                 this._closeDefeatModal();
-                const ws = this.scene && this.scene.get('WorldScene');
-                if (ws && typeof ws._respawnPlayerSafely === 'function') ws._respawnPlayerSafely();
+                const activeScene = this._getActiveGameplayScene();
+                if (activeScene && typeof activeScene._respawnPlayerSafely === 'function') activeScene._respawnPlayerSafely();
             }, { depth: 97, fontSize: 9, variant: 'forest' });
             const bLoad = tm.createButton(this, 232, 342, 336, 34, 'Charger la sauvegarde', () => {
                 this._closeDefeatModal();
@@ -3655,6 +4192,9 @@ class HUDScene extends Phaser.Scene {
         this.isDefeatModalActive = false;
         (this._defeatModalObjects || []).forEach(o => { if (o && typeof o.destroy === 'function') o.destroy(); });
         this._defeatModalObjects = [];
+        if (this._platformerMode && this._platformerScene && this._platformerScene.physics && typeof this._platformerScene.physics.resume === 'function') {
+            this._platformerScene.physics.resume();
+        }
     }
 
     /**
@@ -3675,6 +4215,11 @@ class HUDScene extends Phaser.Scene {
             }
             this._activeTutorialCueId = null;
         };
+
+        if (this._platformerMode) {
+            hideCoach();
+            return;
+        }
 
         const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
         const ws = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('WorldScene') : null;

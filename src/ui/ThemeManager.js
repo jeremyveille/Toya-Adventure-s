@@ -295,9 +295,17 @@ class ThemeManager {
             }
         };
 
+        const isBlockedByDom = () => {
+            if (typeof window === 'undefined' || !window.inputContextController) return false;
+            const icc = window.inputContextController;
+            const blocking = typeof icc.isDomBlockingWorldInput === 'function' && icc.isDomBlockingWorldInput();
+            const consumed = typeof icc.wasDomClickConsumed === 'function' && icc.wasDomClickConsumed();
+            return Boolean(blocking || consumed);
+        };
+
         if (hitZone && typeof hitZone.on === 'function') {
             hitZone.on('pointerover', (pointer) => {
-                if (state.disabled) return;
+                if (state.disabled || isBlockedByDom()) return;
                 state.hovered = true;
                 draw();
                 if (options.tooltip && typeof window !== 'undefined' && window.tooltipManager) {
@@ -315,6 +323,9 @@ class ThemeManager {
                 }
             });
             hitZone.on('pointerdown', (pointer, lx, ly, event) => {
+                if (isBlockedByDom()) {
+                    return;
+                }
                 if (event && typeof event.stopPropagation === 'function') {
                     event.stopPropagation();
                 }

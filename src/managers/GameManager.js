@@ -75,8 +75,18 @@ class GameManager {
             cameraZoom: 1.0,
             cameraSpeed: 0.14,
             musicVolume: 0.55,
-            sfxVolume: 0.85
+            sfxVolume: 0.85,
+            jumpAssistEnabled: false
         }));
+        if (typeof this.accessibility.jumpAssistEnabled !== 'boolean') {
+            this.accessibility.jumpAssistEnabled = false;
+        }
+        this.platformerProgress = {
+            clearedDungeons: [],
+            checkpoints: {},
+            bestTimesMs: {}
+        };
+        this.activePlatformerContext = null;
         this.skillPoints = 1;
         this.unlockedSkills = [];
         this.pinnedQuestId = null;
@@ -192,13 +202,84 @@ class GameManager {
         return (this.config && this.config.quests) || {};
     }
 
+    _sanitizePlatformerProgress(raw) {
+        const clean = { clearedDungeons: [], checkpoints: {}, bestTimesMs: {} };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            return clean;
+        }
+        if (Array.isArray(raw.clearedDungeons)) {
+            const seen = new Set();
+            raw.clearedDungeons.forEach((id) => {
+                if (typeof id === 'string' && id.length > 0 && !seen.has(id)) {
+                    seen.add(id);
+                    clean.clearedDungeons.push(id);
+                }
+            });
+        }
+        if (raw.checkpoints && typeof raw.checkpoints === 'object' && !Array.isArray(raw.checkpoints)) {
+            Object.keys(raw.checkpoints).forEach((k) => {
+                const cp = raw.checkpoints[k];
+                if (cp && typeof cp === 'object' && !Array.isArray(cp) &&
+                    typeof cp.id === 'string' && cp.id.length > 0 &&
+                    typeof cp.x === 'number' && Number.isFinite(cp.x) &&
+                    typeof cp.y === 'number' && Number.isFinite(cp.y)) {
+                    clean.checkpoints[k] = {
+                        id: cp.id,
+                        x: cp.x,
+                        y: cp.y,
+                        name: typeof cp.name === 'string' ? cp.name : cp.id
+                    };
+                }
+            });
+        }
+        if (raw.bestTimesMs && typeof raw.bestTimesMs === 'object' && !Array.isArray(raw.bestTimesMs)) {
+            Object.keys(raw.bestTimesMs).forEach((k) => {
+                const t = raw.bestTimesMs[k];
+                if (typeof t === 'number' && Number.isFinite(t) && t >= 0) {
+                    clean.bestTimesMs[k] = t;
+                }
+            });
+        }
+        return clean;
+    }
+
+    _sanitizeActivePlatformerContext(raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+            return null;
+        }
+        if (typeof raw.dungeonId !== 'string' || raw.dungeonId.length === 0) {
+            return null;
+        }
+        if (typeof raw.checkpointX !== 'number' || !Number.isFinite(raw.checkpointX) ||
+            typeof raw.checkpointY !== 'number' || !Number.isFinite(raw.checkpointY)) {
+            return null;
+        }
+        const rs = (raw.returnSpawn && typeof raw.returnSpawn === 'object' && !Array.isArray(raw.returnSpawn) &&
+            typeof raw.returnSpawn.x === 'number' && Number.isFinite(raw.returnSpawn.x) &&
+            typeof raw.returnSpawn.y === 'number' && Number.isFinite(raw.returnSpawn.y))
+            ? { x: raw.returnSpawn.x, y: raw.returnSpawn.y }
+            : { x: 4.0, y: 3.1 };
+        return {
+            dungeonId: raw.dungeonId,
+            returnMap: (typeof raw.returnMap === 'string' && raw.returnMap.length > 0) ? raw.returnMap : 'AncientSanctuary',
+            returnSpawn: rs,
+            checkpointId: (typeof raw.checkpointId === 'string' && raw.checkpointId.length > 0) ? raw.checkpointId : null,
+            checkpointX: raw.checkpointX,
+            checkpointY: raw.checkpointY
+        };
+    }
+
     /**
      * Saves the current game state to localStorage if RGPD consent is given
+     * @returns {boolean} True if saved successfully, false if skipped or failed
      */
     save() {
-        if (typeof localStorage !== 'undefined' && localStorage.getItem('rpg_save_consent') !== 'true') {
+        if (typeof localStorage === 'undefined') {
+            return false;
+        }
+        if (localStorage.getItem('rpg_save_consent') !== 'true') {
             console.log("Sauvegarde ignorée (pas de consentement RGPD)");
-            return;
+            return false;
         }
         
         const safePlayer = Object.assign({}, this.player);
@@ -208,6 +289,13 @@ class GameManager {
         }
 
         this._ensureTutorialState();
+        if (!this.accessibility || typeof this.accessibility !== 'object') {
+            this.accessibility = {};
+        }
+        this.accessibility.jumpAssistEnabled = Boolean(this.accessibility.jumpAssistEnabled);
+        this.platformerProgress = this._sanitizePlatformerProgress(this.platformerProgress);
+        this.activePlatformerContext = this._sanitizeActivePlatformerContext(this.activePlatformerContext);
+
         const data = {
             player: safePlayer,
             inventory: this.inventory,
@@ -219,22 +307,24 @@ class GameManager {
             worldFlags: this.worldFlags,
             storyFlags: this.storyFlags,
             accessibility: this.accessibility,
+            platformerProgress: this.platformerProgress,
+            activePlatformerContext: this.activePlatformerContext,
             skillPoints: this.skillPoints,
             unlockedSkills: this.unlockedSkills,
             pinnedQuestId: this.pinnedQuestId,
             currentMap: this.currentMap
         };
         try {
-            if (typeof localStorage !== 'undefined') {
-                localStorage.setItem('rpg_save_v1', JSON.stringify(data));
-                const now = Date.now();
-                if (!this._lastSaveLogAt || (now - this._lastSaveLogAt) >= 15000) {
-                    this._lastSaveLogAt = now;
-                    console.log("Jeu sauvegardé !");
-                }
+            localStorage.setItem('rpg_save_v1', JSON.stringify(data));
+            const now = Date.now();
+            if (!this._lastSaveLogAt || (now - this._lastSaveLogAt) >= 15000) {
+                this._lastSaveLogAt = now;
+                console.log("Jeu sauvegardé !");
             }
+            return true;
         } catch (e) {
             console.error("Erreur lors de la sauvegarde", e);
+            return false;
         }
     }
 
@@ -319,7 +409,8 @@ class GameManager {
                             cameraZoom: 1.0,
                             cameraSpeed: 0.14,
                             musicVolume: 0.55,
-                            sfxVolume: 0.85
+                            sfxVolume: 0.85,
+                            jumpAssistEnabled: false
                         }));
                         this.accessibility = Object.assign(baseAcc, {
                             cameraShakeEnabled: typeof data.accessibility.cameraShakeEnabled === 'boolean' ? data.accessibility.cameraShakeEnabled : baseAcc.cameraShakeEnabled,
@@ -329,9 +420,12 @@ class GameManager {
                             cameraZoom: typeof data.accessibility.cameraZoom === 'number' ? Math.max(1.0, Math.min(1.5, data.accessibility.cameraZoom)) : baseAcc.cameraZoom,
                             cameraSpeed: typeof data.accessibility.cameraSpeed === 'number' ? Math.max(0.05, Math.min(0.45, data.accessibility.cameraSpeed)) : baseAcc.cameraSpeed,
                             musicVolume: typeof data.accessibility.musicVolume === 'number' ? Math.max(0, Math.min(1, data.accessibility.musicVolume)) : baseAcc.musicVolume,
-                            sfxVolume: typeof data.accessibility.sfxVolume === 'number' ? Math.max(0, Math.min(1, data.accessibility.sfxVolume)) : baseAcc.sfxVolume
+                            sfxVolume: typeof data.accessibility.sfxVolume === 'number' ? Math.max(0, Math.min(1, data.accessibility.sfxVolume)) : baseAcc.sfxVolume,
+                            jumpAssistEnabled: typeof data.accessibility.jumpAssistEnabled === 'boolean' ? data.accessibility.jumpAssistEnabled : Boolean(baseAcc.jumpAssistEnabled)
                         });
                     }
+                    this.platformerProgress = this._sanitizePlatformerProgress(data.platformerProgress);
+                    this.activePlatformerContext = this._sanitizeActivePlatformerContext(data.activePlatformerContext);
                     if (typeof data.skillPoints === 'number' && Number.isFinite(data.skillPoints)) {
                         this.skillPoints = Math.max(0, Math.floor(data.skillPoints));
                     }

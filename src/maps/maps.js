@@ -471,6 +471,21 @@ const MapsData = {
         extraDoors: [
             { id: "sanctuary_exit_door", tileX: 7, tileY: 9.8, width: 96, height: 36, targetMap: "Village", targetSpawn: { x: 13, y: 21.3 } }
         ],
+        platformerPassages: [
+            {
+                id: "forgotten_depths_entry",
+                dungeonId: "forgotten_depths",
+                name: "Descente : Les Profondeurs Oubliées",
+                tileX: 10.5,
+                tileY: 2.0,
+                returnTileX: 4.0,
+                returnTileY: 2.3,
+                returnSpawn: { x: 4.0, y: 3.1 },
+                interactionRadius: 76,
+                texture: "prop_ladder_hatch_down",
+                returnTexture: "prop_ladder_hatch_up"
+            }
+        ],
         layoutText: [
             "CCCCCCCCCCCCCCC",
             "C......o......C",

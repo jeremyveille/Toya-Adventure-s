@@ -116,12 +116,38 @@ class HybridUIManager {
         return null;
     }
 
+    _isPlatformerMode() {
+        const hud = this._getHUDScene();
+        if (hud && hud._platformerMode) return true;
+        if (typeof window !== 'undefined' && window.uiManager && window.uiManager._platformerScene) {
+            const ps = window.uiManager._platformerScene;
+            if (ps.sys && typeof ps.sys.isActive === 'function' && ps.sys.isActive()) return true;
+        }
+        if (hud && hud.scene && typeof hud.scene.isActive === 'function' && hud.scene.isActive('PlatformerScene')) {
+            return true;
+        }
+        return false;
+    }
+
     _getWorldScene() {
+        const hud = this._getHUDScene();
+        if (hud && hud._platformerMode && hud._platformerScene) {
+            return hud._platformerScene;
+        }
         if (typeof window !== 'undefined') {
+            if (window.uiManager && window.uiManager._platformerScene) {
+                const ps = window.uiManager._platformerScene;
+                const active = ps.sys && typeof ps.sys.isActive === 'function' ? ps.sys.isActive() : false;
+                if (active) return ps;
+            }
+            if (hud && hud.scene && typeof hud.scene.get === 'function') {
+                if (typeof hud.scene.isActive === 'function' && hud.scene.isActive('PlatformerScene')) {
+                    return hud.scene.get('PlatformerScene');
+                }
+            }
             if (window.uiManager && window.uiManager._worldScene) {
                 return window.uiManager._worldScene;
             }
-            const hud = this._getHUDScene();
             if (hud && hud.scene && typeof hud.scene.get === 'function') {
                 return hud.scene.get('WorldScene');
             }
@@ -851,9 +877,12 @@ class HybridUIManager {
         });
 
         const sorted = filtered.slice().sort((a, b) => {
+            const isPlatformer = this._isPlatformerMode();
             const score = (q) => {
                 const isClearing = q.id === 'first_steps' || q.id === 'leave_clearing';
-                const matchesMap = (activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearing : !isClearing;
+                const matchesMap = isPlatformer
+                    ? (q.id === 'forgotten_depths')
+                    : ((activeMap === 'Clairiere' || activeMap === 'ClearingCabin') ? isClearing : !isClearing);
                 const activeBoost = q.status === 'active' ? 10 : 0;
                 const pinBoost = (gs && gs.pinnedQuestId === q.id) ? 200 : 0;
                 return pinBoost + (matchesMap ? 100 : 0) + activeBoost;
@@ -1237,6 +1266,12 @@ class HybridUIManager {
     _renderMapView(bodyEl, ctx) {
         const ws = ctx.worldScene;
         const hud = ctx.hudScene;
+        const gs = ctx.gameState;
+        const isPlatformer = this._isPlatformerMode() || Boolean(ws && (ws.dungeonId || (ws.scene && ws.scene.key === 'PlatformerScene')));
+        if (isPlatformer) {
+            this._renderPlatformerMapView(bodyEl, ws, gs);
+            return;
+        }
         const mapName = (ws && ws.targetMapName) || 'Village';
         const mapsCatalog = (typeof MapsData !== 'undefined') ? MapsData : (typeof window !== 'undefined' && window.MapsData ? window.MapsData : {});
         const mapData = mapsCatalog[mapName] || null;
@@ -1432,6 +1467,133 @@ class HybridUIManager {
         bodyEl.appendChild(split);
     }
 
+    _renderPlatformerMapView(bodyEl, ps, gs) {
+        const pCatalog = (typeof PlatformerMapsData !== 'undefined')
+            ? PlatformerMapsData
+            : (typeof window !== 'undefined' && window.PlatformerMapsData ? window.PlatformerMapsData : {});
+        const dungeonId = (ps && ps.dungeonId) || (gs && gs.activePlatformerContext && gs.activePlatformerContext.dungeonId) || 'forgotten_depths';
+        const mapData = (ps && ps.mapData) || pCatalog[dungeonId] || null;
+        const flags = (gs && gs.worldFlags) ? gs.worldFlags : {};
+
+        const split = document.createElement('div');
+        split.className = 'hybrid-map-split';
+
+        const boardCol = document.createElement('div');
+        boardCol.className = 'hybrid-panel-col';
+        const board = document.createElement('div');
+        board.className = 'hybrid-map-board';
+
+        const ts = (mapData && mapData.tileSize) || 64;
+        const pTx = (ps && ps.player) ? Math.floor(ps.player.x / ts) : -1;
+        const pTy = (ps && ps.player) ? Math.floor(ps.player.y / ts) : -1;
+        const cp = (ps && ps.activeCheckpoint) || (mapData && mapData.initialCheckpoint) || null;
+        const cpTx = cp ? Math.floor(cp.x / ts) : -1;
+        const cpTy = cp ? Math.floor((cp.y - 16) / ts) : -1;
+        const exitPortal = mapData && mapData.exitPortal ? mapData.exitPortal : null;
+        const exitTx = exitPortal ? Math.floor(exitPortal.x / ts) : -1;
+        const exitTy = exitPortal ? Math.floor(exitPortal.y / ts) : -1;
+
+        if (mapData && Array.isArray(mapData.layoutText) && mapData.layoutText.length > 0) {
+            const layout = mapData.layoutText;
+            const rows = layout.length;
+            const cols = layout[0].length;
+            const cellPx = Math.max(4, Math.min(7, Math.floor(380 / cols)));
+
+            const grid = document.createElement('div');
+            grid.className = 'hybrid-map-grid';
+            grid.style.gridTemplateColumns = `repeat(${cols}, ${cellPx}px)`;
+
+            const levers = Array.isArray(mapData.levers) ? mapData.levers : [];
+            const chests = Array.isArray(mapData.chests) ? mapData.chests : [];
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    const ch = layout[y][x];
+                    let bg = '#14101c';
+                    if (ch === '#' || ch === '_') bg = '#2b2738';
+                    else if (ch === '=') bg = '#5f6f85';
+                    else if (ch === '-') bg = '#a67c52';
+                    else if (ch === '~') bg = '#9e2a3b';
+
+                    const cell = document.createElement('div');
+                    cell.className = 'hybrid-map-cell';
+                    cell.style.width = `${cellPx}px`;
+                    cell.style.height = `${cellPx}px`;
+                    cell.style.backgroundColor = bg;
+                    cell.style.cursor = 'default';
+
+                    const isPlayer = (pTx === x && pTy === y);
+                    const isCp = (cpTx === x && cpTy === y);
+                    const isExit = (exitTx === x && exitTy === y);
+                    const hasLever = levers.some(lv => Math.floor(lv.x / ts) === x && Math.floor((lv.y - 16) / ts) === y);
+                    const hasChest = chests.some(c => Math.floor(c.x / ts) === x && Math.floor((c.y - 16) / ts) === y);
+
+                    if (isPlayer || isCp || isExit || hasLever || hasChest) {
+                        const dot = document.createElement('span');
+                        dot.className = 'hybrid-map-marker-dot';
+                        dot.style.backgroundColor = isPlayer
+                            ? '#ffffff'
+                            : (isExit ? '#8ae645' : (hasLever ? '#00e5ff' : (isCp ? '#ffd54f' : '#ffab40')));
+                        cell.appendChild(dot);
+                    }
+                    grid.appendChild(cell);
+                }
+            }
+            board.appendChild(grid);
+        } else {
+            const empty = document.createElement('div');
+            empty.className = 'hybrid-empty-state';
+            empty.textContent = 'Schéma du donjon indisponible.';
+            board.appendChild(empty);
+        }
+        boardCol.appendChild(board);
+        split.appendChild(boardCol);
+
+        const sideCol = document.createElement('div');
+        sideCol.className = 'hybrid-panel-col hybrid-card';
+
+        let zoneName = 'Donjon 2D';
+        if (mapData && Array.isArray(mapData.zones) && pTx >= 0) {
+            const z = mapData.zones.find(zn => pTx >= zn.minX && pTx <= zn.maxX && pTy >= zn.minY && pTy <= zn.maxY);
+            if (z && z.name) zoneName = z.name;
+        }
+        const leverWest = Boolean(flags.depths_lever_west);
+        const leverEast = Boolean(flags.depths_lever_east);
+        const leversDone = (leverWest ? 1 : 0) + (leverEast ? 1 : 0);
+        const doorOpen = Boolean(flags.depths_door_sanctum_open || leversDone >= 2);
+        const chestOpened = Boolean(flags.depths_secret_chest_opened);
+
+        const mapTitle = document.createElement('h3');
+        mapTitle.className = 'hybrid-section-title';
+        mapTitle.textContent = (mapData && mapData.name) || 'Les Profondeurs Oubliées';
+        sideCol.appendChild(mapTitle);
+
+        const infoLines = [
+            `Mode : Vue Latérale 2D`,
+            `Secteur : ${zoneName}`,
+            `Point de contrôle : ${(cp && cp.name) || 'Départ'}`,
+            `Leviers runiques : ${leversDone}/2`,
+            `Porte du Sanctuaire : ${doorOpen ? 'Ouverte ✓' : 'Verrouillée'}`,
+            `Coffre secret : ${chestOpened ? 'Ouvert ✓' : 'Non découvert'}`
+        ];
+        infoLines.forEach((line) => {
+            const row = document.createElement('div');
+            row.style.color = '#f5ebd6';
+            row.textContent = line;
+            sideCol.appendChild(row);
+        });
+
+        const legend = document.createElement('div');
+        legend.style.fontSize = '11px';
+        legend.style.color = '#e6d6b5';
+        legend.style.marginTop = '6px';
+        legend.textContent = 'Légende : ● Blanc = Toya · ● Or = Brasero · ■ Cyan = Levier · ● Vert = Sortie';
+        sideCol.appendChild(legend);
+
+        split.appendChild(sideCol);
+        bodyEl.appendChild(split);
+    }
+
     _adjustAccessibilitySetting(key, delta, min, max, step = 0.05) {
         const hud = this._getHUDScene();
         if (hud && typeof hud._adjustAccessibility === 'function') {
@@ -1464,8 +1626,14 @@ class HybridUIManager {
         }
         const gs = this._getGameState();
         if (!gs) return;
-        if (!gs.accessibility) gs.accessibility = { cameraShakeEnabled: true, reducedMotion: false };
+        if (!gs.accessibility) gs.accessibility = { cameraShakeEnabled: true, reducedMotion: false, jumpAssistEnabled: false };
         gs.accessibility[key] = !Boolean(gs.accessibility[key]);
+        if (key === 'jumpAssistEnabled') {
+            const ws = this._getWorldScene();
+            if (ws && 'jumpAssistEnabled' in ws) {
+                ws.jumpAssistEnabled = Boolean(gs.accessibility[key]);
+            }
+        }
         if (typeof gs.save === 'function') gs.save();
         this.applyAccessibility(gs.accessibility);
         this.refresh();
@@ -1543,6 +1711,13 @@ class HybridUIManager {
         btnMotion.textContent = `Animations réduites : ${motionOn ? 'ON ✓' : 'OFF'}`;
         btnMotion.addEventListener('click', () => this._toggleAccessibilityFlag('reducedMotion'));
 
+        const jumpAssistOn = Boolean(acc.jumpAssistEnabled);
+        const btnJumpAssist = document.createElement('button');
+        btnJumpAssist.type = 'button';
+        btnJumpAssist.className = `hybrid-btn${jumpAssistOn ? ' hybrid-btn--forest' : ''}`;
+        btnJumpAssist.textContent = `Aide au saut : ${jumpAssistOn ? 'ON ✓' : 'OFF'}`;
+        btnJumpAssist.addEventListener('click', () => this._toggleAccessibilityFlag('jumpAssistEnabled'));
+
         const isMuted = Boolean(typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.isMuted === 'function' && window.audioManager.isMuted());
         const btnMute = document.createElement('button');
         btnMute.type = 'button';
@@ -1584,6 +1759,7 @@ class HybridUIManager {
 
         togglesRow.appendChild(btnShake);
         togglesRow.appendChild(btnMotion);
+        togglesRow.appendChild(btnJumpAssist);
         togglesRow.appendChild(btnMute);
         togglesRow.appendChild(btnSave);
         togglesRow.appendChild(btnLoad);
