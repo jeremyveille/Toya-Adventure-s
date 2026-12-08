@@ -204,6 +204,53 @@ const QuestsData = {
                 { id: 'food_stew', name: 'Ragoût du Voyageur', qty: 2, iconKey: 'item_food_stew' }
             ]
         }
+    },
+    forgotten_depths: {
+        id: 'forgotten_depths',
+        horizon: 'short',
+        title: 'Les Profondeurs Oubliées',
+        desc: 'Descendre dans les Profondeurs Oubliées du Sanctuaire Ancien.',
+        status: 'not_started',
+        stepIndex: 0,
+        stepProgress: 0,
+        steps: [
+            {
+                id: 'descend_depths',
+                title: 'Descendre dans les profondeurs',
+                objectiveText: 'Descendre dans les Profondeurs Oubliées du Sanctuaire Ancien.',
+                description: 'Descendre dans les Profondeurs Oubliées du Sanctuaire Ancien.',
+                type: 'explore',
+                target: 'depths_entry',
+                count: 1
+            },
+            {
+                id: 'unlock_sanctum_gate',
+                title: 'Ouvrir la porte runique',
+                objectiveText: 'Actionner les 2 leviers runiques pour déverrouiller la sortie.',
+                description: 'Actionner les 2 leviers runiques pour déverrouiller la sortie.',
+                type: 'explore',
+                target: 'depths_gate_unlocked',
+                count: 2,
+                countNeeded: 2,
+                counterLabel: 'Leviers'
+            },
+            {
+                id: 'return_to_sanctuary',
+                title: 'Remonter au Sanctuaire',
+                objectiveText: 'Rejoindre la sortie vers le Sanctuaire Ancien.',
+                description: 'Rejoindre la sortie vers le Sanctuaire Ancien.',
+                type: 'explore',
+                target: 'depths_exit_sanctuary',
+                count: 1
+            }
+        ],
+        reward: {
+            xp: 100,
+            gold: 45,
+            items: [
+                { id: 'potion', name: 'Potion de Soin', qty: 2, iconKey: 'item_potion' }
+            ]
+        }
     }
 };
 

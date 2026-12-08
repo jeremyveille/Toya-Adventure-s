@@ -29,7 +29,32 @@ const GameConfig = {
         cameraZoom: 1.0,
         cameraSpeed: 0.14,
         musicVolume: 0.55,
-        sfxVolume: 0.85
+        sfxVolume: 0.85,
+        jumpAssistEnabled: false
+    },
+    platformerDefaults: {
+        gravityY: 980,
+        moveSpeed: 230,
+        sprintSpeed: 300,
+        groundAccel: 1850,
+        groundDecel: 2200,
+        airAccel: 1200,
+        airDecel: 420,
+        jumpVelocity: -490,
+        coyoteTimeMs: 115,
+        jumpBufferMs: 135,
+        jumpCutMultiplier: 0.55,
+        climbSpeed: 155,
+        dodgeSpeed: 390,
+        dodgeDurationMs: 220,
+        dodgeCooldownMs: 560,
+        dodgeCost: 24,
+        maxVelocityX: 420,
+        maxVelocityY: 760,
+        ledgeSnapPx: 14,
+        pitPenaltyHp: 15,
+        cameraLookaheadPx: 56,
+        cameraLerp: 0.12
     },
     skills: {
         slash: {
