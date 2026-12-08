@@ -77,6 +77,23 @@ const ASSET_KEYS = {
     TILESET_FOREST_DIRT_DUALGRID: 'tileset_forest_dirt_dualgrid',
     TILESET_CLIFF_AUTOTILE: 'tileset_cliff_autotile',
     TILESET_DUNGEON_CLIFF: 'tileset_dungeon_cliff',
+    TILESET_PLATFORMER_CAVERN: 'platformer_cavern_64',
+
+    // Platformer Parallax & Mechanisms (assets/platformer/)
+    BG_CAVERN_FAR: 'bg_cavern_far',
+    BG_CAVERN_MID: 'bg_cavern_mid',
+    BG_CAVERN_NEAR: 'bg_cavern_near',
+    PROP_MOVING_PLATFORM: 'platformer_moving_platform',
+    PROP_PLATFORMER_LADDER: 'platformer_ladder',
+    PROP_CHAIN_TILE: 'platformer_chain_tile',
+    PROP_SPIKES_SHEET: 'platformer_spikes_sheet',
+    PROP_LEVER_SHEET: 'platformer_lever_sheet',
+    PROP_LOCKED_DOOR_SHEET: 'platformer_locked_door_sheet',
+    PROP_CHECKPOINT_SHEET: 'platformer_checkpoint_sheet',
+    PROP_CRYSTAL_CLUSTER: 'crystal_cluster',
+    PROP_LADDER_HATCH_DOWN: 'prop_ladder_hatch_down',
+    PROP_LADDER_HATCH_UP: 'prop_ladder_hatch_up',
+    PROP_PLATFORMER_EXIT_PORTAL: 'platformer_exit_portal',
 
     // Environmental Props & Interactables
     PROP_TREE_LARGE: 'prop_tree_large',
@@ -147,6 +164,7 @@ const ASSET_KEYS = {
     TOYA_IDLE_8DIR: 'toya_idle_8dir',
     TOYA_WALK_8DIR: 'toya_walk_8dir',
     TOYA_RUN_8DIR: 'toya_run_8dir',
+    TOYA_PLATFORMER_SHEET: 'toya_platformer_sheet',
     TOYA_ATTACK_SWORD: 'toya_attack_sword',
     TOYA_ATTACK_RANGED: 'toya_attack_ranged',
     TOYA_DODGE: 'toya_dodge',
@@ -232,6 +250,10 @@ const ASSET_KEYS = {
     MONSTER_ANCIENT_SPIRIT_SHEET: 'monster_ancient_spirit_sheet',
     MONSTER_MINI_BOSS: 'monster_mini_boss',
     MONSTER_MINI_BOSS_SHEET: 'monster_mini_boss_sheet',
+    ENEMY_SLIME_SIDE_SHEET: 'enemy_slime_side_sheet',
+    ENEMY_SPIDER_SIDE_SHEET: 'enemy_spider_side_sheet',
+    ENEMY_SKELETON_SIDE_SHEET: 'enemy_skeleton_side_sheet',
+    ENEMY_ANCIENT_SPIRIT_SIDE_SHEET: 'enemy_ancient_spirit_side_sheet',
     ENEMY_LEGACY: 'enemy',
 
     // UI & VFX
@@ -631,6 +653,175 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.5 },
         scale: 1.0,
         name: 'Tileset Autotile 16-piece Murs de Sanctuaire 64px'
+    },
+
+    // ==========================================
+    // 1C. PLATFORMER TILESET, PARALLAX & PROPS
+    // ==========================================
+    [ASSET_KEYS.TILESET_PLATFORMER_CAVERN]: {
+        key: ASSET_KEYS.TILESET_PLATFORMER_CAVERN,
+        path: 'assets/tilesets/platformer_cavern_64.png',
+        category: 'platformer',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Tileset Caverne Vue Latérale 64px (8 tuiles)'
+    },
+    [ASSET_KEYS.BG_CAVERN_FAR]: {
+        key: ASSET_KEYS.BG_CAVERN_FAR,
+        path: 'assets/platformer/bg_cavern_far.png',
+        category: 'platformer',
+        type: 'image',
+        width: 800,
+        height: 600,
+        anchor: { x: 0, y: 0 },
+        scale: 1.0,
+        name: 'Parallaxe Caverne Lointain'
+    },
+    [ASSET_KEYS.BG_CAVERN_MID]: {
+        key: ASSET_KEYS.BG_CAVERN_MID,
+        path: 'assets/platformer/bg_cavern_mid.png',
+        category: 'platformer',
+        type: 'image',
+        width: 800,
+        height: 600,
+        anchor: { x: 0, y: 0 },
+        scale: 1.0,
+        name: 'Parallaxe Caverne Intermédiaire'
+    },
+    [ASSET_KEYS.BG_CAVERN_NEAR]: {
+        key: ASSET_KEYS.BG_CAVERN_NEAR,
+        path: 'assets/platformer/bg_cavern_near.png',
+        category: 'platformer',
+        type: 'image',
+        width: 800,
+        height: 600,
+        anchor: { x: 0, y: 0 },
+        scale: 1.0,
+        name: 'Parallaxe Caverne Premier Plan'
+    },
+    [ASSET_KEYS.PROP_MOVING_PLATFORM]: {
+        key: ASSET_KEYS.PROP_MOVING_PLATFORM,
+        path: 'assets/platformer/moving_platform.png',
+        category: 'prop',
+        type: 'image',
+        width: 128,
+        height: 32,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Plateforme Mobile Runique'
+    },
+    [ASSET_KEYS.PROP_PLATFORMER_LADDER]: {
+        key: ASSET_KEYS.PROP_PLATFORMER_LADDER,
+        path: 'assets/platformer/ladder_64.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Échelle de Donjon'
+    },
+    [ASSET_KEYS.PROP_CHAIN_TILE]: {
+        key: ASSET_KEYS.PROP_CHAIN_TILE,
+        path: 'assets/platformer/chain_tile.png',
+        category: 'prop',
+        type: 'image',
+        width: 32,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Chaîne Suspendue'
+    },
+    [ASSET_KEYS.PROP_SPIKES_SHEET]: {
+        key: ASSET_KEYS.PROP_SPIKES_SHEET,
+        path: 'assets/platformer/spikes_sheet.png',
+        category: 'prop',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 32,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Piège à Pics Rétractables (3 états)'
+    },
+    [ASSET_KEYS.PROP_LEVER_SHEET]: {
+        key: ASSET_KEYS.PROP_LEVER_SHEET,
+        path: 'assets/platformer/lever_sheet.png',
+        category: 'prop',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 1.0 },
+        scale: 1.0,
+        name: 'Levier Runique (2 états)'
+    },
+    [ASSET_KEYS.PROP_LOCKED_DOOR_SHEET]: {
+        key: ASSET_KEYS.PROP_LOCKED_DOOR_SHEET,
+        path: 'assets/platformer/locked_door_sheet.png',
+        category: 'prop',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 128,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Porte Runique Verrouillée (2 états)'
+    },
+    [ASSET_KEYS.PROP_CHECKPOINT_SHEET]: {
+        key: ASSET_KEYS.PROP_CHECKPOINT_SHEET,
+        path: 'assets/platformer/checkpoint_brazier_sheet.png',
+        category: 'prop',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 64,
+        anchor: { x: 0.5, y: 1.0 },
+        scale: 1.0,
+        name: 'Brasero Point de Contrôle (3 états)'
+    },
+    [ASSET_KEYS.PROP_CRYSTAL_CLUSTER]: {
+        key: ASSET_KEYS.PROP_CRYSTAL_CLUSTER,
+        path: 'assets/platformer/crystal_cluster.png',
+        category: 'prop',
+        type: 'image',
+        width: 48,
+        height: 48,
+        anchor: { x: 0.5, y: 1.0 },
+        scale: 1.0,
+        name: 'Amas de Cristaux Bioluminescents'
+    },
+    [ASSET_KEYS.PROP_LADDER_HATCH_DOWN]: {
+        key: ASSET_KEYS.PROP_LADDER_HATCH_DOWN,
+        path: 'assets/platformer/ladder_hatch_down.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Trappe d\'Échelle Descendante 2.5D'
+    },
+    [ASSET_KEYS.PROP_LADDER_HATCH_UP]: {
+        key: ASSET_KEYS.PROP_LADDER_HATCH_UP,
+        path: 'assets/platformer/ladder_hatch_up.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 64,
+        anchor: { x: 0.5, y: 0.5 },
+        scale: 1.0,
+        name: 'Trappe d\'Échelle Montante 2.5D'
+    },
+    [ASSET_KEYS.PROP_PLATFORMER_EXIT_PORTAL]: {
+        key: ASSET_KEYS.PROP_PLATFORMER_EXIT_PORTAL,
+        path: 'assets/platformer/exit_portal.png',
+        category: 'prop',
+        type: 'image',
+        width: 64,
+        height: 80,
+        anchor: { x: 0.5, y: 1.0 },
+        scale: 1.0,
+        name: 'Arche de Sortie vers le Sanctuaire'
     },
 
     // ==========================================
@@ -1394,6 +1585,17 @@ const ASSET_MANIFEST = {
         anchor: { x: 0.5, y: 0.95 },
         scale: 1.0
     },
+    [ASSET_KEYS.TOYA_PLATFORMER_SHEET]: {
+        key: ASSET_KEYS.TOYA_PLATFORMER_SHEET,
+        path: 'assets/characters/toya_platformer_sheet.png',
+        category: 'character',
+        type: 'spritesheet',
+        frameWidth: 64,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        name: 'Toya Vue Latérale Plateforme (6x4)'
+    },
     ...[
         ['TOYA_ATTACK_SWORD', 'toya_attack_sword'],
         ['TOYA_ATTACK_HEAVY', 'toya_attack_heavy'],
@@ -1633,6 +1835,54 @@ const ASSET_MANIFEST = {
         };
         return acc;
     }, {}),
+    [ASSET_KEYS.ENEMY_SLIME_SIDE_SHEET]: {
+        key: ASSET_KEYS.ENEMY_SLIME_SIDE_SHEET,
+        path: 'assets/platformer/enemy_slime_side_sheet.png',
+        category: 'monster',
+        subType: 'minor',
+        type: 'spritesheet',
+        frameWidth: 48,
+        frameHeight: 48,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        name: 'Slime Vue Latérale (6 frames)'
+    },
+    [ASSET_KEYS.ENEMY_SPIDER_SIDE_SHEET]: {
+        key: ASSET_KEYS.ENEMY_SPIDER_SIDE_SHEET,
+        path: 'assets/platformer/enemy_spider_side_sheet.png',
+        category: 'monster',
+        subType: 'minor',
+        type: 'spritesheet',
+        frameWidth: 48,
+        frameHeight: 48,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        name: 'Araignée Vue Latérale (6 frames)'
+    },
+    [ASSET_KEYS.ENEMY_SKELETON_SIDE_SHEET]: {
+        key: ASSET_KEYS.ENEMY_SKELETON_SIDE_SHEET,
+        path: 'assets/platformer/enemy_skeleton_side_sheet.png',
+        category: 'monster',
+        subType: 'minor',
+        type: 'spritesheet',
+        frameWidth: 96,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        name: 'Squelette Vue Latérale (6 frames)'
+    },
+    [ASSET_KEYS.ENEMY_ANCIENT_SPIRIT_SIDE_SHEET]: {
+        key: ASSET_KEYS.ENEMY_ANCIENT_SPIRIT_SIDE_SHEET,
+        path: 'assets/platformer/enemy_ancient_spirit_side_sheet.png',
+        category: 'monster',
+        subType: 'shooter',
+        type: 'spritesheet',
+        frameWidth: 96,
+        frameHeight: 96,
+        anchor: { x: 0.5, y: 0.95 },
+        scale: 1.0,
+        name: 'Esprit Ancien Vue Latérale (6 frames)'
+    },
     [ASSET_KEYS.ENEMY_LEGACY]: {
         key: ASSET_KEYS.ENEMY_LEGACY,
         path: 'assets/enemy.png',
@@ -1909,7 +2159,9 @@ const LEGACY_ALIASES = {
     'tex_gate_closed': ASSET_KEYS.PROP_GATE_CLOSED,
     'tex_gate_open': ASSET_KEYS.PROP_GATE_OPEN,
     'tex_butterfly': ASSET_KEYS.VFX_BUTTERFLY,
-    'tex_bird': ASSET_KEYS.VFX_BIRD
+    'tex_bird': ASSET_KEYS.VFX_BIRD,
+    'tex_ladder_hatch_down': ASSET_KEYS.PROP_LADDER_HATCH_DOWN,
+    'tex_ladder_hatch_up': ASSET_KEYS.PROP_LADDER_HATCH_UP
 };
 
 // ==========================================
