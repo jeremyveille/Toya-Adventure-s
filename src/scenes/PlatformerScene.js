@@ -957,11 +957,11 @@ class PlatformerScene extends Phaser.Scene {
             window.uiManager.attachPlatformerScene(this);
         }
         const hud = (this.scene && typeof this.scene.get === 'function') ? this.scene.get('HUDScene') : null;
-        if (this.scene && typeof this.scene.launch === 'function') {
-            const hudActive = (typeof this.scene.isActive === 'function') ? this.scene.isActive('HUDScene') : Boolean(hud && hud.active);
-            if (!hudActive) {
-                this.scene.launch('HUDScene');
-            }
+        const hudIsActive = (this.scene && typeof this.scene.isActive === 'function')
+            ? this.scene.isActive('HUDScene')
+            : Boolean(hud && (hud.sys && typeof hud.sys.isActive === 'function' ? hud.sys.isActive() : hud.active));
+        if (this.scene && typeof this.scene.launch === 'function' && !hudIsActive) {
+            this.scene.launch('HUDScene');
         }
 
         const attachHud = (hudRef) => {
@@ -976,9 +976,7 @@ class PlatformerScene extends Phaser.Scene {
         };
 
         if (hud) {
-            const hudAlreadyRunning = (typeof this.scene.isActive === 'function')
-                ? this.scene.isActive('HUDScene') && Boolean(hud.active)
-                : Boolean(hud && hud.active);
+            const hudAlreadyRunning = Boolean(hudIsActive && hud.hudBarGraphics);
             if (hudAlreadyRunning) {
                 attachHud(hud);
             } else if (hud.events && typeof hud.events.once === 'function') {
