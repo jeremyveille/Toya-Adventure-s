@@ -100,6 +100,7 @@ const PhaserMath = {
     Between: (min, max) => Math.floor(Math.random() * (max - min + 1)) + min,
     DegToRad: (deg) => (deg * Math.PI) / 180,
     Clamp: (val, min, max) => Math.max(min, Math.min(max, val)),
+    Linear: (p0, p1, t) => p0 + (p1 - p0) * t,
     Distance: {
         Between: (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1)
     },
@@ -240,6 +241,40 @@ class ArcadeBody {
         this.height = parent.height || 32;
         this.offset = { x: 0, y: 0 };
         this.velocity = new Vector2(0, 0);
+        this.gravity = { x: 0, y: 0 };
+        this.allowGravity = true;
+        this.acceleration = { x: 0, y: 0 };
+        this.drag = { x: 0, y: 0 };
+        this.maxVelocity = { x: 10000, y: 10000 };
+        this.blocked = { up: false, down: false, left: false, right: false, none: true };
+        this.touching = { up: false, down: false, left: false, right: false, none: true };
+        this.checkCollision = { up: true, down: true, left: true, right: true };
+        const initBounds = this.getBounds();
+        this.x = initBounds.left;
+        this.y = initBounds.top;
+        this.prev = { x: initBounds.left, y: initBounds.top };
+        this.prevFrame = { x: initBounds.left, y: initBounds.top };
+    }
+
+    get left() {
+        return this.getBounds().left;
+    }
+
+    get right() {
+        return this.getBounds().right;
+    }
+
+    get top() {
+        return this.getBounds().top;
+    }
+
+    get bottom() {
+        return this.getBounds().bottom;
+    }
+
+    get center() {
+        const b = this.getBounds();
+        return { x: (b.left + b.right) * 0.5, y: (b.top + b.bottom) * 0.5 };
     }
 
     setSize(w, h) {
@@ -270,6 +305,87 @@ class ArcadeBody {
         return this;
     }
 
+    setAllowGravity(v) {
+        this.allowGravity = Boolean(v);
+        return this;
+    }
+
+    setGravity(x, y = x) {
+        this.gravity.x = x;
+        this.gravity.y = y;
+        return this;
+    }
+
+    setGravityX(x) {
+        this.gravity.x = x;
+        return this;
+    }
+
+    setGravityY(y) {
+        this.gravity.y = y;
+        return this;
+    }
+
+    setAcceleration(ax, ay = ax) {
+        this.acceleration.x = ax;
+        this.acceleration.y = ay;
+        return this;
+    }
+
+    setAccelerationX(ax) {
+        this.acceleration.x = ax;
+        return this;
+    }
+
+    setAccelerationY(ay) {
+        this.acceleration.y = ay;
+        return this;
+    }
+
+    setDrag(dx, dy = dx) {
+        this.drag.x = dx;
+        this.drag.y = dy;
+        return this;
+    }
+
+    setDragX(dx) {
+        this.drag.x = dx;
+        return this;
+    }
+
+    setDragY(dy) {
+        this.drag.y = dy;
+        return this;
+    }
+
+    setMaxVelocity(vx, vy = vx) {
+        this.maxVelocity.x = vx;
+        this.maxVelocity.y = vy;
+        return this;
+    }
+
+    setMaxVelocityX(vx) {
+        this.maxVelocity.x = vx;
+        return this;
+    }
+
+    setMaxVelocityY(vy) {
+        this.maxVelocity.y = vy;
+        return this;
+    }
+
+    onFloor() {
+        return Boolean(this.blocked.down);
+    }
+
+    onCeiling() {
+        return Boolean(this.blocked.up);
+    }
+
+    onWall() {
+        return Boolean(this.blocked.left || this.blocked.right);
+    }
+
     setEnable(val) {
         this.enable = Boolean(val);
         return this;
@@ -281,6 +397,15 @@ class ArcadeBody {
             this.parent.y = y;
         }
         this.velocity.set(0, 0);
+        this.acceleration.x = 0;
+        this.acceleration.y = 0;
+        this.blocked = { up: false, down: false, left: false, right: false, none: true };
+        this.touching = { up: false, down: false, left: false, right: false, none: true };
+        const b = this.getBounds();
+        this.x = b.left;
+        this.y = b.top;
+        this.prev = { x: b.left, y: b.top };
+        this.prevFrame = { x: b.left, y: b.top };
         return this;
     }
 
@@ -292,10 +417,11 @@ class ArcadeBody {
             if (typeof this.parent.displayHeight === 'number' && Number.isFinite(this.parent.displayHeight)) {
                 this.height = this.parent.displayHeight;
             }
-            const originX = this.parent.originX !== undefined ? this.parent.originX : 0.5;
-            const originY = this.parent.originY !== undefined ? this.parent.originY : 0.5;
-            this.x = (this.parent.x || 0) - this.width * originX;
-            this.y = (this.parent.y || 0) - this.height * originY;
+            const b = this.getBounds();
+            this.x = b.left;
+            this.y = b.top;
+            this.prev = { x: b.left, y: b.top };
+            this.prevFrame = { x: b.left, y: b.top };
         }
         return this;
     }
@@ -337,6 +463,10 @@ class GameObject extends EventEmitter {
         this.originY = 0.5;
         this.scaleX = 1;
         this.scaleY = 1;
+        this.scrollFactorX = 1;
+        this.scrollFactorY = 1;
+        this.flipX = false;
+        this.flipY = false;
         this.width = 32;
         this.height = 32;
         this.tint = 0xffffff;
@@ -399,6 +529,28 @@ class GameObject extends EventEmitter {
     setScale(sx = 1, sy = sx) {
         this.scaleX = sx;
         this.scaleY = sy;
+        return this;
+    }
+
+    setScrollFactor(x = 1, y = x) {
+        this.scrollFactorX = x;
+        this.scrollFactorY = y;
+        return this;
+    }
+
+    setFlipX(value) {
+        this.flipX = Boolean(value);
+        return this;
+    }
+
+    setFlipY(value) {
+        this.flipY = Boolean(value);
+        return this;
+    }
+
+    setFlip(x, y = x) {
+        this.flipX = Boolean(x);
+        this.flipY = Boolean(y);
         return this;
     }
 
@@ -514,11 +666,40 @@ class Image extends GameObject {
     }
 }
 
+class TileSprite extends Sprite {
+    constructor(scene, x, y, width = 32, height = 32, texture = '', frame = 0) {
+        super(scene, x, y, texture, frame);
+        this.type = 'TileSprite';
+        this.width = width;
+        this.height = height;
+        this.tilePositionX = 0;
+        this.tilePositionY = 0;
+        this.tileScaleX = 1;
+        this.tileScaleY = 1;
+    }
+
+    setTilePosition(x = 0, y = 0) {
+        this.tilePositionX = x;
+        this.tilePositionY = y;
+        return this;
+    }
+
+    setTileScale(x = 1, y = x) {
+        this.tileScaleX = x;
+        this.tileScaleY = y;
+        return this;
+    }
+}
+
 class Zone extends GameObject {
     constructor(scene, x, y, width = 32, height = 32) {
         super(scene, x, y, 'Zone');
         this.width = width;
         this.height = height;
+    }
+
+    setInteractive() {
+        return this;
     }
 }
 
@@ -796,6 +977,11 @@ class GameObjectFactory {
         return img;
     }
 
+    tileSprite(x, y, width, height, texture, frame) {
+        const ts = new TileSprite(this.scene, x, y, width, height, texture, frame);
+        return ts;
+    }
+
     zone(x, y, w, h) {
         const z = new Zone(this.scene, x, y, w, h);
         return z;
@@ -874,11 +1060,23 @@ function intersectsAABB(a, b) {
 class ArcadePhysics {
     constructor(scene) {
         this.scene = scene;
+        this.paused = false;
+        this._bodies = new Set();
         this.world = {
+            gravity: { x: 0, y: 0 },
+            setGravity: (x = 0, y = 0) => {
+                this.world.gravity.x = x;
+                this.world.gravity.y = y;
+                return this.world;
+            },
             bounds: { x: 0, y: 0, width: 2560, height: 1600 },
             setBounds: (x, y, w, h) => {
                 this.world.bounds = { x, y, width: w, height: h };
-            }
+                return this.world;
+            },
+            paused: false,
+            collide: (obj1, obj2, callback, process, scope) => this.collide(obj1, obj2, callback, process, scope),
+            overlap: (obj1, obj2, callback, process, scope) => this.overlap(obj1, obj2, callback, process, scope)
         };
         this.colliders = [];
         this.add = {
@@ -886,6 +1084,7 @@ class ArcadePhysics {
                 if (!obj.body) {
                     obj.body = new ArcadeBody(obj, isStatic);
                 }
+                this._bodies.add(obj.body);
                 return obj;
             },
             collider: (obj1, obj2, callback, process, scope) => {
@@ -905,6 +1104,18 @@ class ArcadePhysics {
                 return new Group(this.scene);
             }
         };
+    }
+
+    pause() {
+        this.paused = true;
+        this.world.paused = true;
+        return this;
+    }
+
+    resume() {
+        this.paused = false;
+        this.world.paused = false;
+        return this;
     }
 
     overlap(obj1, obj2, callback, processCallback, callbackContext) {
@@ -935,6 +1146,167 @@ class ArcadePhysics {
         return anyOverlap;
     }
 
+    collide(obj1, obj2, callback, processCallback, callbackContext) {
+        const listA = this._resolveTargets(obj1);
+        const listB = this._resolveTargets(obj2);
+        let anyCollide = false;
+
+        for (const a of listA) {
+            if (!a || !a.active) continue;
+            const bodyA = a.body;
+            if (bodyA && !bodyA.enable) continue;
+
+            for (const b of listB) {
+                if (!b || !b.active || a === b) continue;
+                const bodyB = b.body;
+                if (bodyB && !bodyB.enable) continue;
+
+                const boundsA = getAABB(a);
+                const boundsB = getAABB(b);
+                if (!boundsA || !boundsB || !intersectsAABB(boundsA, boundsB)) continue;
+
+                if (processCallback && !processCallback.call(callbackContext || this.scene, a, b)) {
+                    continue;
+                }
+
+                anyCollide = true;
+
+                if (bodyA && bodyB) {
+                    const aImmovable = Boolean(bodyA.immovable || bodyA.isStatic);
+                    const bImmovable = Boolean(bodyB.immovable || bodyB.isStatic);
+
+                    if (!aImmovable || !bImmovable) {
+                        const chkA = bodyA.checkCollision || { up: true, down: true, left: true, right: true };
+                        const chkB = bodyB.checkCollision || { up: true, down: true, left: true, right: true };
+
+                        const overlapTop = boundsA.bottom - boundsB.top;
+                        const overlapBottom = boundsB.bottom - boundsA.top;
+                        const overlapLeft = boundsA.right - boundsB.left;
+                        const overlapRight = boundsB.right - boundsA.left;
+
+                        const prevA = bodyA.prev || { x: boundsA.left, y: boundsA.top };
+                        const prevABottom = prevA.y + boundsA.height;
+                        const prevATop = prevA.y;
+
+                        let axis = null;
+                        // Prioritize landing on top if A was above B in previous step
+                        if (chkA.down && chkB.up && prevABottom <= boundsB.top + 8 && overlapTop > 0 && overlapTop <= Math.max(24, boundsA.height * 0.6)) {
+                            axis = 'top';
+                        } else if (chkA.up && chkB.down && prevATop >= boundsB.bottom - 8 && overlapBottom > 0 && overlapBottom <= Math.max(24, boundsA.height * 0.6)) {
+                            axis = 'bottom';
+                        } else {
+                            const candidates = [];
+                            if (chkA.down && chkB.up) candidates.push({ axis: 'top', dist: overlapTop });
+                            if (chkA.up && chkB.down) candidates.push({ axis: 'bottom', dist: overlapBottom });
+                            if (chkA.right && chkB.left) candidates.push({ axis: 'left', dist: overlapLeft });
+                            if (chkA.left && chkB.right) candidates.push({ axis: 'right', dist: overlapRight });
+                            candidates.sort((c1, c2) => c1.dist - c2.dist);
+                            if (candidates.length > 0) axis = candidates[0].axis;
+                        }
+
+                        if (axis === 'top') {
+                            if (!aImmovable && bImmovable) {
+                                a.y -= overlapTop;
+                                if (bodyA.velocity.y > 0) bodyA.velocity.y = 0;
+                                bodyA.blocked.down = true;
+                                bodyA.blocked.none = false;
+                            } else if (aImmovable && !bImmovable) {
+                                b.y += overlapTop;
+                                if (bodyB.velocity.y < 0) bodyB.velocity.y = 0;
+                                bodyB.blocked.up = true;
+                                bodyB.blocked.none = false;
+                            } else {
+                                a.y -= overlapTop * 0.5;
+                                b.y += overlapTop * 0.5;
+                                if (bodyA.velocity.y > 0) bodyA.velocity.y = 0;
+                                if (bodyB.velocity.y < 0) bodyB.velocity.y = 0;
+                            }
+                            bodyA.touching.down = true;
+                            bodyA.touching.none = false;
+                            bodyB.touching.up = true;
+                            bodyB.touching.none = false;
+                        } else if (axis === 'bottom') {
+                            if (!aImmovable && bImmovable) {
+                                a.y += overlapBottom;
+                                if (bodyA.velocity.y < 0) bodyA.velocity.y = 0;
+                                bodyA.blocked.up = true;
+                                bodyA.blocked.none = false;
+                            } else if (aImmovable && !bImmovable) {
+                                b.y -= overlapBottom;
+                                if (bodyB.velocity.y > 0) bodyB.velocity.y = 0;
+                                bodyB.blocked.down = true;
+                                bodyB.blocked.none = false;
+                            } else {
+                                a.y += overlapBottom * 0.5;
+                                b.y -= overlapBottom * 0.5;
+                                if (bodyA.velocity.y < 0) bodyA.velocity.y = 0;
+                                if (bodyB.velocity.y > 0) bodyB.velocity.y = 0;
+                            }
+                            bodyA.touching.up = true;
+                            bodyA.touching.none = false;
+                            bodyB.touching.down = true;
+                            bodyB.touching.none = false;
+                        } else if (axis === 'left') {
+                            if (!aImmovable && bImmovable) {
+                                a.x -= overlapLeft;
+                                if (bodyA.velocity.x > 0) bodyA.velocity.x = 0;
+                                bodyA.blocked.right = true;
+                                bodyA.blocked.none = false;
+                            } else if (aImmovable && !bImmovable) {
+                                b.x += overlapLeft;
+                                if (bodyB.velocity.x < 0) bodyB.velocity.x = 0;
+                                bodyB.blocked.left = true;
+                                bodyB.blocked.none = false;
+                            } else {
+                                a.x -= overlapLeft * 0.5;
+                                b.x += overlapLeft * 0.5;
+                                if (bodyA.velocity.x > 0) bodyA.velocity.x = 0;
+                                if (bodyB.velocity.x < 0) bodyB.velocity.x = 0;
+                            }
+                            bodyA.touching.right = true;
+                            bodyA.touching.none = false;
+                            bodyB.touching.left = true;
+                            bodyB.touching.none = false;
+                        } else if (axis === 'right') {
+                            if (!aImmovable && bImmovable) {
+                                a.x += overlapRight;
+                                if (bodyA.velocity.x < 0) bodyA.velocity.x = 0;
+                                bodyA.blocked.left = true;
+                                bodyA.blocked.none = false;
+                            } else if (aImmovable && !bImmovable) {
+                                b.x -= overlapRight;
+                                if (bodyB.velocity.x > 0) bodyB.velocity.x = 0;
+                                bodyB.blocked.right = true;
+                                bodyB.blocked.none = false;
+                            } else {
+                                a.x += overlapRight * 0.5;
+                                b.x -= overlapRight * 0.5;
+                                if (bodyA.velocity.x < 0) bodyA.velocity.x = 0;
+                                if (bodyB.velocity.x > 0) bodyB.velocity.x = 0;
+                            }
+                            bodyA.touching.left = true;
+                            bodyA.touching.none = false;
+                            bodyB.touching.right = true;
+                            bodyB.touching.none = false;
+                        }
+
+                        const nextA = bodyA.getBounds();
+                        bodyA.x = nextA.left;
+                        bodyA.y = nextA.top;
+                        const nextB = bodyB.getBounds();
+                        bodyB.x = nextB.left;
+                        bodyB.y = nextB.top;
+                    }
+                }
+
+                if (callback) {
+                    callback.call(callbackContext || this.scene, a, b);
+                }
+            }
+        }
+        return anyCollide;
+    }
+
     _resolveTargets(target) {
         if (!target) return [];
         if (target.getChildren) return target.getChildren();
@@ -942,9 +1314,116 @@ class ArcadePhysics {
         return [target];
     }
 
-    step() {
+    _collectActiveBodies() {
+        const set = new Set();
+        for (const b of this._bodies) {
+            if (b && b.parent && b.parent.active && b.enable) {
+                set.add(b);
+            }
+        }
+        if (this.scene && this.scene.children && Array.isArray(this.scene.children.list)) {
+            for (const obj of this.scene.children.list) {
+                if (obj && obj.active && obj.body && obj.body.enable) {
+                    set.add(obj.body);
+                }
+            }
+        }
+        return set;
+    }
+
+    step(dtSec = 1 / 60) {
+        if (this.paused || (this.world && this.world.paused)) return;
+        const dt = (typeof dtSec === 'number' && Number.isFinite(dtSec) && dtSec >= 0) ? dtSec : (1 / 60);
+
+        const bodies = this._collectActiveBodies();
+        for (const b of bodies) {
+            b.blocked = { up: false, down: false, left: false, right: false, none: true };
+            b.touching = { up: false, down: false, left: false, right: false, none: true };
+
+            const preBounds = b.getBounds();
+            b.prev = { x: preBounds.left, y: preBounds.top };
+            b.prevFrame = { x: preBounds.left, y: preBounds.top };
+            b.x = preBounds.left;
+            b.y = preBounds.top;
+
+            if (b.isStatic || dt <= 0) continue;
+
+            if (b.allowGravity) {
+                const gx = (this.world.gravity ? this.world.gravity.x : 0) + (b.gravity ? b.gravity.x : 0);
+                const gy = (this.world.gravity ? this.world.gravity.y : 0) + (b.gravity ? b.gravity.y : 0);
+                b.velocity.x += gx * dt;
+                b.velocity.y += gy * dt;
+            }
+
+            if (b.acceleration) {
+                if (b.acceleration.x !== 0) b.velocity.x += b.acceleration.x * dt;
+                if (b.acceleration.y !== 0) b.velocity.y += b.acceleration.y * dt;
+            }
+
+            if (b.drag) {
+                if ((!b.acceleration || b.acceleration.x === 0) && b.drag.x > 0) {
+                    const decelX = b.drag.x * dt;
+                    if (Math.abs(b.velocity.x) <= decelX) b.velocity.x = 0;
+                    else b.velocity.x -= Math.sign(b.velocity.x) * decelX;
+                }
+                if ((!b.acceleration || b.acceleration.y === 0) && b.drag.y > 0) {
+                    const decelY = b.drag.y * dt;
+                    if (Math.abs(b.velocity.y) <= decelY) b.velocity.y = 0;
+                    else b.velocity.y -= Math.sign(b.velocity.y) * decelY;
+                }
+            }
+
+            if (b.maxVelocity) {
+                if (Number.isFinite(b.maxVelocity.x) && Math.abs(b.velocity.x) > b.maxVelocity.x) {
+                    b.velocity.x = Math.sign(b.velocity.x) * b.maxVelocity.x;
+                }
+                if (Number.isFinite(b.maxVelocity.y) && Math.abs(b.velocity.y) > b.maxVelocity.y) {
+                    b.velocity.y = Math.sign(b.velocity.y) * b.maxVelocity.y;
+                }
+            }
+
+            b.parent.x += b.velocity.x * dt;
+            b.parent.y += b.velocity.y * dt;
+
+            if (b.collideWorldBounds && this.world && this.world.bounds && (b.velocity.x !== 0 || b.velocity.y !== 0)) {
+                const wb = this.world.bounds;
+                const cur = b.getBounds();
+                if (b.velocity.x < 0 && cur.left < wb.x) {
+                    b.parent.x += (wb.x - cur.left);
+                    b.velocity.x = 0;
+                    b.blocked.left = true;
+                    b.blocked.none = false;
+                } else if (b.velocity.x > 0 && cur.right > wb.x + wb.width) {
+                    b.parent.x -= (cur.right - (wb.x + wb.width));
+                    b.velocity.x = 0;
+                    b.blocked.right = true;
+                    b.blocked.none = false;
+                }
+                const cur2 = b.getBounds();
+                if (b.velocity.y < 0 && cur2.top < wb.y) {
+                    b.parent.y += (wb.y - cur2.top);
+                    b.velocity.y = 0;
+                    b.blocked.up = true;
+                    b.blocked.none = false;
+                } else if (b.velocity.y > 0 && cur2.bottom > wb.y + wb.height) {
+                    b.parent.y -= (cur2.bottom - (wb.y + wb.height));
+                    b.velocity.y = 0;
+                    b.blocked.down = true;
+                    b.blocked.none = false;
+                }
+            }
+
+            const post = b.getBounds();
+            b.x = post.left;
+            b.y = post.top;
+        }
+
         for (const entry of this.colliders) {
-            this.overlap(entry.obj1, entry.obj2, entry.callback, entry.process, entry.scope);
+            if (entry.type === 'collider') {
+                this.collide(entry.obj1, entry.obj2, entry.callback, entry.process, entry.scope);
+            } else {
+                this.overlap(entry.obj1, entry.obj2, entry.callback, entry.process, entry.scope);
+            }
         }
     }
 }
@@ -1075,6 +1554,7 @@ class CameraMock {
         this.flashing = false;
         this.followTarget = null;
         this.followRoundPixels = null;
+        this.followOffset = { x: 0, y: 0 };
         this.lerp = { x: 1, y: 1 };
         this.bounds = null;
     }
@@ -1091,6 +1571,7 @@ class CameraMock {
     }
     setDeadzone(width, height) { this.deadzone = { width, height }; return this; }
     setZoom(z) { this.zoom = z; return this; }
+    setFollowOffset(x = 0, y = 0) { this.followOffset = { x, y }; return this; }
     setLerp(lx, ly = lx) { this.lerp = { x: lx, y: ly }; return this; }
     getWorldPoint(x, y) {
         const z = this.zoom || 1;
@@ -1255,18 +1736,28 @@ class ScenePlugin {
         return this;
     }
 
-    restart(data = {}) {
-        const target = this.currentScene;
-        target.stop && target.stop();
-        if (target.init) target.init(data);
+    restart(keyOrData = {}, data = {}) {
+        const isKey = typeof keyOrData === 'string';
+        const target = isKey ? this.registry.get(keyOrData) : this.currentScene;
+        const payload = isKey ? data : keyOrData;
+        if (!target) return this;
+        if (target.stop) target.stop();
+        target.active = true;
+        target.visible = true;
+        if (target.init) target.init(payload);
         if (target.preload) target.preload();
-        if (target.create) target.create(data);
+        if (target.create) target.create(payload);
         return this;
     }
 
     start(key, data = {}) {
         this.stop();
         return this.launch(key, data);
+    }
+
+    isActive(key) {
+        const target = key ? this.registry.get(key) : this.currentScene;
+        return Boolean(target && target.active);
     }
 
     isPaused(key) {
@@ -1385,6 +1876,7 @@ const Phaser = {
         GameObject,
         Sprite,
         Image,
+        TileSprite,
         Zone,
         Group,
         Graphics,
@@ -2334,6 +2826,43 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const MapsData = new Function(mapsSource + '; return MapsData;')();
     global.MapsData = MapsData;
 
+    let PlatformerMapsData = null;
+    const platformerMapsPath = path.join(rootDir, 'src/maps/platformer_maps.js');
+    if (fs.existsSync(platformerMapsPath)) {
+        const loadedMaps = require(platformerMapsPath);
+        if (loadedMaps && loadedMaps.PlatformerMapsData) {
+            PlatformerMapsData = loadedMaps.PlatformerMapsData;
+        } else if (loadedMaps && typeof loadedMaps === 'object' && Object.keys(loadedMaps).length > 0) {
+            PlatformerMapsData = loadedMaps;
+        } else {
+            const pMapsSource = fs.readFileSync(platformerMapsPath, 'utf8');
+            PlatformerMapsData = new Function(pMapsSource + '; return typeof PlatformerMapsData !== "undefined" ? PlatformerMapsData : null;')();
+        }
+        if (PlatformerMapsData) global.PlatformerMapsData = PlatformerMapsData;
+    }
+
+    let PlatformerComponents = null;
+    const platformerComponentsPath = path.join(rootDir, 'src/platformer/PlatformerComponents.js');
+    if (fs.existsSync(platformerComponentsPath)) {
+        PlatformerComponents = require(platformerComponentsPath);
+        if (PlatformerComponents && typeof PlatformerComponents === 'object') {
+            Object.keys(PlatformerComponents).forEach((exportKey) => {
+                global[exportKey] = PlatformerComponents[exportKey];
+            });
+            global.PlatformerComponents = PlatformerComponents;
+        }
+    }
+
+    let PlatformerNavManager = null;
+    const platformerNavPath = path.join(rootDir, 'src/platformer/PlatformerNavManager.js');
+    if (fs.existsSync(platformerNavPath)) {
+        const navMod = require(platformerNavPath);
+        PlatformerNavManager = typeof navMod === 'function'
+            ? navMod
+            : (navMod && navMod.PlatformerNavManager ? navMod.PlatformerNavManager : null);
+        if (PlatformerNavManager) global.PlatformerNavManager = PlatformerNavManager;
+    }
+
     const playerSource = fs.readFileSync(path.join(rootDir, 'src/classes/Player.js'), 'utf8');
     const Player = new Function(playerSource + '; return Player;')();
     global.Player = Player;
@@ -2349,6 +2878,14 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
     const OcclusionManager = WorldSceneContext.OcclusionManager;
     global.WorldScene = WorldScene;
     global.OcclusionManager = OcclusionManager;
+
+    let PlatformerScene = null;
+    const platformerScenePath = path.join(rootDir, 'src/scenes/PlatformerScene.js');
+    if (fs.existsSync(platformerScenePath)) {
+        const platformerSceneSource = fs.readFileSync(platformerScenePath, 'utf8');
+        PlatformerScene = new Function(platformerSceneSource + '; return PlatformerScene;')();
+        global.PlatformerScene = PlatformerScene;
+    }
 
     const battleSceneSource = fs.readFileSync(path.join(rootDir, 'src/scenes/BattleScene.js'), 'utf8');
     const BattleScene = new Function(battleSceneSource + '; return BattleScene;')();
@@ -2378,8 +2915,20 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         const battleScene = new BattleScene();
         const uiScene = new UIScene();
         const showcaseScene = new CharacterShowcaseScene();
+        const platformerScene = PlatformerScene ? new PlatformerScene() : null;
 
         const scenes = [worldScene, hudScene, battleScene, uiScene, showcaseScene];
+        if (platformerScene) {
+            platformerScene.active = false;
+            platformerScene.visible = false;
+            const origPsCreate = platformerScene.create.bind(platformerScene);
+            platformerScene.create = function(...args) {
+                this.active = true;
+                this.visible = true;
+                return origPsCreate(...args);
+            };
+            scenes.push(platformerScene);
+        }
         for (const s of scenes) {
             s.scene = new ScenePlugin(s, registry);
             registry.register(s.key, s);
@@ -2391,12 +2940,13 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
             battleScene,
             uiScene,
             showcaseScene,
+            platformerScene,
             registry,
             step(deltaMs = 16) {
                 for (const s of scenes) {
                     if (s.active && !s.isPaused && !s.isSleeping) {
                         s.time.tick(deltaMs);
-                        s.physics.step();
+                        s.physics.step(deltaMs / 1000);
                         if (s.update) s.update(0, deltaMs);
                         if (s.input && s.input.keyboard) s.input.keyboard.clearJustDown();
                     }
@@ -2465,10 +3015,14 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         ResourceNode,
         Pickup,
         MapsData,
+        PlatformerMapsData,
+        PlatformerComponents,
+        PlatformerNavManager,
         Player,
         Enemy,
         WorldScene,
         OcclusionManager,
+        PlatformerScene,
         BattleScene,
         UIScene,
         HUDScene,
@@ -2493,6 +3047,7 @@ module.exports = {
     GameObject,
     Sprite,
     Image,
+    TileSprite,
     Zone,
     Group,
     Graphics,
