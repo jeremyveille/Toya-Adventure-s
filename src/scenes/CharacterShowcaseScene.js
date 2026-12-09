@@ -1,14 +1,17 @@
 /**
  * src/scenes/CharacterShowcaseScene.js
- * Scène de développement dédiée : Character Showcase (V3 — 64x96 Humanoïdes & Bestiaire 48..192px).
+ * Scène de développement dédiée : Galerie de Validation Graphique (V4 — Refonte SpriteKiln Intégrale).
  *
- * 4 modes accessibles via [TAB] ou touches [1] [2] [3] [4] (ou ?showcase=inspector|characters|bestiary|sandbox) :
+ * 6 modes accessibles via [TAB] ou touches [1]-[6] (ou ?showcase=inspector|characters|bestiary|sandbox|tilesets|items) :
  *   1. 'inspector' : Outil interactif complet (sélection parmi 34 personnages/monstres [←/→],
  *                    sélection d'animation [↑/↓], 8 directions [D], vitesse 0.25x..2x [-/+],
- *                    équipements Toya [E], zoom entier 1x/2x/3x [Z], hitbox [H], ancre pieds [A], ombre [O]).
+ *                    équipements Toya [E], zoom pixel-perfect 1x..4x [Z], aperçu spritesheet [S],
+ *                    comparaison avant/après [B], hitbox [H], ancre pieds [A], ombre [O], dimensions réelles).
  *   2. 'humanoids' : Alignement comparatif Toya + les 19 PNJ (Habitants, Artisans, Aventuriers, Quêtes) en 64x96.
  *   3. 'bestiary'  : Alignement comparatif Toya + les 14 Monstres & Boss (48x48, 96x96, 128x128, 192x192).
  *   4. 'sandbox'   : Test comportemental 2.5D en temps réel (arbres, bâtiment, PNJ, monstres, tri Y & occlusion).
+ *   5. 'tilesets'  : Galerie des tilesets (prairie, biomes, dual-grid, falaises, donjon plateforme) & décors 2.5D.
+ *   6. 'items'     : Galerie des équipements, objets, ressources 4 états, icônes UI/compétences & VFX animés.
  *
  * Compatible Navigateur (Phaser 3.55.2) et Node.js headless (HeadlessPhaser).
  */
@@ -106,11 +109,15 @@ class CharacterShowcaseScene extends Phaser.Scene {
         if (/[?&]showcase=bestiary/.test(search)) defaultMode = 'bestiary';
         else if (/[?&]showcase=inspector/.test(search)) defaultMode = 'inspector';
         else if (/[?&]showcase=sandbox/.test(search)) defaultMode = 'sandbox';
+        else if (/[?&]showcase=tilesets/.test(search)) defaultMode = 'tilesets';
+        else if (/[?&]showcase=items/.test(search)) defaultMode = 'items';
 
         this.showcaseMode = (data && data.mode) ? data.mode : defaultMode;
         this.showGuides = !(data && data.showGuides === false);
         this.showHitbox = (data && data.showHitbox !== undefined) ? Boolean(data.showHitbox) : true;
         this.showShadow = (data && data.showShadow !== undefined) ? Boolean(data.showShadow) : true;
+        this.showSheet = Boolean(data && data.showSheet);
+        this.compareMode = Boolean(data && data.compareMode);
         this.rosterIdx = (data && typeof data.rosterIdx === 'number') ? data.rosterIdx : 0;
         this.animIdx = (data && typeof data.animIdx === 'number') ? data.animIdx : 1;
         this.dirIdx = (data && typeof data.dirIdx === 'number') ? data.dirIdx : 0;
@@ -123,7 +130,7 @@ class CharacterShowcaseScene extends Phaser.Scene {
 
     preload() {
         if (typeof preloadSceneAssets === 'function') {
-            preloadSceneAssets(this, ['terrain', 'character', 'monster', 'equipment', 'prop']);
+            preloadSceneAssets(this, ['terrain', 'character', 'monster', 'equipment', 'prop', 'item', 'resource', 'ui', 'vfx']);
         }
     }
 
@@ -163,17 +170,19 @@ class CharacterShowcaseScene extends Phaser.Scene {
         hdr.fillRect(0, 34, 800, 2);
 
         const titles = {
-            inspector: '1. INSPECTEUR STUDIO (PERSO / ANIM / 8-DIR / HITBOX)',
+            inspector: '1. INSPECTEUR STUDIO (ANIM / 8-DIR / SHEET / AVANT-APRES)',
             humanoids: '2. ALIGNEMENT HUMANOIDES 64x96 (TOYA + 19 PNJ)',
             bestiary:  '3. BESTIAIRE & BOSS (14 CREATURES 48..192px vs TOYA)',
-            sandbox:   '4. SANDBOX 2.5D TEMPS REEL (PROFONDEUR & OCCLUSION)'
+            sandbox:   '4. SANDBOX 2.5D TEMPS REEL (PROFONDEUR & OCCLUSION)',
+            tilesets:  '5. GALERIE TILESETS, DECORS 2.5D & PLATEFORMES',
+            items:     '6. GALERIE OBJETS, EQUIPEMENTS, UI & EFFETS VFX'
         };
         this.add.text(10, 11, titles[this.showcaseMode] || titles.humanoids, {
             fontSize: '8px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#ffe37d'
         }).setDepth(2001);
-        this.add.text(790, 11, '[1-4/TAB] Vue  [G] Guides  [ESC] Jeu', {
+        this.add.text(790, 11, '[1-6/TAB] Vue  [G] Guides  [ESC] Jeu', {
             fontSize: '7px',
             fontFamily: '"Press Start 2P", monospace',
             color: '#cfd8dc'
@@ -184,6 +193,8 @@ class CharacterShowcaseScene extends Phaser.Scene {
         if (this.showcaseMode === 'inspector') this._renderInspectorPage();
         else if (this.showcaseMode === 'bestiary') this._renderBestiaryPage();
         else if (this.showcaseMode === 'sandbox') this._renderSandboxPage();
+        else if (this.showcaseMode === 'tilesets') this._renderTilesetsPage();
+        else if (this.showcaseMode === 'items') this._renderItemsPage();
         else this._renderHumanoidsPage();
 
         this._bindKeyboard();
@@ -195,6 +206,8 @@ class CharacterShowcaseScene extends Phaser.Scene {
             showGuides: this.showGuides,
             showHitbox: this.showHitbox,
             showShadow: this.showShadow,
+            showSheet: this.showSheet,
+            compareMode: this.compareMode,
             rosterIdx: this.rosterIdx,
             animIdx: this.animIdx,
             dirIdx: this.dirIdx,
@@ -206,7 +219,7 @@ class CharacterShowcaseScene extends Phaser.Scene {
 
     _bindKeyboard() {
         if (!this.input || !this.input.keyboard || typeof this.input.keyboard.on !== 'function') return;
-        const modes = ['inspector', 'humanoids', 'bestiary', 'sandbox'];
+        const modes = ['inspector', 'humanoids', 'bestiary', 'sandbox', 'tilesets', 'items'];
         this.input.keyboard.on('keydown-TAB', (ev) => {
             if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
             const next = modes[(modes.indexOf(this.showcaseMode) + 1) % modes.length];
@@ -216,6 +229,8 @@ class CharacterShowcaseScene extends Phaser.Scene {
         this.input.keyboard.on('keydown-TWO', () => this._restartWith({ mode: 'humanoids' }));
         this.input.keyboard.on('keydown-THREE', () => this._restartWith({ mode: 'bestiary' }));
         this.input.keyboard.on('keydown-FOUR', () => this._restartWith({ mode: 'sandbox' }));
+        this.input.keyboard.on('keydown-FIVE', () => this._restartWith({ mode: 'tilesets' }));
+        this.input.keyboard.on('keydown-SIX', () => this._restartWith({ mode: 'items' }));
         this.input.keyboard.on('keydown-G', () => this._restartWith({ showGuides: !this.showGuides }));
         this.input.keyboard.on('keydown-ESC', () => {
             this.scene.start('WorldScene', { map: (typeof window !== 'undefined' && window.__BROWSER_BOOT_MAP__) || 'Clairiere' });
@@ -228,13 +243,28 @@ class CharacterShowcaseScene extends Phaser.Scene {
             this.input.keyboard.on('keydown-DOWN', () => this._restartWith({ animIdx: this.animIdx + 1 }));
             this.input.keyboard.on('keydown-D', () => this._restartWith({ dirIdx: (this.dirIdx + 1) % 8 }));
             this.input.keyboard.on('keydown-E', () => this._restartWith({ equipIdx: (this.equipIdx + 1) % EQUIP_PRESETS.length }));
-            this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 3 ? 1 : this.previewZoom + 1 }));
+            this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 4 ? 1 : this.previewZoom + 1 }));
+            this.input.keyboard.on('keydown-S', () => this._restartWith({ showSheet: !this.showSheet }));
+            this.input.keyboard.on('keydown-B', () => this._restartWith({ compareMode: !this.compareMode }));
             this.input.keyboard.on('keydown-H', () => this._restartWith({ showHitbox: !this.showHitbox }));
             this.input.keyboard.on('keydown-A', () => this._restartWith({ showGuides: !this.showGuides }));
             this.input.keyboard.on('keydown-O', () => this._restartWith({ showShadow: !this.showShadow }));
             this.input.keyboard.on('keydown-PLUS', () => this._restartWith({ speedIdx: Math.min(SHOWCASE_SPEEDS.length - 1, this.speedIdx + 1) }));
             this.input.keyboard.on('keydown-MINUS', () => this._restartWith({ speedIdx: Math.max(0, this.speedIdx - 1) }));
+        } else if (this.showcaseMode === 'tilesets' || this.showcaseMode === 'items') {
+            this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 3 ? 1 : this.previewZoom + 1 }));
         }
+    }
+
+    _getRealTextureDims(texKey) {
+        try {
+            if (this.textures && typeof this.textures.get === 'function' && this.textures.exists(texKey)) {
+                const tex = this.textures.get(texKey);
+                const src = tex && typeof tex.getSourceImage === 'function' ? tex.getSourceImage() : null;
+                if (src && src.width && src.height) return { w: src.width, h: src.height };
+            }
+        } catch (e) { /* headless fallback */ }
+        return null;
     }
 
     _drawBaseline(y, label, bandHeight = 84) {
@@ -344,27 +374,28 @@ class CharacterShowcaseScene extends Phaser.Scene {
         }
 
         const eqPreset = EQUIP_PRESETS[this.equipIdx % EQUIP_PRESETS.length];
+        const realDims = this._getRealTextureDims(texKey);
+        const realDimsStr = realDims ? `${realDims.w}x${realDims.h} px` : `${entry.w}x${entry.h} px`;
         const infoLines = [
             `[<-/->] SUJET (${this.rosterIdx + 1}/${SHOWCASE_ROSTER.length})`,
             `  ${entry.name}`,
-            `  Format : ${entry.w}x${entry.h} px (1:1)`,
+            `  Frame: ${entry.w}x${entry.h} | Sheet: ${realDimsStr}`,
+            `  Cle  : ${texKey}`,
             '',
             `[UP/DN] ANIMATION`,
             `  ${animLabel}`,
             '',
-            `[D] DIRECTION : ${dir8}`,
-            `[-/+] VITESSE : ${speed.toFixed(2)}x`,
-            `[Z] ZOOM APERCU : ${this.previewZoom}x`,
-            `[E] EQUIP. TOYA : ${eqPreset.name}`,
+            `[D] DIRECTION : ${dir8}   [-/+] VIT: ${speed.toFixed(2)}x`,
+            `[Z] ZOOM PIXEL: ${this.previewZoom}x  [E] EQ: ${eqPreset.name}`,
+            `[S] SPRITESHEET: ${this.showSheet ? 'ON' : 'OFF'}  [B] AV/AP: ${this.compareMode ? 'ON' : 'OFF'}`,
             '',
             `[H] Hitbox (${entry.hbW}x${entry.hbH}) : ${this.showHitbox ? 'ON' : 'OFF'}`,
             `[A] Ancre Pieds (0.5, 0.95) : ${this.showGuides ? 'ON' : 'OFF'}`,
             `[O] Ombre Portee : ${this.showShadow ? 'ON' : 'OFF'}`,
-            '',
             '8 ORIENTATIONS TOYA (1x) :'
         ];
-        this.add.text(26, 62, infoLines.join('\n'), {
-            fontSize: '8px',
+        this.add.text(24, 58, infoLines.join('\n'), {
+            fontSize: '7px',
             lineSpacing: 6,
             fontFamily: '"Press Start 2P", monospace',
             color: '#f5e5b8'
@@ -433,6 +464,190 @@ class CharacterShowcaseScene extends Phaser.Scene {
         }
         this._placeCaption(stageX, stageY + 6, `${entry.name} (${this.previewZoom}x)`);
         this._placeCaption(refX, refY + 6, 'Toya 1x (Monde)');
+
+        // Optional Spritesheet Grid Preview Overlay [S]
+        if (this.showSheet && this.textures.exists(texKey) && typeof this.add.image === 'function') {
+            const box = this.add.graphics().setDepth(1700);
+            box.fillStyle(0x141016, 0.94);
+            box.fillRect(360, 52, 426, 225);
+            box.lineStyle(2, 0xd4af37, 1);
+            box.strokeRect(360, 52, 426, 225);
+            this.add.text(370, 60, `APERCU SPRITESHEET : ${texKey} (${realDimsStr})`, {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#ffe37d'
+            }).setDepth(1702);
+            const rawImg = this.add.image(573, 172, texKey, '__BASE').setDepth(1701);
+            if (realDims) {
+                const fitScale = Math.min(400 / realDims.w, 185 / realDims.h, 1.5);
+                rawImg.setScale(fitScale);
+            }
+        }
+
+        // Optional Before / After Legacy Comparison Card [B]
+        if (this.compareMode && typeof this.add.image === 'function') {
+            const cmp = this.add.graphics().setDepth(1700);
+            cmp.fillStyle(0x141016, 0.92);
+            cmp.fillRect(360, 52, 426, 170);
+            cmp.lineStyle(2, 0x80deea, 1);
+            cmp.strokeRect(360, 52, 426, 170);
+            this.add.text(370, 60, 'COMPARAISON AVANT (LEGACY) / APRES (SPRITEKILN)', {
+                fontSize: '7px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#80deea'
+            }).setDepth(1702);
+            const legacyKey = entry.kind === 'monster' ? 'enemy' : 'hero';
+            if (this.textures.exists(legacyKey)) {
+                const oldSp = this.add.sprite(465, 200, legacyKey, 0).setOrigin(0.5, 0.95).setDepth(1702);
+                oldSp.setScale(legacyKey === 'enemy' ? 0.10 : 0.24);
+                this._placeCaption(465, 202, `AVANT (${legacyKey})`);
+            }
+            if (this.textures.exists(texKey)) {
+                const newSp = this.add.sprite(675, 200, texKey, startF).setOrigin(0.5, 0.95).setScale(1).setDepth(1702);
+                this._placeCaption(675, 202, `APRES (${entry.w}x${entry.h})`);
+            }
+        }
+    }
+
+    _renderTilesetsPage() {
+        // Row 1: Terrain Tilesets & Dual-Grid Samples
+        const r1Y = 175;
+        this._drawBaseline(r1Y, '1. TILESETS TERRAIN 64x64 (PRAIRIE, BIOMES, DUAL-GRID, FALAISES, DONJON)', 110);
+        const tileSamples = [
+            { label: 'Meadow 64', key: 'tileset_meadow_dirt', frame: 0 },
+            { label: 'Dirt Path', key: 'tileset_meadow_dirt', frame: 6 },
+            { label: 'Biomes H2O', key: 'tileset_biomes_atlas', frame: 7 },
+            { label: 'Wood Floor', key: 'tileset_biomes_atlas', frame: 15 },
+            { label: 'Dual Dirt', key: 'tileset_grass_dirt_dualgrid', frame: 5 },
+            { label: 'Dual Bank', key: 'tileset_water_bank_dualgrid', frame: 5 },
+            { label: 'Cliff Auto', key: 'tileset_cliff_autotile', frame: 4 },
+            { label: 'Cavern 2D', key: 'platformer_cavern_64', frame: 1 }
+        ];
+        tileSamples.forEach((t, i) => {
+            const x = 58 + i * 96;
+            if (this.textures.exists(t.key) && typeof this.add.image === 'function') {
+                this.add.image(x, r1Y - 40, t.key, t.frame).setScale(1).setDepth(100);
+            }
+            const dims = this._getRealTextureDims(t.key);
+            this._placeCaption(x, r1Y - 2, t.label);
+            if (dims) this._placeCaption(x, r1Y + 10, `${dims.w}x${dims.h}`);
+        });
+
+        // Row 2: Key 2.5D Props, Vegetation & Buildings
+        const r2Y = 395;
+        this._drawBaseline(r2Y, '2. DECORS, VEGETATION & ARCHITECTURE 2.5D (ANCRAGE PIEDS 0.5 / 0.95)', 165);
+        const propSamples = [
+            { label: 'Chene', key: 'prop_tree_large', scale: 0.65 },
+            { label: 'Pin', key: 'prop_tree_pine', scale: 0.7 },
+            { label: 'Maison', key: 'prop_house', scale: 0.52 },
+            { label: 'Forge', key: 'prop_forge', scale: 0.52 },
+            { label: 'Autel', key: 'prop_altar', scale: 0.85 },
+            { label: 'Coffre', key: 'prop_chest_closed', scale: 1.0 },
+            { label: 'Etabli', key: 'prop_workbench', scale: 0.9 },
+            { label: 'Cascade', key: 'prop_waterfall_sheet', scale: 0.6, anim: true }
+        ];
+        propSamples.forEach((p, i) => {
+            const x = 56 + i * 97;
+            this._placeShadow(x, r2Y, 0.95, 0.55);
+            if (this.textures.exists(p.key)) {
+                const sp = this.add.sprite(x, r2Y, p.key, 0).setOrigin(0.5, 0.95).setScale(p.scale).setDepth(r2Y);
+                if (p.anim && this._ensureAnim('tile-wf', p.key, 0, 3, 6)) sp.play('tile-wf');
+            }
+            const dims = this._getRealTextureDims(p.key);
+            this._placeCaption(x, r2Y, dims ? `${p.label} ${dims.w}x${dims.h}` : p.label);
+        });
+
+        // Row 3: 4-State Harvestable Resources
+        const r3Y = 555;
+        this._drawBaseline(r3Y, '3. RESSOURCES RECOLTABLES (4 ETATS : DISPO / RECOLTE / EPUISE / REPOUSSE)', 92);
+        const resList = ['res_wood_states', 'res_stone_states', 'res_copper_states', 'res_iron_states', 'res_crystal_states', 'res_fiber_states', 'res_herb_states', 'res_mushroom_states', 'res_rare_ore_states', 'res_magic_essence_states'];
+        resList.forEach((rk, i) => {
+            const x = 44 + i * 79;
+            this._placeShadow(x, r3Y, 0.75, 0.45);
+            if (this.textures.exists(rk)) {
+                const sp = this.add.sprite(x, r3Y, rk, 0).setOrigin(0.5, 0.95).setScale(1).setDepth(r3Y);
+                if (this._ensureAnim(`res-cycle-${i}`, rk, 0, 3, 2)) sp.play(`res-cycle-${i}`);
+            }
+            this._placeCaption(x, r3Y, rk.replace('res_', '').replace('_states', ''));
+        });
+    }
+
+    _renderItemsPage() {
+        const z = Math.min(2, this.previewZoom || 2);
+        // Row 1: 12 Modular Equipment Icons
+        const r1Y = 148;
+        this._drawBaseline(r1Y, `1. EQUIPEMENTS MODULAIRES (12 ICONES 32x32, ZOOM ${z}x — [Z] ZOOM)`, 76);
+        const eqKeys = [
+            'equip_icon_sword_iron', 'equip_icon_axe_woodcutter', 'equip_icon_pickaxe_miner', 'equip_icon_bow_hunter',
+            'equip_icon_staff_arcane', 'equip_icon_shield_oak', 'equip_icon_helmet_iron', 'equip_icon_armor_leather',
+            'equip_icon_boots_traveler', 'equip_icon_cape_crimson', 'equip_icon_bag_adventurer', 'equip_icon_amulet_sun'
+        ];
+        eqKeys.forEach((k, i) => {
+            const x = 42 + i * 65;
+            if (this.textures.exists(k) && typeof this.add.image === 'function') {
+                this.add.image(x, r1Y - 34, k).setScale(z).setDepth(100);
+            }
+            this._placeCaption(x, r1Y, k.replace('equip_icon_', '').split('_')[0]);
+        });
+
+        // Row 2: Inventory Items & Resources
+        const r2Y = 278;
+        this._drawBaseline(r2Y, `2. OBJETS D'INVENTAIRE, POTIONS & RESSOURCES (32x32, ZOOM ${z}x)`, 76);
+        const itemKeys = [
+            'item_potion', 'item_wood', 'item_stone', 'item_copper', 'item_iron', 'item_crystal',
+            'item_herb', 'item_berry', 'item_mushroom', 'item_food_stew', 'item_coins', 'item_trophy'
+        ];
+        itemKeys.forEach((k, i) => {
+            const x = 42 + i * 65;
+            if (this.textures.exists(k) && typeof this.add.image === 'function') {
+                this.add.image(x, r2Y - 34, k).setScale(z).setDepth(100);
+            }
+            this._placeCaption(x, r2Y, k.replace('item_', '').slice(0, 7));
+        });
+
+        // Row 3: UI Portrait + 6 Skill Icons + Bars
+        const r3Y = 415;
+        this._drawBaseline(r3Y, '3. INTERFACE, PORTRAIT TOYA (48x48) & ICONES DE COMPETENCES (32x32)', 84);
+        const uiKeys = [
+            { k: 'ui_toya_portrait', l: 'Toya 48', s: 1.4 },
+            { k: 'skill_slash', l: 'Epee', s: z },
+            { k: 'skill_bow', l: 'Arc', s: z },
+            { k: 'skill_dodge', l: 'Esquive', s: z },
+            { k: 'skill_shield', l: 'Garde', s: z },
+            { k: 'skill_gather', l: 'Recolte', s: z },
+            { k: 'skill_heal', l: 'Soin', s: z },
+            { k: 'ui_slot', l: 'Slot', s: 1.4 },
+            { k: 'ui_equip_frame', l: 'EquipUI', s: 1.2 }
+        ];
+        uiKeys.forEach((u, i) => {
+            const x = 52 + i * 86;
+            if (this.textures.exists(u.k) && typeof this.add.image === 'function') {
+                this.add.image(x, r3Y - 36, u.k).setScale(u.s).setDepth(100);
+            }
+            this._placeCaption(x, r3Y, u.l);
+        });
+
+        // Row 4: Animated Pixel-Art VFX Gallery
+        const r4Y = 556;
+        this._drawBaseline(r4Y, '4. EFFETS VISUELS PIXEL-ART ANIMES (SLASH, IMPACT, MAGIE, SOIN, FEU, LEVELUP)', 88);
+        const vfxList = [
+            { k: 'vfx_slash', l: 'Slash', f: 3 },
+            { k: 'vfx_impact', l: 'Impact', f: 3 },
+            { k: 'vfx_magic', l: 'Magie', f: 3 },
+            { k: 'vfx_heal', l: 'Soin', f: 3 },
+            { k: 'vfx_dust', l: 'Poussiere', f: 3 },
+            { k: 'vfx_harvest', l: 'Recolte', f: 3 },
+            { k: 'vfx_fire', l: 'Feu', f: 3 },
+            { k: 'vfx_levelup', l: 'LevelUp', f: 3 }
+        ];
+        vfxList.forEach((v, i) => {
+            const x = 56 + i * 97;
+            if (this.textures.exists(v.k)) {
+                const sp = this.add.sprite(x, r4Y - 36, v.k, 0).setScale(1.5).setDepth(120);
+                if (this._ensureAnim(`vfx-gal-${v.k}`, v.k, 0, v.f, 7)) sp.play(`vfx-gal-${v.k}`);
+            }
+            this._placeCaption(x, r4Y, v.l);
+        });
     }
 
     _renderHumanoidsPage() {
