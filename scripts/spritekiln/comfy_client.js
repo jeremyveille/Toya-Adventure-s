@@ -140,20 +140,29 @@ function baseModelNodes(loraStrength = 0, profile = null) {
         };
     }
 
-    nodes.model_cache = {
-        class_type: 'QwenImage21Cache',
-        _meta: { title: 'Qwen Image 2.1 KV Cache' },
-        inputs: {
-            model: [useLora ? 'lora' : 'unet', 0],
-            device: cfg.cacheDevice || ART.pipeline.cacheDevice || 'auto',
-            dtype: cfg.cacheDtype || ART.pipeline.cacheDtype || 'default'
-        }
-    };
+    const useKvCache = cfg.useKvCache !== undefined ? Boolean(cfg.useKvCache) : true;
+    if (useKvCache) {
+        nodes.model_cache = {
+            class_type: 'QwenImage21Cache',
+            _meta: { title: 'Qwen Image 2.1 KV Cache' },
+            inputs: {
+                model: [useLora ? 'lora' : 'unet', 0],
+                device: cfg.cacheDevice || ART.pipeline.cacheDevice || 'auto',
+                dtype: cfg.cacheDtype || ART.pipeline.cacheDtype || 'default'
+            }
+        };
+    }
 
     return nodes;
 }
 
-function buildSchedulerNode(steps = null, profile = null) {
+function getModelOutputRef(wf, loraStrength = 0, profile = null) {
+    if (wf && wf.model_cache) return ['model_cache', 0];
+    if (wf && wf.lora) return ['lora', 0];
+    return ['unet', 0];
+}
+
+function buildSchedulerNode(steps = null, profile = null, modelRef = null) {
     const cfg = profile || ART.pipeline;
     const useSigmas = cfg.sigmas !== undefined ? cfg.sigmas : ART.pipeline.sigmas;
     const stepCount = steps || cfg.steps || ART.pipeline.steps;
@@ -168,7 +177,7 @@ function buildSchedulerNode(steps = null, profile = null) {
         class_type: 'BasicScheduler',
         _meta: { title: `Qwen Image 2.1 Base Scheduler (${stepCount} steps)` },
         inputs: {
-            model: ['model_cache', 0],
+            model: modelRef || ['model_cache', 0],
             scheduler: cfg.scheduler && cfg.scheduler !== 'manual' ? cfg.scheduler : 'simple',
             steps: stepCount,
             denoise: 1.0
@@ -1210,8 +1219,9 @@ function buildHQSpriteWorkflow(opts) {
     } = opts;
 
     const profile = resolveQualityProfile(profileName);
-    const w = roundTo32(genWidth || profile.genSize || 1280);
-    const h = roundTo32(genHeight || profile.genSize || 1280);
+    const isCharAspect = pixelHeight > pixelWidth && profile.charGenWidth && profile.charGenHeight;
+    const w = roundTo32(genWidth || (isCharAspect ? profile.charGenWidth : (profile.genSize || 768)));
+    const h = roundTo32(genHeight || (isCharAspect ? profile.charGenHeight : (profile.genSize || 768)));
     const useNativeAlpha = nativeAlpha !== null ? Boolean(nativeAlpha) : Boolean(profile.nativeAlpha);
     const activeCfg = cfg !== null ? cfg : (profile.cfg !== undefined ? profile.cfg : 2.8);
     const negPrompt = negativePrompt !== null ? negativePrompt : (profile.negativePrompt || '');
@@ -1264,11 +1274,12 @@ function buildHQSpriteWorkflow(opts) {
         _meta: { title: 'Seed Noise' },
         inputs: { noise_seed: seed }
     };
+    const modelRef = getModelOutputRef(wf, loraStrength, profile);
     wf.guider = {
         class_type: 'CFGGuider',
         _meta: { title: `HQ CFG Guider (${activeCfg})` },
         inputs: {
-            model: ['model_cache', 0],
+            model: modelRef,
             positive: ['encode', 0],
             negative: ['encode', 1],
             cfg: activeCfg
@@ -1279,7 +1290,7 @@ function buildHQSpriteWorkflow(opts) {
         _meta: { title: 'Euler Sampler' },
         inputs: { sampler_name: profile.sampler || 'euler' }
     };
-    wf.scheduler = buildSchedulerNode(steps || profile.steps, profile);
+    wf.scheduler = buildSchedulerNode(steps || profile.steps, profile, modelRef);
     wf.latent = {
         class_type: 'EmptyLatentImage',
         _meta: { title: `HQ Latent (${w}x${h})` },

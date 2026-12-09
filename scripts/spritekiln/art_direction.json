@@ -33,30 +33,36 @@
       "negativePrompt": ""
     },
     "hq_turbo_2k": {
-      "label": "Qwen Image 2.1 Turbo Int8 (2K Native 8-step HQ)",
+      "label": "Qwen Image 2.1 Turbo Int8 (768px / 640x960 Native 8-step HQ, RX 6700 XT Fast)",
       "unet": "qwen_image_2.1_turbo_int8_convrot.safetensors",
       "steps": 8,
       "cfg": 1.0,
       "sampler": "euler",
       "scheduler": "manual",
       "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
-      "genSize": 1344,
-      "sheetSize": 1408,
+      "genSize": 768,
+      "charGenWidth": 640,
+      "charGenHeight": 960,
+      "sheetSize": 1024,
+      "useKvCache": false,
       "nativeAlpha": true,
       "negativePrompt": ""
     },
     "hq_base": {
-      "label": "Qwen Image 2.1 Base Int8 (Max Quality 32-step CFG 2.8, RX 6700 XT 12GB)",
+      "label": "Qwen Image 2.1 Base Int8 (Max Quality 16-step CFG 1.0, 768px / 640x960, RX 6700 XT No-Swap)",
       "unet": "qwen_image_2.1_int8_convrot.safetensors",
-      "steps": 32,
-      "cfg": 2.8,
+      "steps": 16,
+      "cfg": 1.0,
       "sampler": "euler",
       "scheduler": "simple",
       "sigmas": null,
-      "genSize": 1280,
-      "sheetSize": 1408,
+      "genSize": 768,
+      "charGenWidth": 640,
+      "charGenHeight": 960,
+      "sheetSize": 1024,
+      "useKvCache": false,
       "nativeAlpha": true,
-      "negativePrompt": "blurry, soft focus, smeared edges, anti-aliasing gradients, noisy dithering, 3D CGI render, glossy plastic, photographic texture, deformed anatomy, extra limbs, floating artifacts, ground floor, cast drop shadow, text labels, watermark, UI frame"
+      "negativePrompt": ""
     }
   },
   "artDirection": {
