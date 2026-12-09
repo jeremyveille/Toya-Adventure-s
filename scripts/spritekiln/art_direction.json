@@ -18,6 +18,47 @@
     "cacheDevice": "auto",
     "cacheDtype": "default"
   },
+  "qualityProfiles": {
+    "turbo_fast": {
+      "label": "Qwen Image 2.1 Turbo Int8 (Fast 8-step)",
+      "unet": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "manual",
+      "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
+      "genSize": 768,
+      "sheetSize": 1024,
+      "nativeAlpha": true,
+      "negativePrompt": ""
+    },
+    "hq_turbo_2k": {
+      "label": "Qwen Image 2.1 Turbo Int8 (2K Native 8-step HQ)",
+      "unet": "qwen_image_2.1_turbo_int8_convrot.safetensors",
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler": "euler",
+      "scheduler": "manual",
+      "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0",
+      "genSize": 1344,
+      "sheetSize": 1408,
+      "nativeAlpha": true,
+      "negativePrompt": ""
+    },
+    "hq_base": {
+      "label": "Qwen Image 2.1 Base Int8 (Max Quality 32-step CFG 2.8, RX 6700 XT 12GB)",
+      "unet": "qwen_image_2.1_int8_convrot.safetensors",
+      "steps": 32,
+      "cfg": 2.8,
+      "sampler": "euler",
+      "scheduler": "simple",
+      "sigmas": null,
+      "genSize": 1280,
+      "sheetSize": 1408,
+      "nativeAlpha": true,
+      "negativePrompt": "blurry, soft focus, smeared edges, anti-aliasing gradients, noisy dithering, 3D CGI render, glossy plastic, photographic texture, deformed anatomy, extra limbs, floating artifacts, ground floor, cast drop shadow, text labels, watermark, UI frame"
+    }
+  },
   "artDirection": {
     "style": "modern 16/32-bit pixel art, warm medieval fantasy RPG",
     "perspective": "three-quarter top-down RPG view",
@@ -31,6 +72,12 @@
       "no ground beneath objects",
       "consistent proportions across 64x64 tile grid"
     ],
+    "naturalPrompts": {
+      "sprite34": "A crisp modern 16-bit and 32-bit hand-pixelled RPG game sprite in a warm medieval fantasy style (inspired by classic SNES and modern indie pixel-art masterpieces). Strictly straight front-facing orthogonal three-quarter top-down view (never isometric and never 3D). Warm golden sunlight comes from the top-left with clean 3-tone cel-shaded pixel clusters, rich readable silhouettes, and a crisp 1-pixel dark warm outline (#1a1418). Centered isolated floating game sprite on a completely clean background with zero ground, zero floor shadow, zero blur, and zero anti-aliasing.",
+      "spriteSide": "A crisp modern 16-bit and 32-bit hand-pixelled 2D side-scrolling action-RPG sprite in a warm medieval fantasy style. Pure horizontal side-view profile with dynamic silhouette, warm sunlight from the top-left, clean 3-tone pixel-art shading, crisp 1-pixel dark warm outline (#1a1418), expressive readable proportions matching the hero Toya, isolated on a pure transparent background with zero ground shadow and zero blur.",
+      "spriteSheet4x6": "A clean, perfectly aligned 4-row by 6-column 16/32-bit pixel-art RPG character animation spritesheet with generous empty spacing between every frame and zero grid lines or borders. Row 1 shows the character facing down (front 3/4 view), Row 2 facing left (side view), Row 3 facing right (side view), and Row 4 facing up (back 3/4 view). Every single one of the 24 frames preserves the exact same character identity, height, face, hair, clothing colors, and crisp dark pixel-art outline (#1a1418), sunlit from top-left, with sharp hand-pixelled clusters and zero blur or anti-aliasing.",
+      "tile": "A seamless hand-pixelled 16/32-bit top-down RPG terrain texture in a warm golden-hour medieval fantasy palette, sunlit from top-left, calm organic pixel clusters with subtle micro-detail that tiles invisibly in all four directions, strictly flat overhead game ground with zero isolated props, zero blur, and zero photographic noise."
+    },
     "promptSuffixSprite": "modern 16-bit 32-bit pixel art RPG game sprite, warm medieval fantasy style, strictly straight front-facing orthogonal three-quarter top-down RPG view (never isometric), sunlit from top-left, crisp painterly pixel clusters, subtle dark warm outline, vibrant natural colors, centered isolated floating object, no ground, no floor, no cast shadow, no drop shadow, no blur, no anti-aliasing, no 3D render",
     "promptSuffixTile": "modern 16-bit 32-bit pixel art top-down RPG terrain texture, warm golden-hour medieval fantasy style, natural sunlit palette from top-left, calm organic hand-painted pixel clusters, rich readable game ground texture, strictly flat overhead view, no objects, no blur, no anti-aliasing, no 3D render, no photo",
     "promptSuffixIcon": "modern 16-bit 32-bit pixel art RPG inventory item icon, warm medieval fantasy style, crisp dark warm outline, sunlit from top-left, centered, bold readable silhouette, no drop shadow, no text, no frame, no blur, no anti-aliasing",

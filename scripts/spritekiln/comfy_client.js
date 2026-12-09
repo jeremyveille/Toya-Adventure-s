@@ -88,14 +88,25 @@ async function queueAndFetch(workflow, saveNodeId = 'save', timeoutMs = 180000) 
     throw new Error(`ComfyUI job ${promptId} timed out after ${timeoutMs}ms`);
 }
 
-function baseModelNodes(loraStrength = 0) {
-    const useLora = Boolean(ART.pipeline.lora) && loraStrength > 0;
+function resolveQualityProfile(profileName = null) {
+    const profiles = ART.qualityProfiles || {};
+    const name = profileName || process.env.SPRITEKILN_QUALITY || null;
+    if (name && profiles[name]) {
+        return { name, ...ART.pipeline, ...profiles[name] };
+    }
+    return { name: 'default', ...ART.pipeline };
+}
+
+function baseModelNodes(loraStrength = 0, profile = null) {
+    const cfg = profile || ART.pipeline;
+    const loraName = cfg.lora !== undefined ? cfg.lora : ART.pipeline.lora;
+    const useLora = Boolean(loraName) && loraStrength > 0;
     const nodes = {
         unet: {
             class_type: 'UNETLoader',
-            _meta: { title: 'Qwen Image 2.1 Turbo Int8 (Apache 2.0)' },
+            _meta: { title: `Qwen Image 2.1 (${cfg.unet || ART.pipeline.unet})` },
             inputs: {
-                unet_name: ART.pipeline.unet,
+                unet_name: cfg.unet || ART.pipeline.unet,
                 weight_dtype: 'default'
             }
         },
@@ -103,8 +114,8 @@ function baseModelNodes(loraStrength = 0) {
             class_type: 'CLIPLoader',
             _meta: { title: 'Qwen3-VL-8B Int8 CLIP (Apache 2.0)' },
             inputs: {
-                clip_name: ART.pipeline.clip,
-                type: ART.pipeline.clipType,
+                clip_name: cfg.clip || ART.pipeline.clip,
+                type: cfg.clipType || ART.pipeline.clipType,
                 device: 'default'
             }
         },
@@ -112,7 +123,7 @@ function baseModelNodes(loraStrength = 0) {
             class_type: 'VAELoader',
             _meta: { title: 'Qwen Image 2.1 VAE BF16 (Apache 2.0)' },
             inputs: {
-                vae_name: ART.pipeline.vae
+                vae_name: cfg.vae || ART.pipeline.vae
             }
         }
     };
@@ -123,7 +134,7 @@ function baseModelNodes(loraStrength = 0) {
             _meta: { title: 'Qwen Image 2.1 LoRA' },
             inputs: {
                 model: ['unet', 0],
-                lora_name: ART.pipeline.lora,
+                lora_name: loraName,
                 strength_model: loraStrength
             }
         };
@@ -134,29 +145,32 @@ function baseModelNodes(loraStrength = 0) {
         _meta: { title: 'Qwen Image 2.1 KV Cache' },
         inputs: {
             model: [useLora ? 'lora' : 'unet', 0],
-            device: ART.pipeline.cacheDevice || 'auto',
-            dtype: ART.pipeline.cacheDtype || 'default'
+            device: cfg.cacheDevice || ART.pipeline.cacheDevice || 'auto',
+            dtype: cfg.cacheDtype || ART.pipeline.cacheDtype || 'default'
         }
     };
 
     return nodes;
 }
 
-function buildSchedulerNode(steps = ART.pipeline.steps) {
-    if (ART.pipeline.sigmas) {
+function buildSchedulerNode(steps = null, profile = null) {
+    const cfg = profile || ART.pipeline;
+    const useSigmas = cfg.sigmas !== undefined ? cfg.sigmas : ART.pipeline.sigmas;
+    const stepCount = steps || cfg.steps || ART.pipeline.steps;
+    if (useSigmas && cfg.scheduler !== 'simple') {
         return {
             class_type: 'ManualSigmas',
             _meta: { title: 'Qwen Image 2.1 Turbo 8-step Sigmas' },
-            inputs: { sigmas: ART.pipeline.sigmas }
+            inputs: { sigmas: useSigmas }
         };
     }
     return {
         class_type: 'BasicScheduler',
-        _meta: { title: 'Qwen Image 2.1 Scheduler' },
+        _meta: { title: `Qwen Image 2.1 Base Scheduler (${stepCount} steps)` },
         inputs: {
             model: ['model_cache', 0],
-            scheduler: 'simple',
-            steps,
+            scheduler: cfg.scheduler && cfg.scheduler !== 'manual' ? cfg.scheduler : 'simple',
+            steps: stepCount,
             denoise: 1.0
         }
     };
@@ -1161,12 +1175,309 @@ function buildFullImageWorkflow(opts) {
     return wf;
 }
 
+/**
+ * High-Quality Sprite workflow (Qwen Image 2.1 Base Int8, 1280px native, 32-step Euler+Simple CFG 2.8,
+ * natural-language prompting, dual Subject+Style ref, native RGBA alpha or BiRefNet, HD pixelization).
+ * Designed to approach GLM-Image / GPT-Image fidelity 100% locally on 12 GB VRAM (RX 6700 XT).
+ */
+function buildHQSpriteWorkflow(opts) {
+    const {
+        prompt,
+        profileName = 'hq_base',
+        seed = 8101,
+        genWidth = null,
+        genHeight = null,
+        pixelWidth = 64,
+        pixelHeight = 96,
+        loraStrength = 0,
+        steps = null,
+        cfg = null,
+        negativePrompt = null,
+        outline = 'none',
+        outlineColor = OUTLINE_HEX,
+        darken = 0.45,
+        paletteHex = MASTER_HEX,
+        colors = 44,
+        dither = 'none',
+        nativeAlpha = null,
+        useBiRefNet = false,
+        bgTolerance = 0.08,
+        styleRefName = null,
+        subjectRefName = null,
+        viewType = 'sprite34',
+        rawOnly = false,
+        prefix = 'toya_hq_sprite'
+    } = opts;
+
+    const profile = resolveQualityProfile(profileName);
+    const w = roundTo32(genWidth || profile.genSize || 1280);
+    const h = roundTo32(genHeight || profile.genSize || 1280);
+    const useNativeAlpha = nativeAlpha !== null ? Boolean(nativeAlpha) : Boolean(profile.nativeAlpha);
+    const activeCfg = cfg !== null ? cfg : (profile.cfg !== undefined ? profile.cfg : 2.8);
+    const negPrompt = negativePrompt !== null ? negativePrompt : (profile.negativePrompt || '');
+    const naturalDir = (ART.artDirection.naturalPrompts && ART.artDirection.naturalPrompts[viewType])
+        || ART.artDirection.promptSuffixSprite;
+
+    const basePrompt = `${prompt}. ${naturalDir}`;
+    const fullPrompt = useNativeAlpha
+        ? `This is an RGBA format image with transparency. ${basePrompt} The image has a clean alpha channel and a 100% transparent background with no floor, no drop shadow, and no halo.`
+        : `${basePrompt} Placed centered on a completely flat pure white #FFFFFF background with zero drop shadow.`;
+
+    const wf = {
+        ...baseModelNodes(loraStrength, profile)
+    };
+
+    const encodeInputs = {
+        clip: ['clip', 0],
+        prompt: fullPrompt,
+        negative_prompt: activeCfg > 1.0 ? negPrompt : '',
+        resolution: Math.max(w, h)
+    };
+
+    let refIdx = 1;
+    if (subjectRefName) {
+        wf.load_subj = {
+            class_type: 'LoadImage',
+            _meta: { title: 'HQ Subject Identity Reference' },
+            inputs: { image: subjectRefName }
+        };
+        encodeInputs.vae = ['vae', 0];
+        encodeInputs[`images.image_${refIdx++}`] = ['load_subj', 0];
+    }
+    if (styleRefName) {
+        wf.load_style = {
+            class_type: 'LoadImage',
+            _meta: { title: 'HQ Art-Direction Style Reference' },
+            inputs: { image: styleRefName }
+        };
+        encodeInputs.vae = ['vae', 0];
+        encodeInputs[`images.image_${refIdx++}`] = ['load_style', 0];
+    }
+
+    wf.encode = {
+        class_type: 'TextEncodeQwenImage21',
+        _meta: { title: 'Encode HQ Natural Prompt' },
+        inputs: encodeInputs
+    };
+    wf.noise = {
+        class_type: 'RandomNoise',
+        _meta: { title: 'Seed Noise' },
+        inputs: { noise_seed: seed }
+    };
+    wf.guider = {
+        class_type: 'CFGGuider',
+        _meta: { title: `HQ CFG Guider (${activeCfg})` },
+        inputs: {
+            model: ['model_cache', 0],
+            positive: ['encode', 0],
+            negative: ['encode', 1],
+            cfg: activeCfg
+        }
+    };
+    wf.sampler_select = {
+        class_type: 'KSamplerSelect',
+        _meta: { title: 'Euler Sampler' },
+        inputs: { sampler_name: profile.sampler || 'euler' }
+    };
+    wf.scheduler = buildSchedulerNode(steps || profile.steps, profile);
+    wf.latent = {
+        class_type: 'EmptyLatentImage',
+        _meta: { title: `HQ Latent (${w}x${h})` },
+        inputs: { width: w, height: h, batch_size: 1 }
+    };
+    wf.sample = {
+        class_type: 'SamplerCustomAdvanced',
+        _meta: { title: 'Sample HQ Sprite' },
+        inputs: {
+            noise: ['noise', 0],
+            guider: ['guider', 0],
+            sampler: ['sampler_select', 0],
+            sigmas: ['scheduler', 0],
+            latent_image: ['latent', 0]
+        }
+    };
+    wf.decode = {
+        class_type: 'VAEDecode',
+        _meta: { title: 'VAE Decode (RGBA-capable)' },
+        inputs: { samples: ['sample', 0], vae: ['vae', 0] }
+    };
+
+    if (rawOnly) {
+        wf.save = {
+            class_type: 'SaveImage',
+            _meta: { title: 'Save Raw HQ Sprite' },
+            inputs: {
+                images: ['decode', 0],
+                filename_prefix: `toya_hq/${prefix}_raw`
+            }
+        };
+        return wf;
+    }
+
+    let pixelSource = ['decode', 0];
+    if (!useNativeAlpha && useBiRefNet) {
+        wf.bg_model = {
+            class_type: 'LoadBackgroundRemovalModel',
+            _meta: { title: 'BiRefNet (MIT)' },
+            inputs: { bg_removal_name: ART.pipeline.bgRemoval }
+        };
+        wf.bg_mask = {
+            class_type: 'RemoveBackground',
+            _meta: { title: 'BiRefNet Mask' },
+            inputs: { bg_removal_model: ['bg_model', 0], image: ['decode', 0] }
+        };
+        wf.sk_bg = {
+            class_type: 'SK_BackgroundRemove',
+            _meta: { title: 'SK Background Remove' },
+            inputs: {
+                image: ['decode', 0],
+                mode: 'mask_and_key',
+                remove_shadow: true,
+                tolerance: bgTolerance,
+                mask_threshold: 0.5,
+                enabled: true,
+                foreground_mask: ['bg_mask', 0]
+            }
+        };
+        pixelSource = ['sk_bg', 0];
+    } else if (!useNativeAlpha) {
+        wf.sk_bg = {
+            class_type: 'SK_BackgroundRemove',
+            _meta: { title: 'SK Border Flood Background Remove' },
+            inputs: {
+                image: ['decode', 0],
+                mode: 'border_flood',
+                remove_shadow: true,
+                tolerance: bgTolerance,
+                mask_threshold: 0.5,
+                enabled: true
+            }
+        };
+        pixelSource = ['sk_bg', 0];
+    }
+
+    wf.pixel = {
+        class_type: 'SK_PixelPerfect',
+        _meta: { title: `SK Pixel Perfect (${pixelWidth}x${pixelHeight})` },
+        inputs: {
+            image: pixelSource,
+            mode: 'fixed_size',
+            width: pixelWidth,
+            height: pixelHeight,
+            scale: 16,
+            method: 'dominant',
+            pre_colors: 64
+        }
+    };
+    wf.palette = {
+        class_type: 'SK_Palette',
+        _meta: { title: 'SK HQ Toya Palette' },
+        inputs: {
+            image: ['pixel', 0],
+            source: paletteHex ? 'hex' : 'auto',
+            colors,
+            preset: 'Endesga 32',
+            dither,
+            dither_strength: 0.0,
+            shared_palette: true,
+            hex_palette: paletteHex || ''
+        }
+    };
+    wf.cleanup = {
+        class_type: 'SK_Cleanup',
+        _meta: { title: 'SK HQ Cleanup' },
+        inputs: {
+            image: ['palette', 0],
+            speck_size: 2,
+            max_contrast: 0.10,
+            outline,
+            outline_color: outlineColor,
+            outline_diagonal: false,
+            darken
+        }
+    };
+    wf.save = {
+        class_type: 'SaveImage',
+        _meta: { title: 'Save HQ Pixel Sprite' },
+        inputs: {
+            images: ['cleanup', 0],
+            filename_prefix: `toya_hq/${prefix}`
+        }
+    };
+    return wf;
+}
+
+/**
+ * Coherent Multi-Frame Sprite Sheet workflow (1408x1408 Qwen Image 2.1 Base Int8, native RGBA).
+ * Generates all animation frames in ONE coherent pass (matching GPT-Image / GLM-Image sheet consistency),
+ * outputting a high-res transparent sheet ready for refine_sheet_sk.py connected-component slicing & foot-locking.
+ */
+function buildHQSpriteSheetWorkflow(opts) {
+    const {
+        prompt,
+        rows = 4,
+        cols = 6,
+        profileName = 'hq_base',
+        seed = 9101,
+        genWidth = null,
+        genHeight = null,
+        subjectRefName = null,
+        styleRefName = null,
+        steps = null,
+        cfg = null,
+        nativeAlpha = true,
+        prefix = 'toya_hq_sheet'
+    } = opts;
+
+    const profile = resolveQualityProfile(profileName);
+    const defaultSide = profile.sheetSize || 1408;
+    const w = roundTo32(genWidth || defaultSide);
+    const h = roundTo32(genHeight || defaultSide);
+    const sheetPrompt = `${prompt}. Arrange exactly ${rows} horizontal rows by ${cols} evenly spaced columns of isolated animation frames with generous empty margin between every frame and zero dividing lines, zero boxes, and zero text.`;
+
+    return buildHQSpriteWorkflow({
+        prompt: sheetPrompt,
+        profileName,
+        seed,
+        genWidth: w,
+        genHeight: h,
+        steps,
+        cfg,
+        subjectRefName,
+        styleRefName,
+        nativeAlpha,
+        viewType: 'spriteSheet4x6',
+        rawOnly: true,
+        prefix
+    });
+}
+
+/**
+ * Runs multi-seed candidate generation for visual curation (AGENTS.md Section 5).
+ */
+async function generateBestOfSeeds(buildWorkflowFn, seeds = [8101, 8202, 8303], baseOpts = {}, timeoutMs = 360000) {
+    const results = [];
+    for (const seed of seeds) {
+        const t0 = Date.now();
+        const wf = buildWorkflowFn({ ...baseOpts, seed, prefix: `${baseOpts.prefix || 'cand'}_s${seed}` });
+        const fetched = await queueAndFetch(wf, 'save', timeoutMs);
+        results.push({
+            seed,
+            elapsedSec: Number(((Date.now() - t0) / 1000).toFixed(1)),
+            buffer: fetched[0].buffer,
+            meta: fetched[0].meta
+        });
+    }
+    return results;
+}
+
 module.exports = {
     ART,
     COMFY_URL,
     MASTER_HEX,
     OUTLINE_HEX,
     roundTo32,
+    resolveQualityProfile,
     checkServer,
     uploadImage,
     queueAndFetch,
@@ -1175,5 +1486,8 @@ module.exports = {
     buildRotate8DirWorkflow,
     buildPoseEditWorkflow,
     buildEquipmentLayerWorkflow,
-    buildFullImageWorkflow
+    buildFullImageWorkflow,
+    buildHQSpriteWorkflow,
+    buildHQSpriteSheetWorkflow,
+    generateBestOfSeeds
 };
