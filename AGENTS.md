@@ -5,18 +5,18 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 
 - Pas de bundler, linter, formatter, typecheck ni CI : `npm test` est la seule vérification automatisée.
 - `package.json` n'a aucune dépendance : `node_modules` n'est pas requis pour les tests. Le CDN Phaser et `npx serve` nécessitent le réseau.
-- `main.js` : config Phaser 800×600, Arcade physics, `pixelArt: true`, scènes World/Battle/UI/HUD.
+- `main.js` : config Phaser 800×600, Arcade physics (`gravity: { y: 0 }` global), `pixelArt: true`, scènes World/Platformer/Battle/UI/HUD.
 
 ## Commandes
 - `npm start` : `npx serve -l 3000` → http://localhost:3000. Pas de hot reload : recharger le navigateur.
-- `npm test` : 367 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 36 Refonte SpriteKiln & Personnages/Combat + 10 Bande-son Adaptative + 18 Refonte UX/UI 100 % Souris), sans navigateur.
-- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js`, `node tests/test_intro_clearing_suite.js`, `node tests/test_spritekiln_refonte_suite.js`, `node tests/test_soundtrack_suite.js` ou `node tests/test_mouse_ux_suite.js`.
+- `npm test` : 418 tests headless (5 GameManager + 52 régression 2.5D + 93 E2E + 15 Itération 1 & multi-périphérique + 138 Intro Clairière + 36 Refonte SpriteKiln & Personnages/Combat + 10 Bande-son Adaptative + 18 Refonte UX/UI 100 % Souris + 15 Interface Hybride Phaser/HTML-CSS + 12 Refonte R2 15 premières minutes + 24 Donjons Hybrides Plateforme 2D), sans navigateur.
+- Suite ciblée : `node tests/test_25d_suite.js`, `node tests/test_e2e_suite.js`, `node tests/test_iteration1_suite.js`, `node tests/test_intro_clearing_suite.js`, `node tests/test_spritekiln_refonte_suite.js`, `node tests/test_soundtrack_suite.js`, `node tests/test_mouse_ux_suite.js`, `node tests/test_hybrid_ui_suite.js`, `node tests/test_r2_onboarding_suite.js` ou `node tests/test_platformer_suite.js`.
 - Les logs `Sauvegarde ignorée (pas de consentement RGPD)` sont normaux ; se fier au résumé final et au code de sortie.
-- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 36, 10 et 18 : les mettre à jour si des tests sont ajoutés.
-- Pipeline graphique local SpriteKiln : `node scripts/spritekiln/run_pipeline.js --phase=<terrains|vegetation|buildings|toya|equipment|npcs|resources|all>` et QA `node scripts/spritekiln/validate_assets.js` (ComfyUI local `127.0.0.1:8188`, 100 % modèles open-weight Apache 2.0 / MIT / GPL).
+- `tests/run_tests.js` code en dur les totaux 52, 93, 15, 138, 36, 10, 18, 15, 12 et 24 : les mettre à jour si des tests sont ajoutés.
+- Pipeline graphique local SpriteKiln : `node scripts/spritekiln/run_pipeline.js --phase=<terrains|vegetation|buildings|toya|equipment|npcs|resources|all>`, profil HQ `node scripts/spritekiln/hq_sheet_pipeline.js --mode=<sprite|sheet> --profile=hq_base` (`qwen_image_2.1_int8_convrot`, 640×960 / 768×768 / 1024×1024 sans KV-cache pour RX 6700 XT 12 Go + `refine_sheet_sk.py`), et QA `node scripts/spritekiln/validate_assets.js` (ComfyUI local `127.0.0.1:8188`, 100 % modèles open-weight Apache 2.0 / MIT / GPL).
 
 ## Contraintes browser/Node (important)
-- Pas d'ESM (`import`/`export`). Chaque fichier de `src/` est un script classique exposant des globals (`GameConfig`, `MapsData`, `Player`, `Enemy`, `WorldScene`, `OcclusionManager`, etc.).
+- Pas d'ESM (`import`/`export`). Chaque fichier de `src/` est un script classique exposant des globals (`GameConfig`, `MapsData`, `Player`, `Enemy`, `WorldScene`, `PlatformerScene`, `OcclusionManager`, etc.).
 - Toute nouvelle scène/classe doit être ajoutée à `index.html` (avant `main.js`) **et** branchée dans `tests/helpers/HeadlessPhaser.js` (`setupHeadlessEnvironment`) sous le nom exact attendu, sinon les tests ne la voient pas.
 - Le harness Node évalue maps/classes/scènes via `new Function(source + '; return X;')` avec des mocks Phaser/localStorage/document. Garder les classes au niveau du fichier ; `require` n'y est pas disponible.
 - `config.js`, `assets.js` et `GameManager.js` utilisent le guard `if (typeof module !== 'undefined' && module.exports)` pour Node : préserver ce dual browser/CommonJS.
@@ -24,8 +24,9 @@ Prototype RPG 2D top-down (style Akira Toriyama) en Phaser 3.55.2 et JS vanilla,
 
 ## Architecture
 - `WorldScene` : exploration, génération procédurale des textures 2.5D, collisions, interactions, tutoriel. Fichier volumineux ; porte aussi le Y-sorting et l'occlusion.
+- `PlatformerScene` + `PlatformerNavManager` + `PlatformerComponents` : scènes de plateforme 2D en vue latérale dans les donjons (gravité locale réinitialisée à `0` en sortie, navigation 100 % souris tenant compte de la gravité, combat temps réel, état joueur partagé avec `window.gameState`, premier donjon *Les Profondeurs Oubliées* dans `src/maps/platformer_maps.js`).
 - `BattleScene` : combat au tour par tour, lancé comme scène séparée et surmonté de `UIScene`.
-- `HUDScene` : overlay persistant 100 % souris (Design System `ThemeManager`, `CursorManager` 12 états, `TooltipManager`, `NotificationManager`, `ContextMenuManager`, `UIManager`, `ActionBar`, `Minimap`, menus à onglets avec glisser-déposer, arbre de talents, options d'accessibilité, menu principal et écran de défaite) ; met `WorldScene` en pause et la reprend.
+- `HUDScene` + `src/ui/dom/` (`HybridUIManager`) : overlay hybride Phaser / HTML-CSS 100 % souris (Design System `ThemeManager`, `CursorManager` 12 états, `TooltipManager`, `NotificationManager`, `ContextMenuManager`, `UIManager`, `ActionBar`, `Minimap`, menus à onglets avec glisser-déposer, arbre de talents, options d'accessibilité, mode temporaire plateforme, menu principal et écran de défaite) ; met en pause et reprend la scène active.
 - `PathfindingManager` : grille A* 32 px synchronisée aux collisions 2.5D réelles (Click-to-Move, Hold-to-Move, lissage ligne de vue, rejet des zones interdites, recalcul dynamique).
 - `GameManager` (`window.gameState`) : état joueur, inventaire, quêtes, craft, level up, sauvegarde.
 - `AudioManager` (`window.audioManager`) : bande-son adaptative 6 pistes (`assets/audio/ost_*.mp3`, crossfade, ducking intérieur `0.65×`, mute `[N]` persistant sous RGPD) + SFX synthétisés via Web Audio.
