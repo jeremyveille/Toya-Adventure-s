@@ -1,0 +1,62 @@
+# SPRITEKILN_GENERATION_REPORT — Rapport de Génération Locale SpriteKiln HQ
+
+- **Date** : 2026-12-14
+- **Branche** : `main` (directive utilisateur « reste sur main »)
+- **Environnement matériel** : AMD Radeon RX 6700 XT (12 Go VRAM, ROCm 7.14 / PyTorch 2.12.0+rocm7.14.0, 32 Go RAM)
+- **Pipeline 100 % local open-weight (zéro API payante)** :
+  - Serveur local : ComfyUI v0.47.0 (`http://127.0.0.1:8188`)
+  - Extension : `ComfyUI-SpriteKiln` (`SK_PixelPerfect`, `SK_Palette`, `SK_Cleanup`)
+  - Modèle diffusion : `qwen_image_2.1_turbo_int8_convrot.safetensors` (profil `hq_turbo_2k`, 8 steps Euler, CFG 1.0, native RGBA, `useKvCache: false`)
+  - Encodeur texte : `qwen3vl_8b_int8_convrot.safetensors`
+  - VAE : `qwen_image_2.1_vae_bf16.safetensors`
+  - Post-traitement : `scripts/spritekiln/refine_sheet_sk.py` (composantes connexes, verrouillage palette *Toya Reference Hearth & Emerald 56*, alpha binaire strict, ancrage pieds verrouillé `0.5 / 0.95`)
+  - Orchestrateur dédié : `scripts/spritekiln/refonte_batch.js`
+
+---
+
+## 1. Bilan Quantitatif des Générations & Imports
+
+| Famille d'assets | Importés depuis `origin/sprites` | Synchronisés depuis Toya HQ | Régénérés localement SpriteKiln HQ | Nettoyés alpha | Total livré |
+|---|---:|---:|---:|---:|---:|
+| **Priorité 1 — Toya** | 9 | 2 (`master_ref`, `spritesheet`) | 10 (`fish`, `craft`, `victory`, `potion`, `death`, `harvest_wood`, `harvest_mine`, `harvest_herb`, `interact`, `tool`) | 0 | **21** (+ `attack_sword` déjà raffiné sur `main`) |
+| **Priorité 2 — PNJ (19/19)** | 8 (4 PNJ + 4 sheets) | 0 | 30 (15 PNJ + 15 sheets 4f animés) | 0 | **38** |
+| **Priorité 3 — Bestiaire (14/14)** | 0 | 0 | 28 (14 monstres/boss + 14 sheets 6f sans déchirure) | 0 | **28** |
+| **Priorité 4 — Environnements** | 0 | 0 | 0 (terrains/bâtiments/végétation déjà compatibles) | 1 (`waterfall_sheet.png`) | **1** |
+| **Priorité 5 — Équipements & Objets** | 3 (`sword_iron`, `bow_hunter`, `boots_traveler`) | 0 | 11 (9 icônes équipement + 2 miroirs `hatchet`, `reinforced_staff`) | 0 | **14** |
+| **Priorité 6 — Interface** | 1 (`toya_portrait.png`) | 0 | 6 (`skill_slash`, `skill_bow`, `skill_dodge`, `skill_shield`, `skill_gather`, `skill_heal`) | 0 | **7** |
+| **Priorité 7 — Effets VFX** | 0 | 0 | 8 (`vfx_slash`, `vfx_impact`, `vfx_magic`, `vfx_heal`, `vfx_dust`, `vfx_harvest`, `vfx_fire`, `vfx_levelup`) | 0 | **8** |
+| **TOTAL** | **21** | **2** | **93** | **1** | **117 fichiers PNG** |
+
+- **Exécutions GPU ComfyUI journalisées** : **59 passes locales** réussies (incluant régénérations après autocritique visuelle).
+- **Verrou E2E préservé** : `assets/collection.webp` inchangé à exactement **1 422 058 octets**.
+
+---
+
+## 2. Boucle d'Autocritique Visuelle & Corrections Réelles Appliquées
+
+Chaque planche générée a été inspectée visuellement avant intégration. Voici les défauts réels détectés et corrigés au fil des itérations :
+
+1. **Injection involontaire de personnages dans les icônes & VFX (`spriteSheet4x6`)** :
+   - *Défaut observé* : `buildHQSpriteSheetWorkflow` forçait `viewType: 'spriteSheet4x6'`, dont le prompt système décrit un personnage vu de face/gauche/droite/dos. Résultat : 3 cases d'équipement (`pickaxe_miner`, `staff_arcane`, `amulet_sun`), les 6 icônes de compétences et les VFX contenaient des silhouettes de personnages.
+   - *Correction* : Conservation des 6 icônes d'équipement déjà irréprochables (`shield_oak`, `axe_woodcutter`, `helmet_iron`, `armor_leather`, `cape_crimson`, `bag_adventurer`), passage de `generateGridSheet` sur `buildHQSpriteWorkflow({ viewType: 'sprite34', rawOnly: true })` pour tout actif non-4-dir, et régénération propre de `equip_icons_fix3_1x3`, `ui_skills_2x3_v2`, `vfx_batch_a_4x4_v2` et `vfx_batch_b_4x4_v2`.
+2. **Contamination inter-espèces dans les grilles multi-monstres (`bestiary_small_2x6`)** :
+   - *Défaut observé* : En plaçant le slime (ligne 1) et l'araignée (ligne 2) dans une même image `1024×512`, les frames 4–6 du slime ont emprunté des pattes d'araignée (et le temps montait à 386 s par image).
+   - *Correction* : Conservation de l'araignée validée (`spider` / `spider_sheet`) et passage de tout le bestiaire en grilles **mono-sujet `2×3` (`768×512`)** : zéro contamination croisée, plus de pixels natifs par frame (`256×256`), et ~36–169 s par créature. Nettoyage de 3 petits artefacts isolés (nuages de souffle < 60 px sur frame 1 de `goblin_shooter`, `wolf`, `forest_creature`).
+3. **Échelle et ancrage des grands monstres & boss (`golem`, `mini_boss_warden`, `boss_guardian`)** :
+   - *Défaut observé* : `refine_sheet_sk.py` ciblait par défaut une hauteur d'humanoïde (`~78 px`), plaçant le Boss `192×192` trop petit dans la moitié haute de sa cellule.
+   - *Correction* : Recadrage et réalignement par `alignToFootAnchor` directement depuis les sorties haute résolution vers les hauteurs canoniques (`golem` h=108 / footY=121 sur 128 px, `mini_boss_warden` h=110 / footY=121 sur 128 px, `boss_guardian` h=166 / footY=181 sur 192 px).
+4. **Coupe à la taille sur grille `4×6` (`toya_harvest_wood` v1)** :
+   - *Défaut observé* : Une grille `4×6` entière dans `768×768` produisait 2 rangées de grands personnages coupés à la taille lors du découpage 4 lignes (et dépassait 420 s en VRAM).
+   - *Correction* : Restauration immédiate du backup, puis génération **direction par direction** (`down`, `right` + miroir horizontal `left`, `up`) en grilles rapides `<= 330K px` (`640×512` pour 6f, `512×640` pour 4f). Zéro coupe à la taille, symétrie gauche/droite parfaite.
+5. **Redécoupage propre des bandes horizontales (`toya_craft`, `toya_victory`, `toya_harvest_herb` ligne 4)** :
+   - *Défaut observé* : 1 point isolé dans le brut de `toya_craft` et `toya_victory` avait pris une case sur 6 ; la vue dos de `toya_harvest_herb` était disposée en bande `1×5`.
+   - *Correction* : Réassemblage propre des 5 poses haute fidélité en 6 frames rythmées (`[0,1,2,1,3,4]` pour `craft`, `[0,1,2,3,4,3]` pour `victory`, redécoupage `1×5` + `[0,1,2,2,3,4]` pour `harvest_herb` ligne 4).
+
+---
+
+## 3. Assets Restants pour une Prochaine Itération
+
+Par transparence QA, **35 assets du manifeste Phaser** restent fonctionnels et compatibles techniquement, mais candidats à une passe d'enrichissement ultérieure :
+- **12 calques d'équipement portés sur Toya** (`assets/characters/equipment/layer_*.png`, `256×96`) : alignés et fonctionnels dans `Player.syncEquipmentLayers`, mais d'un rendu plus géométrique que le nouveau sprite Toya (visibles dans `docs/screenshots/refonte_spritekiln/02-showcase-inspector-equip.png`). À regénérer via `SK_LayerExtract` sur les nouvelles vues cardinales de Toya.
+- **19 icônes d'objets secondaires** (`assets/items/*.png` < 600 octets) et **4 cadres/barres UI simples** (`ui_bar_hp`, `ui_bar_mp`, `ui_slot`, `ui_equip_frame`) : propres et lisibles, enrichissables si besoin.
+- **Portraits dédiés pour les 19 PNJ** : le jeu n'utilise actuellement dans le manifeste Phaser que `ui_toya_portrait` (48×48, harmonisé depuis `origin/sprites`) ; l'ajout éventuel de portraits PNJ dans les boîtes de dialogue demandera de nouvelles clés dans `src/data/assets.js`.

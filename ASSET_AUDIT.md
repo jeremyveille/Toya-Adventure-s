@@ -323,3 +323,16 @@
 - **`assets/collection.webp`** : Verrouillé à 1 422 058 octets par la suite E2E (`compatible`, verrou).
 - **Autres fichiers sources/legacy** : `assets/advanced_tileset.png`, `assets/collection.png`, `assets/hero.png`, `assets/planche_2.png`, `assets/planche_2.webp`, `assets/player.png`, `assets/tileset.png`, `assets/tree_main.png`, `assets/props/npc_elder.png`, `assets/props/npc_guide.png`, `assets/ui/ui_panel.png` (`inutilise`, conservés par prudence anti-régression).
 
+## 7. Mise à Jour Post-Refonte (2026-12-14)
+
+Suite à l'import sélectif depuis `origin/sprites` et aux générations locales **SpriteKiln HQ** (`Qwen-Image 2.1 Turbo Int8` + `refine_sheet_sk.py`), l'état consolidé dans `ASSET_MANIFEST.json` est le suivant :
+
+| État post-refonte | Nombre | Détail |
+|---|---:|---|
+| `compatible` | **231** | 21 importés de `origin/sprites` + 2 synchronisés (`toya_master_ref`, `toya_spritesheet`) + **93 régénérés via SpriteKiln HQ** + 1 alpha nettoyé (`waterfall_sheet`) + 113 déjà compatibles + 1 verrou E2E (`collection.webp`) |
+| `a_adapter` | **12** | 12 calques d'équipement superposés (`assets/characters/equipment/layer_*.png`) fonctionnels, candidats à une passe `SK_LayerExtract` ultérieure |
+| `a_regenerer` | **23** | 19 icônes d'objets secondaires (< 600 B) + 4 barres/cadres UI simples (< 500 B), lisibles et fonctionnels |
+| `inutilise` | **135** | Références intermédiaires `toya_refs/`, tuiles unitaires déjà compilées et fichiers sources legacy préservés |
+| **Total** | **401** | **265 / 265** validés par `validate_assets.js`, **418 / 418** tests passés, **9 / 9** checks Playwright Chromium passés (60 FPS) |
+
+
