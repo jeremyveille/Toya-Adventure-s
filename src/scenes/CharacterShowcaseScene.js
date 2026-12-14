@@ -130,7 +130,7 @@ class CharacterShowcaseScene extends Phaser.Scene {
 
     preload() {
         if (typeof preloadSceneAssets === 'function') {
-            preloadSceneAssets(this, ['terrain', 'character', 'monster', 'equipment', 'prop', 'item', 'resource', 'ui', 'vfx']);
+            preloadSceneAssets(this, ['terrain', 'platformer', 'character', 'monster', 'equipment', 'prop', 'item', 'resource', 'ui', 'vfx']);
         }
     }
 
@@ -244,8 +244,8 @@ class CharacterShowcaseScene extends Phaser.Scene {
             this.input.keyboard.on('keydown-D', () => this._restartWith({ dirIdx: (this.dirIdx + 1) % 8 }));
             this.input.keyboard.on('keydown-E', () => this._restartWith({ equipIdx: (this.equipIdx + 1) % EQUIP_PRESETS.length }));
             this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 4 ? 1 : this.previewZoom + 1 }));
-            this.input.keyboard.on('keydown-S', () => this._restartWith({ showSheet: !this.showSheet }));
-            this.input.keyboard.on('keydown-B', () => this._restartWith({ compareMode: !this.compareMode }));
+            this.input.keyboard.on('keydown-S', () => this._restartWith({ showSheet: !this.showSheet, compareMode: false }));
+            this.input.keyboard.on('keydown-B', () => this._restartWith({ compareMode: !this.compareMode, showSheet: false }));
             this.input.keyboard.on('keydown-H', () => this._restartWith({ showHitbox: !this.showHitbox }));
             this.input.keyboard.on('keydown-A', () => this._restartWith({ showGuides: !this.showGuides }));
             this.input.keyboard.on('keydown-O', () => this._restartWith({ showShadow: !this.showShadow }));
