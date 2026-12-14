@@ -94,9 +94,9 @@ const SOCKETS = {
     sword_iron: {
         slot: 'weapon', seed: 6208,
         prompt: 'A single horizontal row of 3 isolated pixel-art medieval silver steel knight shortswords with golden-bronze crossguard and brown leather hilt (SWORD WEAPON ONLY, NO hand, NO person): Left: diagonal blade pointing down-right; Center: sword pointing forward-right; Right: blade pointing up-right.',
-        S: { cx: 43, topY: 48, maxW: 22, maxH: 28 },
-        E: { cx: 44, topY: 46, maxW: 24, maxH: 28 },
-        N: { cx: 43, topY: 44, maxW: 20, maxH: 28 }
+        S: { cx: 41, topY: 48, maxW: 23, maxH: 28 },
+        E: { cx: 40, topY: 43, maxW: 25, maxH: 29, allowUpscale: true },
+        N: { cx: 41, topY: 41, maxW: 22, maxH: 29, allowUpscale: true }
     },
     axe_woodcutter: {
         slot: 'weapon', seed: 6209,

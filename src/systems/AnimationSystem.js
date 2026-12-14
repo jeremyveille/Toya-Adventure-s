@@ -772,7 +772,7 @@ class CharacterAnimationController {
             // Les bottes restent ancrées au sol pour éviter tout flottement
             dy = 0;
             dx = 0;
-        } else if (slot === 'head' || slot === 'chest' || slot === 'offhand' || slot === 'accessory') {
+        } else if (slot === 'head' || slot === 'chest' || slot === 'armor' || slot === 'offhand' || slot === 'accessory') {
             dy = k.dy;
             dx = state === 'hurt' ? (k.dx * (dirSign || 1)) : 0;
         }
