@@ -10,7 +10,7 @@
   - Encodeur texte : `qwen3vl_8b_int8_convrot.safetensors`
   - VAE : `qwen_image_2.1_vae_bf16.safetensors`
   - Post-traitement : `scripts/spritekiln/refine_sheet_sk.py` (composantes connexes, verrouillage palette *Toya Reference Hearth & Emerald 56*, alpha binaire strict, ancrage pieds verrouillé `0.5 / 0.95`)
-  - Orchestrateurs dédiés : `scripts/spritekiln/refonte_batch.js` et `scripts/spritekiln/generate_equipment_layers_hq.js` (calques portés 4 directions)
+  - Orchestrateurs dédiés : `scripts/spritekiln/refonte_batch.js`, `scripts/spritekiln/generate_equipment_layers_hq.js` (calques portés 4 directions) et `scripts/spritekiln/generate_items_ui_hq.js` (19 icônes d'objets + 4 éléments UI)
 
 ---
 
@@ -22,12 +22,12 @@
 | **Priorité 2 — PNJ (19/19)** | 8 (4 PNJ + 4 sheets) | 0 | 30 (15 PNJ + 15 sheets 4f animés) | 0 | **38** |
 | **Priorité 3 — Bestiaire (14/14)** | 0 | 0 | 28 (14 monstres/boss + 14 sheets 6f sans déchirure) | 0 | **28** |
 | **Priorité 4 — Environnements** | 0 | 0 | 0 (terrains/bâtiments/végétation déjà compatibles) | 1 (`waterfall_sheet.png`) | **1** |
-| **Priorité 5 — Équipements & Objets** | 3 (`sword_iron`, `bow_hunter`, `boots_traveler`) | 0 | **23** (9 icônes équipement + 2 miroirs `hatchet`, `reinforced_staff` + **12 calques portés `layer_*.png` 256×96**) | 0 | **26** |
-| **Priorité 6 — Interface** | 1 (`toya_portrait.png`) | 0 | 6 (`skill_slash`, `skill_bow`, `skill_dodge`, `skill_shield`, `skill_gather`, `skill_heal`) | 0 | **7** |
+| **Priorité 5 — Équipements & Objets** | 3 (`sword_iron`, `bow_hunter`, `boots_traveler`) | 0 | **42** (9 icônes équipement + 2 miroirs + 12 calques portés `layer_*.png` + **19 icônes d'objets/ressources `32×32`**) | 0 | **45** |
+| **Priorité 6 — Interface** | 1 (`toya_portrait.png`) | 0 | **10** (6 médaillons compétences + **`ui_slot`, `ui_equip_frame`, `ui_bar_hp`, `ui_bar_mp`**) | 0 | **11** |
 | **Priorité 7 — Effets VFX** | 0 | 0 | 8 (`vfx_slash`, `vfx_impact`, `vfx_magic`, `vfx_heal`, `vfx_dust`, `vfx_harvest`, `vfx_fire`, `vfx_levelup`) | 0 | **8** |
-| **TOTAL** | **21** | **2** | **105** | **1** | **129 fichiers PNG** |
+| **TOTAL** | **21** | **2** | **128** | **1** | **152 fichiers PNG** |
 
-- **Exécutions GPU ComfyUI journalisées** : **71 passes locales** réussies (59 passes Phase 1 + 12 passes dédiées aux calques d'équipement `layer_*.png`, incluant régénérations après autocritique visuelle).
+- **Exécutions GPU ComfyUI journalisées** : **77 passes locales** réussies (59 passes Phase 1 + 12 passes calques d'équipement `layer_*.png` + 6 passes icônes d'objets & UI `items_ui_hq`).
 - **Verrou E2E préservé** : `assets/collection.webp` inchangé à exactement **1 422 058 octets**.
 
 ---
@@ -60,11 +60,13 @@ Chaque planche générée a été inspectée visuellement avant intégration. Vo
      - `layer_bow_hunter.png` : réutilisation de la vue `S` pour `N` (`useSForN: true`) afin d'éviter une silhouette dorsale trop fine.
      - `layer_pickaxe_miner.png` : suppression d'un grain gris isolé de 2 px via `removeSmallSpecks`.
      - `layer_amulet_sun.png` & `layer_sword_iron.png` : recalage au pixel sur l'encolure et la prise de main de Toya.
+7. **Passe finale des 19 icônes d'objets & 4 barres/cadres UI (`scripts/spritekiln/generate_items_ui_hq.js`)** :
+   - *Défaut observé (essai initial avec `styleRef` + `768×512`)* : Le cumul image-reference + 8B CLIP dépassait 12 Go de VRAM et forçait le swap RAM (>6 min).
+   - *Correction* : Génération texte pure en lots thématiques `<= 286K px` (`items_nature`, `items_minerals`, `items_gear` en `640×448`, `item_bridge` en `448×448`, `ui_frames` en `640×320`, `ui_bars` en `576×256`), puis raccord manuel 1 px du fil argenté entre le scion et le flotteur de `fishing_rod.png` + correction de la frame dupliquée ligne 4 de `toya_harvest_herb.png` (`0` frame dupliquée sur les 57 planches personnages/monstres).
 
 ---
 
-## 3. Assets Restants pour une Prochaine Itération
+## 3. État Final du Manifeste Phaser
 
-Par transparence QA, **23 assets du manifeste Phaser** restent fonctionnels et compatibles techniquement, mais candidats à une passe d'enrichissement ultérieure :
-- **19 icônes d'objets secondaires** (`assets/items/*.png` < 600 octets) et **4 cadres/barres UI simples** (`ui_bar_hp`, `ui_bar_mp`, `ui_slot`, `ui_equip_frame`) : propres et lisibles, enrichissables si besoin.
-- **Portraits dédiés pour les 19 PNJ** : le jeu n'utilise actuellement dans le manifeste Phaser que `ui_toya_portrait` (48×48, harmonisé depuis `origin/sprites`) ; l'ajout éventuel de portraits PNJ dans les boîtes de dialogue demandera de nouvelles clés dans `src/data/assets.js`.
+- **100 % des 265 assets du manifeste Phaser** sont désormais classés **`compatible`** (`0` `a_adapter`, `0` `a_regenerer`).
+- **Portraits dédiés pour les 19 PNJ (extension optionnelle)** : le jeu n'utilise actuellement dans le manifeste Phaser que `ui_toya_portrait` (48×48, harmonisé depuis `origin/sprites`) ; l'ajout éventuel de portraits PNJ dans les boîtes de dialogue demandera de nouvelles clés dans `src/data/assets.js`.

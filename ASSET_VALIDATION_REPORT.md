@@ -11,7 +11,7 @@
 | Suite / Outil | Commande exécutée | Résultat | Détails |
 |---|---|---|---|
 | **Validateur SpriteKiln QA** | `node scripts/spritekiln/validate_assets.js` | **PASS (265 / 265)** | 0 erreur, 0 avertissement, `collection.webp` verrouillé à 1 422 058 B, alpha binaire vérifié, dimensions exactes |
-| **Tests Gameplay & Régression** | `npm test` | **PASS (418 / 418)** | 11 suites agrégées (GameManager 5, 2.5D 52, E2E 93, Itération 1 15, Clairière 138, SpriteKiln 36, OST 10, Souris UX 18, UI Hybride 15, R2 Onboarding 12, Plateforme 2D 24) |
+| **Tests Gameplay & Régression** | `npm test` | **PASS (430 / 430)** | 12 suites agrégées (GameManager 5, 2.5D 52, E2E 93, Itération 1 15, Clairière 138, SpriteKiln 36, OST 10, Souris UX 18, UI Hybride 15, R2 Onboarding 12, Plateforme 2D 24, **Refonte Animations Personnages 12**) |
 | **Tests Réels Chromium (Playwright)** | `run_playwright_qa.js` (Google Chrome headless + Phaser 3.55.2) | **PASS (9 / 9)** | 0 erreur JS (`pageerror`), 0 erreur console, 0 texture manquante, **60 FPS** mesurés en jeu |
 
 ---
@@ -46,13 +46,15 @@
   1. Ajout de la catégorie `'platformer'` dans `CharacterShowcaseScene.preload()` pour afficher `platformer_cavern_64` en Mode 5 (`07-showcase-tilesets.png`).
   2. Exclusion mutuelle des panneaux `[S]` (Aperçu Spritesheet) et `[B]` (Comparaison Avant/Après) dans `CharacterShowcaseScene` pour éviter tout recouvrement (`03` et `04`).
   3. Recalibrage de `layer_helmet_iron.png` (`maxW: 34/32/34`, `maxH: 34`, `topY: 4`, `cx: 30`) après inspection live de `02-showcase-inspector-equip.png` pour que le casque couvre naturellement le front et la coiffure de Toya.
-- **Calques d'équipement superposés (`assets/characters/equipment/layer_*.png`)** : Les **12 calques portés (`256×96`, 4 directions `S/W/E/N`)** ont été intégralement régénérés en pixel-art SpriteKiln HQ, vérifiés sur les 4 orientations en composite 2× et validés en rendu live Phaser (`02-showcase-inspector-equip.png`, préréglage Chevalier complet : cape pourpre, armure de cuir/acier, casque en fer à panache, bouclier en chêne, épée en fer) sans décalage ni frange alpha.
-- **Absence de régression de gameplay** : Aucune modification des statistiques, quêtes, sauvegardes RGPD, physiques ou mécaniques de combat ; **418 / 418 tests au vert**.
+- **Calques d'équipement superposés (`assets/characters/equipment/layer_*.png`)** : Les **12 calques portés (`256×96`, 4 directions `S/W/E/N`)** ont été intégralement régénérés en pixel-art SpriteKiln HQ, synchronisés cinématiquement à la foulée/respiration/attaque via `CharacterAnimationController.getEquipmentKinematics` et validés en rendu live Phaser (`02-showcase-inspector-equip.png`).
+- **Icônes d'objets & UI (`19 items + 4 UI`)** : Les 19 icônes d'objets secondaires (`32×32`) et les 4 barres/cadres UI (`ui_slot`, `ui_equip_frame`, `ui_bar_hp`, `ui_bar_mp`) ont été régénérés via SpriteKiln HQ et vérifiés visuellement en galerie live (`08-showcase-items-ui-vfx.png`).
+- **Système d'animation vivant (`src/systems/AnimationSystem.js`)** : Architecture centralisée (`AnimationRegistry`, `AnimationStateMachine`, `CharacterAnimationController`, `NPCBehaviorController`, `AnimationManager`), Eldrin (`npc_guide_sheet`) défigé, routines métiers désynchronisées + culling hors-écran pour tous les PNJ, monstres 7 états exploitant la frame `4` (*prowl*), oiseaux picorant/sautillant et outil studio `[SPACE]` Pause + `[,/.]` pas-à-pas image par image.
+- **Absence de régression de gameplay** : Aucune modification des statistiques, quêtes, sauvegardes RGPD, physiques ou mécaniques de combat ; **430 / 430 tests au vert**.
 - **Performances** : **60 FPS** relevés dans `WorldScene` sous Chromium headless SwiftShader (aucune dégradation).
 
 ---
 
 ## 4. Points d'Amélioration Restants (Backlog Transparent)
 
-- **Icônes d'objets secondaires & barres UI simples (23 assets)** : 19 petites icônes d'objets (`assets/items/*.png`) et 4 barres/cadres UI simples (`ui_bar_hp`, `ui_bar_mp`, `ui_slot`, `ui_equip_frame`) restent propres et fonctionnels, candidats à une passe esthétique optionnelle.
+- **Couverture manifeste Phaser** : **100 % des 265 assets du manifeste** sont validés `compatible` (`0` `a_adapter`, `0` `a_regenerer`).
 - **Workflow CI GitHub Actions** : `.github/workflows/sprites-validation.yml` a été adapté pour exécuter `validate_assets.js`, `npm test` et le smoke-test Chromium Playwright (incluant les modes `5` et `6` du Showcase) sur `main`, `sprites`, `refonte-assets-spritekiln` et les Pull Requests vers `main`.

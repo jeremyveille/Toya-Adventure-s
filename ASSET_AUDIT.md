@@ -329,10 +329,10 @@ Suite à l'import sélectif depuis `origin/sprites` et aux générations locales
 
 | État post-refonte | Nombre | Détail |
 |---|---:|---|
-| `compatible` | **243** | 21 importés de `origin/sprites` + 2 synchronisés (`toya_master_ref`, `toya_spritesheet`) + **105 régénérés via SpriteKiln HQ** (dont les **12 calques d'équipement `layer_*.png`**) + 1 alpha nettoyé (`waterfall_sheet`) + 113 déjà compatibles + 1 verrou E2E (`collection.webp`) |
-| `a_adapter` | **0** | Tous les assets initialement marqués `a_adapter` (21 imports `origin/sprites`, 12 calques `layer_*.png`, `waterfall_sheet.png`) ont été traités et validés |
-| `a_regenerer` | **23** | 19 icônes d'objets secondaires (< 600 B) + 4 barres/cadres UI simples (< 500 B), lisibles et fonctionnels |
+| `compatible` | **266** | **100 % du manifeste Phaser (265/265)** + 1 verrou E2E (`collection.webp`) : 21 importés de `origin/sprites` + 2 synchronisés + **128 régénérés via SpriteKiln HQ** (dont 12 calques `layer_*.png`, 19 icônes d'objets secondaires et 4 barres/cadres UI) + 1 alpha nettoyé (`waterfall_sheet`) + 113 déjà compatibles |
+| `a_adapter` | **0** | Tous les assets initialement marqués `a_adapter` ont été traités et validés |
+| `a_regenerer` | **0** | Tous les assets initialement marqués `a_regenerer` (y compris les 19 icônes d'objets et 4 éléments UI) ont été régénérés via SpriteKiln HQ et validés |
 | `inutilise` | **135** | Références intermédiaires `toya_refs/`, tuiles unitaires déjà compilées et fichiers sources legacy préservés |
-| **Total** | **401** | **265 / 265** validés par `validate_assets.js`, **418 / 418** tests passés, **9 / 9** checks Playwright Chromium passés (60 FPS) |
+| **Total** | **401** | **265 / 265** validés par `validate_assets.js`, **430 / 430** tests passés, **9 / 9** checks Playwright Chromium passés (60 FPS) |
 
 

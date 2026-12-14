@@ -10,8 +10,7 @@
     "unregisteredFilesCount": 136,
     "byAuditStatus": {
       "inutilise": 135,
-      "compatible": 243,
-      "a_regenerer": 23
+      "compatible": 266
     },
     "byCategory": {
       "legacy_or_unregistered": 53,
@@ -27,15 +26,14 @@
       "terrain": 9,
       "ui": 20
     },
-    "updatedAt": "2026-12-14T14:03:39.537Z",
+    "updatedAt": "2026-12-14T15:19:53.437Z",
     "byReplacementState": {
       "unused_legacy_preserved": 135,
-      "regenerated_spritekiln": 105,
+      "regenerated_spritekiln": 128,
       "imported_from_sprites": 21,
       "kept_compatible": 113,
       "synced_from_harmonized": 2,
       "locked_e2e_preserved": 1,
-      "remaining_next_iteration": 23,
       "cleaned_alpha": 1
     }
   },
@@ -2521,7 +2519,7 @@
       "resolution": "384x384",
       "width": 384,
       "height": 384,
-      "sizeBytes": 41197,
+      "sizeBytes": 41281,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "6x4 (24f)",
@@ -6349,7 +6347,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 377,
+      "sizeBytes": 609,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6361,7 +6359,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 79.7,
+        "transparentPct": 56.8,
         "semiTransparentPct": 0,
         "uniqueColors": 34
       },
@@ -6376,10 +6374,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/bridge.png",
@@ -6391,7 +6389,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 149,
+      "sizeBytes": 686,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6403,7 +6401,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 41.4,
+        "transparentPct": 67.6,
         "semiTransparentPct": 0,
         "uniqueColors": 6
       },
@@ -6414,10 +6412,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/coins.png",
@@ -6429,7 +6427,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 412,
+      "sizeBytes": 651,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6441,7 +6439,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 81,
+        "transparentPct": 55.7,
         "semiTransparentPct": 0,
         "uniqueColors": 33
       },
@@ -6452,10 +6450,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/copper.png",
@@ -6467,7 +6465,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 356,
+      "sizeBytes": 574,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6479,7 +6477,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 81.5,
+        "transparentPct": 43.7,
         "semiTransparentPct": 0,
         "uniqueColors": 31
       },
@@ -6493,10 +6491,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/crystal.png",
@@ -6508,7 +6506,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 267,
+      "sizeBytes": 424,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6520,7 +6518,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 89.1,
+        "transparentPct": 73.2,
         "semiTransparentPct": 0,
         "uniqueColors": 20
       },
@@ -6534,10 +6532,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/dagger_iron.png",
@@ -6549,7 +6547,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 204,
+      "sizeBytes": 405,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -6561,7 +6559,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 76.6,
+        "transparentPct": 84.9,
         "semiTransparentPct": 0,
         "uniqueColors": 6
       },
@@ -6570,10 +6568,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/equipment/amulet_sun.png",
@@ -7026,7 +7024,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 184,
+      "sizeBytes": 636,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7038,7 +7036,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 62.9,
+        "transparentPct": 51.1,
         "semiTransparentPct": 0,
         "uniqueColors": 6
       },
@@ -7054,10 +7052,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/fishing_rod.png",
@@ -7069,7 +7067,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 190,
+      "sizeBytes": 410,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7081,7 +7079,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 73.4,
+        "transparentPct": 88.3,
         "semiTransparentPct": 0,
         "uniqueColors": 6
       },
@@ -7090,10 +7088,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/food_stew.png",
@@ -7105,7 +7103,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 212,
+      "sizeBytes": 528,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7117,7 +7115,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 61.7,
+        "transparentPct": 53.9,
         "semiTransparentPct": 0,
         "uniqueColors": 8
       },
@@ -7129,10 +7127,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/hatchet.png",
@@ -7182,7 +7180,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 391,
+      "sizeBytes": 552,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7194,7 +7192,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 86.6,
+        "transparentPct": 71.3,
         "semiTransparentPct": 0,
         "uniqueColors": 39
       },
@@ -7208,10 +7206,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/iron.png",
@@ -7223,7 +7221,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 350,
+      "sizeBytes": 539,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7235,7 +7233,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 81.5,
+        "transparentPct": 44.1,
         "semiTransparentPct": 0,
         "uniqueColors": 29
       },
@@ -7245,10 +7243,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/magic_essence.png",
@@ -7260,7 +7258,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 267,
+      "sizeBytes": 652,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7272,7 +7270,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 89.1,
+        "transparentPct": 42.5,
         "semiTransparentPct": 0,
         "uniqueColors": 20
       },
@@ -7282,10 +7280,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/mushroom.png",
@@ -7297,7 +7295,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 337,
+      "sizeBytes": 563,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7309,7 +7307,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 88.5,
+        "transparentPct": 58.2,
         "semiTransparentPct": 0,
         "uniqueColors": 38
       },
@@ -7319,10 +7317,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/potion.png",
@@ -7334,7 +7332,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 329,
+      "sizeBytes": 533,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7346,7 +7344,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 89.4,
+        "transparentPct": 64.6,
         "semiTransparentPct": 0,
         "uniqueColors": 39
       },
@@ -7361,10 +7359,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/rare_ore.png",
@@ -7376,7 +7374,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 342,
+      "sizeBytes": 711,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7388,7 +7386,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 81.5,
+        "transparentPct": 43,
         "semiTransparentPct": 0,
         "uniqueColors": 31
       },
@@ -7398,10 +7396,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/reinforced_staff.png",
@@ -7451,7 +7449,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 361,
+      "sizeBytes": 521,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7463,7 +7461,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 80.6,
+        "transparentPct": 45.3,
         "semiTransparentPct": 0,
         "uniqueColors": 25
       },
@@ -7476,10 +7474,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/sword_upgrade.png",
@@ -7491,7 +7489,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 188,
+      "sizeBytes": 431,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7503,7 +7501,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 69.5,
+        "transparentPct": 83,
         "semiTransparentPct": 0,
         "uniqueColors": 6
       },
@@ -7513,10 +7511,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/trophy.png",
@@ -7528,7 +7526,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 416,
+      "sizeBytes": 561,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7540,7 +7538,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 80.4,
+        "transparentPct": 69.1,
         "semiTransparentPct": 0,
         "uniqueColors": 34
       },
@@ -7551,10 +7549,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/items/wood.png",
@@ -7566,7 +7564,7 @@
       "resolution": "32x32",
       "width": 32,
       "height": 32,
-      "sizeBytes": 359,
+      "sizeBytes": 620,
       "frameWidth": 32,
       "frameHeight": 32,
       "grid": "1x1",
@@ -7578,7 +7576,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 88.8,
+        "transparentPct": 57.4,
         "semiTransparentPct": 0,
         "uniqueColors": 35
       },
@@ -7592,10 +7590,10 @@
         "src/ui/dom/InventoryController.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P5-items",
-      "notes": "Icône objet trop simple (<600B) à enrichir selon la direction artistique universelle",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/monsters/ancient_spirit.png",
@@ -14338,7 +14336,7 @@
       "resolution": "160x24",
       "width": 160,
       "height": 24,
-      "sizeBytes": 237,
+      "sizeBytes": 939,
       "frameWidth": 160,
       "frameHeight": 24,
       "grid": "1x1",
@@ -14350,16 +14348,16 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 0.4,
+        "transparentPct": 12,
         "semiTransparentPct": 0,
         "uniqueColors": 9
       },
       "codeReferences": [],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P6-ui",
-      "notes": "Élément UI basique (<500B) à enrichir en bois sculpté/bronze/parchemin",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/ui/ui_bar_mp.png",
@@ -14371,7 +14369,7 @@
       "resolution": "160x24",
       "width": 160,
       "height": 24,
-      "sizeBytes": 239,
+      "sizeBytes": 854,
       "frameWidth": 160,
       "frameHeight": 24,
       "grid": "1x1",
@@ -14383,16 +14381,16 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 0.4,
+        "transparentPct": 8.5,
         "semiTransparentPct": 0,
         "uniqueColors": 9
       },
       "codeReferences": [],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P6-ui",
-      "notes": "Élément UI basique (<500B) à enrichir en bois sculpté/bronze/parchemin",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/ui/ui_dialogue_frame.png",
@@ -14437,7 +14435,7 @@
       "resolution": "64x64",
       "width": 64,
       "height": 64,
-      "sizeBytes": 407,
+      "sizeBytes": 1470,
       "frameWidth": 64,
       "frameHeight": 64,
       "grid": "1x1",
@@ -14457,10 +14455,10 @@
         "src/scenes/HUDScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P6-ui",
-      "notes": "Élément UI basique (<500B) à enrichir en bois sculpté/bronze/parchemin",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/ui/ui_frame.png",
@@ -14637,7 +14635,7 @@
       "resolution": "48x48",
       "width": 48,
       "height": 48,
-      "sizeBytes": 361,
+      "sizeBytes": 1090,
       "frameWidth": 48,
       "frameHeight": 48,
       "grid": "1x1",
@@ -14655,10 +14653,10 @@
       },
       "codeReferences": [],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_regenerer",
+      "auditStatus": "compatible",
       "priority": "P6-ui",
-      "notes": "Élément UI basique (<500B) à enrichir en bois sculpté/bronze/parchemin",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/ui/ui_worldmap_frame.png",
