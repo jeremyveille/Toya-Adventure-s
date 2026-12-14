@@ -629,17 +629,38 @@ class Sprite extends GameObject {
         this.height = 64;
         this.anims = {
             isPlaying: false,
+            isPaused: false,
+            timeScale: 1,
             currentAnim: null,
+            currentFrame: { index: 1 },
             play: (key, ignoreIfPlaying = false) => {
+                const resolvedKey = (key && typeof key === 'object') ? key.key : key;
+                if (ignoreIfPlaying && this.anims.isPlaying && this.anims.currentAnim === resolvedKey) {
+                    return this;
+                }
                 this.anims.isPlaying = true;
-                this.anims.currentAnim = key;
+                this.anims.isPaused = false;
+                this.anims.currentAnim = resolvedKey;
                 return this;
             },
             stop: () => {
                 this.anims.isPlaying = false;
+                this.anims.isPaused = false;
+                return this;
+            },
+            pause: () => {
+                this.anims.isPaused = true;
+                return this;
+            },
+            resume: () => {
+                this.anims.isPaused = false;
                 return this;
             }
         };
+    }
+
+    play(key, ignoreIfPlaying = false) {
+        return this.anims.play(key, ignoreIfPlaying);
     }
 
     setTexture(key, frame) {
@@ -2863,6 +2884,18 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         if (PlatformerNavManager) global.PlatformerNavManager = PlatformerNavManager;
     }
 
+    let AnimationSystem = null;
+    const animSysPath = path.join(rootDir, 'src/systems/AnimationSystem.js');
+    if (fs.existsSync(animSysPath)) {
+        AnimationSystem = require(animSysPath);
+        if (AnimationSystem && typeof AnimationSystem === 'object') {
+            Object.keys(AnimationSystem).forEach((exportKey) => {
+                global[exportKey] = AnimationSystem[exportKey];
+            });
+            global.AnimationSystem = AnimationSystem;
+        }
+    }
+
     const playerSource = fs.readFileSync(path.join(rootDir, 'src/classes/Player.js'), 'utf8');
     const Player = new Function(playerSource + '; return Player;')();
     global.Player = Player;
@@ -2979,6 +3012,11 @@ function setupHeadlessEnvironment(rootDir = path.resolve(__dirname, '../..')) {
         Interactable,
         PathfindingManager,
         AmbientLifeSystem,
+        AnimationRegistry: global.AnimationRegistry,
+        AnimationStateMachine: global.AnimationStateMachine,
+        CharacterAnimationController: global.CharacterAnimationController,
+        NPCBehaviorController: global.NPCBehaviorController,
+        AnimationManager: global.AnimationManager,
         ThemeManager,
         TOYA_PALETTE,
         themeManager,

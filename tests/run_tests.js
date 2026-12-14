@@ -171,6 +171,12 @@ function runTests() {
     const resPlatformer = child_process.spawnSync(process.execPath, [suitePlatformerPath], { stdio: 'inherit' });
     const suitePlatformerPassed = resPlatformer.status === 0;
 
+    // --- 12. CHARACTER ANIMATION OVERHAUL SUITE (12 TESTS) ---
+    console.log("\n--- 12. CHARACTER ANIMATION OVERHAUL SUITE (12 TESTS) ---");
+    const suiteAnimPath = path.join(__dirname, 'test_animation_overhaul_suite.js');
+    const resAnim = child_process.spawnSync(process.execPath, [suiteAnimPath], { stdio: 'inherit' });
+    const suiteAnimPassed = resAnim.status === 0;
+
     // --- 12. AGGREGATED REPORT ---
     const totalLegacy = legacyPassed + legacyFailed;
     const total25d = 52;
@@ -213,9 +219,13 @@ function runTests() {
     const passedPlatformer = suitePlatformerPassed ? 24 : 0;
     const failedPlatformer = suitePlatformerPassed ? 0 : 24;
 
-    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack + totalMouseUx + totalHybridUi + totalR2 + totalPlatformer;
-    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack + passedMouseUx + passedHybridUi + passedR2 + passedPlatformer;
-    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack + failedMouseUx + failedHybridUi + failedR2 + failedPlatformer;
+    const totalAnim = 12;
+    const passedAnim = suiteAnimPassed ? 12 : 0;
+    const failedAnim = suiteAnimPassed ? 0 : 12;
+
+    const grandTotal = totalLegacy + total25d + totalE2e + totalIter1 + totalIntro + totalSpriteKiln + totalSoundtrack + totalMouseUx + totalHybridUi + totalR2 + totalPlatformer + totalAnim;
+    const grandPassed = legacyPassed + passed25d + passedE2e + passedIter1 + passedIntro + passedSpriteKiln + passedSoundtrack + passedMouseUx + passedHybridUi + passedR2 + passedPlatformer + passedAnim;
+    const grandFailed = legacyFailed + failed25d + failedE2e + failedIter1 + failedIntro + failedSpriteKiln + failedSoundtrack + failedMouseUx + failedHybridUi + failedR2 + failedPlatformer + failedAnim;
 
     console.log("\n================================================================================");
     console.log("                  GRAND TOTAL TEST EXECUTION SUMMARY");
@@ -231,13 +241,14 @@ function runTests() {
     console.log(`  9. Hybrid Phaser/HTML-CSS Suite   : ${passedHybridUi} / ${totalHybridUi} PASS`);
     console.log(` 10. R2 Onboarding Overhaul Suite   : ${passedR2} / ${totalR2} PASS`);
     console.log(` 11. Platformer Dungeon Suite       : ${passedPlatformer} / ${totalPlatformer} PASS`);
+    console.log(` 12. Character Animation Suite      : ${passedAnim} / ${totalAnim} PASS`);
     console.log("--------------------------------------------------------------------------------");
     console.log(`  TOTAL TESTS AGGREGATED            : ${grandTotal}`);
     console.log(`  TOTAL PASSED                      : ${grandPassed}`);
     console.log(`  TOTAL FAILED                      : ${grandFailed}`);
     console.log("================================================================================");
 
-    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed || !suiteMouseUxPassed || !suiteHybridUiPassed || !suiteR2Passed || !suitePlatformerPassed) {
+    if (grandFailed > 0 || !suite25dPassed || !suiteE2ePassed || !suiteIter1Passed || !suiteIntroPassed || !suiteSpriteKilnPassed || !suiteSoundtrackPassed || !suiteMouseUxPassed || !suiteHybridUiPassed || !suiteR2Passed || !suitePlatformerPassed || !suiteAnimPassed) {
         console.error("\n>>> EXECUTION COMPLETED WITH FAILURES <<<\n");
         process.exit(1);
     } else {
