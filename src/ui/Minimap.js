@@ -188,10 +188,20 @@ class Minimap {
             }
         }
 
+        const safeGroupChildren = (grp) => {
+            if (!grp) return [];
+            if (grp.children && Array.isArray(grp.children.entries)) return grp.children.entries;
+            if (typeof grp.getChildren === 'function') {
+                try { return grp.getChildren() || []; } catch (e) { return []; }
+            }
+            return [];
+        };
+
         // Portes (cyan)
-        if (ws.doorGroup && typeof ws.doorGroup.getChildren === 'function') {
+        const doors = safeGroupChildren(ws.doorGroup);
+        if (doors.length > 0) {
             g.fillStyle(0x8be3f7, 1);
-            ws.doorGroup.getChildren().forEach(d => {
+            doors.forEach(d => {
                 if (!d || !d.active) return;
                 const dx = areaX + (d.x / ts) * cellW;
                 const dy = areaY + (d.y / ts) * cellH;
@@ -200,9 +210,10 @@ class Minimap {
         }
 
         // PNJ (doré)
-        if (ws.interactiveZones && typeof ws.interactiveZones.getChildren === 'function') {
+        const zones = safeGroupChildren(ws.interactiveZones);
+        if (zones.length > 0) {
             g.fillStyle(0xffe37d, 1);
-            ws.interactiveZones.getChildren().forEach(z => {
+            zones.forEach(z => {
                 if (!z || !z.active || !z.npcData) return;
                 const nx = areaX + (z.x / ts) * cellW;
                 const ny = areaY + (z.y / ts) * cellH;
@@ -211,9 +222,10 @@ class Minimap {
         }
 
         // Ennemis actifs (rouge)
-        if (ws.enemies && typeof ws.enemies.getChildren === 'function') {
+        const enemies = safeGroupChildren(ws.enemies);
+        if (enemies.length > 0) {
             g.fillStyle(0xff5252, 1);
-            ws.enemies.getChildren().forEach(e => {
+            enemies.forEach(e => {
                 if (!e || !e.active || e.isDead) return;
                 const ex = areaX + (e.x / ts) * cellW;
                 const ey = areaY + (e.y / ts) * cellH;
