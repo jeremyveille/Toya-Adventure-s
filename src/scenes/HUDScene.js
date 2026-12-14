@@ -864,6 +864,16 @@ class HUDScene extends Phaser.Scene {
 
         this._selectedWorldTarget = null;
         this._setTargetFrameVisible(false);
+        this._contextPromptPayload = null;
+        this._renderContextPrompt();
+        this._pendingDiscoveryBanner = null;
+        if (this._discoveryBannerTimer && typeof this._discoveryBannerTimer.remove === 'function') {
+            this._discoveryBannerTimer.remove();
+            this._discoveryBannerTimer = null;
+        }
+        if (this.discoveryBannerText && typeof this.discoveryBannerText.setVisible === 'function') {
+            this.discoveryBannerText.setVisible(false);
+        }
 
         if (isEnabled) {
             if (this.minimap && typeof this.minimap.setVisible === 'function') {
@@ -1129,7 +1139,7 @@ class HUDScene extends Phaser.Scene {
         }
         if (this.hudWeaponText) {
             const weapon = eq.weapon;
-            this.hudWeaponText.setText(weapon ? `ARM:${shortName(weapon.name, 10)}+${weapon.damageBonus || 0}` : "Arme: Aucune");
+            this.hudWeaponText.setText(weapon ? `Arme: ${shortName(weapon.name, 9)} +${weapon.damageBonus || 0}` : "Arme: Aucune");
         }
         this._syncHudQuickSlots();
         this._updateResourceStrip();
@@ -1545,7 +1555,11 @@ class HUDScene extends Phaser.Scene {
         this.discoveryBannerText.setAlpha(1);
         this.discoveryBannerText.setVisible(true);
         const fadeDuration = this._isReducedMotion() ? 0 : 400;
-        this.time.delayedCall(2600, () => {
+        if (this._discoveryBannerTimer && typeof this._discoveryBannerTimer.remove === 'function') {
+            this._discoveryBannerTimer.remove();
+        }
+        this._discoveryBannerTimer = this.time.delayedCall(2600, () => {
+            this._discoveryBannerTimer = null;
             if (this.discoveryBannerText) {
                 this.tweens.add({
                     targets: this.discoveryBannerText,
@@ -1610,7 +1624,10 @@ class HUDScene extends Phaser.Scene {
             }
         }
 
-        const confirmJustDown = suppressConfirmThisFrame
+        // Ne consommer CONFIRM / [Espace] dans HUDScene QUE lorsqu'un dialogue ou un menu est actif,
+        // sinon im.justDown('CONFIRM') consomme Phaser.Keyboard.JustDown(SPACE) de WorldScene avant Player.update() !
+        const needsConfirmPoll = Boolean(this.isDialogueActive || this.isMenuActive);
+        const confirmJustDown = (!needsConfirmPoll || suppressConfirmThisFrame)
             ? false
             : Boolean(im
                 ? (im.justDown('CONFIRM') || this._isKeyJustDown(this.spaceKey) || this._isKeyJustDown(this.enterKey))
@@ -1626,6 +1643,13 @@ class HUDScene extends Phaser.Scene {
         }
 
         if (this.isDialogueActive) {
+            const cancelJustDown = Boolean(im
+                ? (im.justDown('CANCEL') || im.justDown('PAUSE') || this._isKeyJustDown(this.escKey))
+                : this._isKeyJustDown(this.escKey));
+            if (cancelJustDown) {
+                this.endDialogue();
+                return;
+            }
             if (confirmJustDown) {
                 if (Array.isArray(this._dialoguePages) && this._dialoguePageIdx + 1 < this._dialoguePages.length) {
                     this._advanceOrEndDialogue();
