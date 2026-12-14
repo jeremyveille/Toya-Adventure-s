@@ -45,6 +45,8 @@
 - **Corrections QA déclenchées par les captures Chromium** :
   1. Ajout de la catégorie `'platformer'` dans `CharacterShowcaseScene.preload()` pour afficher `platformer_cavern_64` en Mode 5 (`07-showcase-tilesets.png`).
   2. Exclusion mutuelle des panneaux `[S]` (Aperçu Spritesheet) et `[B]` (Comparaison Avant/Après) dans `CharacterShowcaseScene` pour éviter tout recouvrement (`03` et `04`).
+  3. Recalibrage de `layer_helmet_iron.png` (`maxW: 34/32/34`, `maxH: 34`, `topY: 4`, `cx: 30`) après inspection live de `02-showcase-inspector-equip.png` pour que le casque couvre naturellement le front et la coiffure de Toya.
+- **Calques d'équipement superposés (`assets/characters/equipment/layer_*.png`)** : Les **12 calques portés (`256×96`, 4 directions `S/W/E/N`)** ont été intégralement régénérés en pixel-art SpriteKiln HQ, vérifiés sur les 4 orientations en composite 2× et validés en rendu live Phaser (`02-showcase-inspector-equip.png`, préréglage Chevalier complet : cape pourpre, armure de cuir/acier, casque en fer à panache, bouclier en chêne, épée en fer) sans décalage ni frange alpha.
 - **Absence de régression de gameplay** : Aucune modification des statistiques, quêtes, sauvegardes RGPD, physiques ou mécaniques de combat ; **418 / 418 tests au vert**.
 - **Performances** : **60 FPS** relevés dans `WorldScene` sous Chromium headless SwiftShader (aucune dégradation).
 
@@ -52,5 +54,5 @@
 
 ## 4. Points d'Amélioration Restants (Backlog Transparent)
 
-- **Calques d'équipement superposés (`assets/characters/equipment/layer_*.png`)** : Les 12 calques actuels (visibles sur Toya dans `02-showcase-inspector-equip.png`) fonctionnent et sont alignés sans décalage majeur, mais leur style géométrique reste en retrait par rapport au nouveau sprite Toya 16/32-bit. Recommandation : régénérer ces 12 calques en passe dédiée `SK_LayerExtract` à partir des nouvelles poses Toya.
+- **Icônes d'objets secondaires & barres UI simples (23 assets)** : 19 petites icônes d'objets (`assets/items/*.png`) et 4 barres/cadres UI simples (`ui_bar_hp`, `ui_bar_mp`, `ui_slot`, `ui_equip_frame`) restent propres et fonctionnels, candidats à une passe esthétique optionnelle.
 - **Workflow CI GitHub Actions** : `.github/workflows/sprites-validation.yml` a été adapté pour exécuter `validate_assets.js`, `npm test` et le smoke-test Chromium Playwright (incluant les modes `5` et `6` du Showcase) sur `main`, `sprites`, `refonte-assets-spritekiln` et les Pull Requests vers `main`.

@@ -10,8 +10,7 @@
     "unregisteredFilesCount": 136,
     "byAuditStatus": {
       "inutilise": 135,
-      "a_adapter": 12,
-      "compatible": 231,
+      "compatible": 243,
       "a_regenerer": 23
     },
     "byCategory": {
@@ -28,15 +27,15 @@
       "terrain": 9,
       "ui": 20
     },
-    "updatedAt": "2026-12-14T13:14:08.302Z",
+    "updatedAt": "2026-12-14T14:03:39.537Z",
     "byReplacementState": {
       "unused_legacy_preserved": 135,
-      "remaining_next_iteration": 35,
+      "regenerated_spritekiln": 105,
       "imported_from_sprites": 21,
-      "regenerated_spritekiln": 93,
       "kept_compatible": 113,
       "synced_from_harmonized": 2,
       "locked_e2e_preserved": 1,
+      "remaining_next_iteration": 23,
       "cleaned_alpha": 1
     }
   },
@@ -79,7 +78,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 320,
+      "sizeBytes": 513,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -91,7 +90,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 99.5,
+        "transparentPct": 99.6,
         "semiTransparentPct": 0,
         "uniqueColors": 5
       },
@@ -100,10 +99,10 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/equipment/layer_armor_leather.png",
@@ -115,7 +114,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 486,
+      "sizeBytes": 1940,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -127,7 +126,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 94.5,
+        "transparentPct": 95.1,
         "semiTransparentPct": 0,
         "uniqueColors": 8
       },
@@ -136,10 +135,10 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/equipment/layer_axe_woodcutter.png",
@@ -151,7 +150,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 528,
+      "sizeBytes": 1525,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -163,7 +162,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 97.8,
+        "transparentPct": 97.2,
         "semiTransparentPct": 0,
         "uniqueColors": 8
       },
@@ -172,10 +171,10 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/equipment/layer_bag_adventurer.png",
@@ -187,7 +186,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 577,
+      "sizeBytes": 2177,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -199,7 +198,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 94.6,
+        "transparentPct": 93.4,
         "semiTransparentPct": 0,
         "uniqueColors": 11
       },
@@ -208,10 +207,10 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/equipment/layer_boots_traveler.png",
@@ -223,7 +222,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 370,
+      "sizeBytes": 1172,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -235,7 +234,7 @@
       "displayScale": 1,
       "transparency": {
         "hasAlpha": true,
-        "transparentPct": 96.5,
+        "transparentPct": 97.2,
         "semiTransparentPct": 0,
         "uniqueColors": 5
       },
@@ -244,10 +243,10 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/equipment/layer_bow_hunter.png",
@@ -259,223 +258,7 @@
       "resolution": "256x96",
       "width": 256,
       "height": 96,
-      "sizeBytes": 365,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 98.3,
-        "semiTransparentPct": 0,
-        "uniqueColors": 3
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_cape_crimson.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_cape_crimson",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 749,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 91.9,
-        "semiTransparentPct": 0,
-        "uniqueColors": 6
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_helmet_iron.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_helmet_iron",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 726,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 93.8,
-        "semiTransparentPct": 0,
-        "uniqueColors": 12
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_pickaxe_miner.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_pickaxe_miner",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 541,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 98,
-        "semiTransparentPct": 0,
-        "uniqueColors": 9
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_shield_oak.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_shield_oak",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 503,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 97.1,
-        "semiTransparentPct": 0,
-        "uniqueColors": 10
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_staff_arcane.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_staff_arcane",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 568,
-      "frameWidth": 64,
-      "frameHeight": 96,
-      "grid": "4x1 (4f)",
-      "frameCount": 4,
-      "animationCount": 1,
-      "directions": "4-dir overlay (S, W, E, N)",
-      "origin": null,
-      "collisionBox": null,
-      "displayScale": 1,
-      "transparency": {
-        "hasAlpha": true,
-        "transparentPct": 96.4,
-        "semiTransparentPct": 0,
-        "uniqueColors": 9
-      },
-      "codeReferences": [
-        "src/classes/Player.js",
-        "src/scenes/CharacterShowcaseScene.js"
-      ],
-      "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
-      "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
-    },
-    {
-      "path": "assets/characters/equipment/layer_sword_iron.png",
-      "inPhaserManifest": true,
-      "textureKey": "equip_layer_sword_iron",
-      "aliasKeys": [],
-      "category": "equipment",
-      "phaserType": "spritesheet",
-      "resolution": "256x96",
-      "width": 256,
-      "height": 96,
-      "sizeBytes": 478,
+      "sizeBytes": 1118,
       "frameWidth": 64,
       "frameHeight": 96,
       "grid": "4x1 (4f)",
@@ -489,6 +272,42 @@
         "hasAlpha": true,
         "transparentPct": 98.4,
         "semiTransparentPct": 0,
+        "uniqueColors": 3
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_cape_crimson.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_cape_crimson",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 3146,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 88.7,
+        "semiTransparentPct": 0,
         "uniqueColors": 6
       },
       "codeReferences": [
@@ -496,10 +315,190 @@
         "src/scenes/CharacterShowcaseScene.js"
       ],
       "spritesBranchStatus": "identical",
-      "auditStatus": "a_adapter",
+      "auditStatus": "compatible",
       "priority": "P5-equipment",
-      "notes": "Calque 4-dir 256x96 fonctionnel et aligné, candidat à une future passe SK_LayerExtract haute fidélité sur la silhouette Toya.",
-      "replacementState": "remaining_next_iteration"
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_helmet_iron.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_helmet_iron",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 2377,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 93,
+        "semiTransparentPct": 0,
+        "uniqueColors": 12
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_pickaxe_miner.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_pickaxe_miner",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 1531,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 97.3,
+        "semiTransparentPct": 0,
+        "uniqueColors": 9
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_shield_oak.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_shield_oak",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 1603,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 96.6,
+        "semiTransparentPct": 0,
+        "uniqueColors": 10
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_staff_arcane.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_staff_arcane",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 1910,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 96.3,
+        "semiTransparentPct": 0,
+        "uniqueColors": 9
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
+    },
+    {
+      "path": "assets/characters/equipment/layer_sword_iron.png",
+      "inPhaserManifest": true,
+      "textureKey": "equip_layer_sword_iron",
+      "aliasKeys": [],
+      "category": "equipment",
+      "phaserType": "spritesheet",
+      "resolution": "256x96",
+      "width": 256,
+      "height": 96,
+      "sizeBytes": 1093,
+      "frameWidth": 64,
+      "frameHeight": 96,
+      "grid": "4x1 (4f)",
+      "frameCount": 4,
+      "animationCount": 1,
+      "directions": "4-dir overlay (S, W, E, N)",
+      "origin": null,
+      "collisionBox": null,
+      "displayScale": 1,
+      "transparency": {
+        "hasAlpha": true,
+        "transparentPct": 98.5,
+        "semiTransparentPct": 0,
+        "uniqueColors": 6
+      },
+      "codeReferences": [
+        "src/classes/Player.js",
+        "src/scenes/CharacterShowcaseScene.js"
+      ],
+      "spritesBranchStatus": "identical",
+      "auditStatus": "compatible",
+      "priority": "P5-equipment",
+      "notes": "Régénéré localement via ComfyUI + SpriteKiln HQ (Qwen-Image 2.1 Turbo Int8 + refine_sheet_sk.py), inspecté visuellement et validé.",
+      "replacementState": "regenerated_spritekiln"
     },
     {
       "path": "assets/characters/npc_elder.png",

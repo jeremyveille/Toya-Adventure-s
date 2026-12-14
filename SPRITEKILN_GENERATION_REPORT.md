@@ -10,7 +10,7 @@
   - Encodeur texte : `qwen3vl_8b_int8_convrot.safetensors`
   - VAE : `qwen_image_2.1_vae_bf16.safetensors`
   - Post-traitement : `scripts/spritekiln/refine_sheet_sk.py` (composantes connexes, verrouillage palette *Toya Reference Hearth & Emerald 56*, alpha binaire strict, ancrage pieds verrouillé `0.5 / 0.95`)
-  - Orchestrateur dédié : `scripts/spritekiln/refonte_batch.js`
+  - Orchestrateurs dédiés : `scripts/spritekiln/refonte_batch.js` et `scripts/spritekiln/generate_equipment_layers_hq.js` (calques portés 4 directions)
 
 ---
 
@@ -22,12 +22,12 @@
 | **Priorité 2 — PNJ (19/19)** | 8 (4 PNJ + 4 sheets) | 0 | 30 (15 PNJ + 15 sheets 4f animés) | 0 | **38** |
 | **Priorité 3 — Bestiaire (14/14)** | 0 | 0 | 28 (14 monstres/boss + 14 sheets 6f sans déchirure) | 0 | **28** |
 | **Priorité 4 — Environnements** | 0 | 0 | 0 (terrains/bâtiments/végétation déjà compatibles) | 1 (`waterfall_sheet.png`) | **1** |
-| **Priorité 5 — Équipements & Objets** | 3 (`sword_iron`, `bow_hunter`, `boots_traveler`) | 0 | 11 (9 icônes équipement + 2 miroirs `hatchet`, `reinforced_staff`) | 0 | **14** |
+| **Priorité 5 — Équipements & Objets** | 3 (`sword_iron`, `bow_hunter`, `boots_traveler`) | 0 | **23** (9 icônes équipement + 2 miroirs `hatchet`, `reinforced_staff` + **12 calques portés `layer_*.png` 256×96**) | 0 | **26** |
 | **Priorité 6 — Interface** | 1 (`toya_portrait.png`) | 0 | 6 (`skill_slash`, `skill_bow`, `skill_dodge`, `skill_shield`, `skill_gather`, `skill_heal`) | 0 | **7** |
 | **Priorité 7 — Effets VFX** | 0 | 0 | 8 (`vfx_slash`, `vfx_impact`, `vfx_magic`, `vfx_heal`, `vfx_dust`, `vfx_harvest`, `vfx_fire`, `vfx_levelup`) | 0 | **8** |
-| **TOTAL** | **21** | **2** | **93** | **1** | **117 fichiers PNG** |
+| **TOTAL** | **21** | **2** | **105** | **1** | **129 fichiers PNG** |
 
-- **Exécutions GPU ComfyUI journalisées** : **59 passes locales** réussies (incluant régénérations après autocritique visuelle).
+- **Exécutions GPU ComfyUI journalisées** : **71 passes locales** réussies (59 passes Phase 1 + 12 passes dédiées aux calques d'équipement `layer_*.png`, incluant régénérations après autocritique visuelle).
 - **Verrou E2E préservé** : `assets/collection.webp` inchangé à exactement **1 422 058 octets**.
 
 ---
@@ -51,12 +51,20 @@ Chaque planche générée a été inspectée visuellement avant intégration. Vo
 5. **Redécoupage propre des bandes horizontales (`toya_craft`, `toya_victory`, `toya_harvest_herb` ligne 4)** :
    - *Défaut observé* : 1 point isolé dans le brut de `toya_craft` et `toya_victory` avait pris une case sur 6 ; la vue dos de `toya_harvest_herb` était disposée en bande `1×5`.
    - *Correction* : Réassemblage propre des 5 poses haute fidélité en 6 frames rythmées (`[0,1,2,1,3,4]` pour `craft`, `[0,1,2,3,4,3]` pour `victory`, redécoupage `1×5` + `[0,1,2,2,3,4]` pour `harvest_herb` ligne 4).
+6. **Passe dédiée des 12 calques d'équipement portés (`assets/characters/equipment/layer_*.png`, `256×96`)** :
+   - *Défaut observé (essai initial `SK_LayerExtract` par diff image-à-image)* : La soustraction pixel par pixel entre Toya nu et Toya édité via diffusion créait des trous (« fromage suisse ») et des copeaux de cheveux résiduels dès 1–2 px de dérive, pour ~2,5 min par orientation.
+   - *Solution retenue (`scripts/spritekiln/generate_equipment_layers_hq.js`)* : Génération SpriteKiln HQ isolée 3 vues (`1×3` à `768×256` : Face `S`, Profil Droit `E`, Dos `N`, RGBA natif ~80 s/pièce), miroir horizontal exact `E -> W`, passage `refine_sheet_sk.py`, filtrage anti-poussière (`removeSmallSpecks`), et montage anatomique sur les repères mesurés du nouveau Toya (`64×96`, origine `0.5, 0.95`) avec prévisualisation 2× portée sur Toya.
+   - *Ajustements après inspection visuelle (prévisualisations + rendu Phaser live)* :
+     - `layer_helmet_iron.png` : élargissement et rehausse du panache (`maxW: 34/32/34`, `maxH: 34`, `topY: 4`, `cx: 30/33/32`) pour épouser la largeur réelle de la tête de Toya en jeu (`02-showcase-inspector-equip.png`).
+     - `layer_boots_traveler.png` : mode `pairBoots: true` plaçant proprement la botte gauche et la botte droite sur `S`/`N` (`cx=23/24` et `36`) au lieu d'une botte centrale unique.
+     - `layer_bow_hunter.png` : réutilisation de la vue `S` pour `N` (`useSForN: true`) afin d'éviter une silhouette dorsale trop fine.
+     - `layer_pickaxe_miner.png` : suppression d'un grain gris isolé de 2 px via `removeSmallSpecks`.
+     - `layer_amulet_sun.png` & `layer_sword_iron.png` : recalage au pixel sur l'encolure et la prise de main de Toya.
 
 ---
 
 ## 3. Assets Restants pour une Prochaine Itération
 
-Par transparence QA, **35 assets du manifeste Phaser** restent fonctionnels et compatibles techniquement, mais candidats à une passe d'enrichissement ultérieure :
-- **12 calques d'équipement portés sur Toya** (`assets/characters/equipment/layer_*.png`, `256×96`) : alignés et fonctionnels dans `Player.syncEquipmentLayers`, mais d'un rendu plus géométrique que le nouveau sprite Toya (visibles dans `docs/screenshots/refonte_spritekiln/02-showcase-inspector-equip.png`). À regénérer via `SK_LayerExtract` sur les nouvelles vues cardinales de Toya.
+Par transparence QA, **23 assets du manifeste Phaser** restent fonctionnels et compatibles techniquement, mais candidats à une passe d'enrichissement ultérieure :
 - **19 icônes d'objets secondaires** (`assets/items/*.png` < 600 octets) et **4 cadres/barres UI simples** (`ui_bar_hp`, `ui_bar_mp`, `ui_slot`, `ui_equip_frame`) : propres et lisibles, enrichissables si besoin.
 - **Portraits dédiés pour les 19 PNJ** : le jeu n'utilise actuellement dans le manifeste Phaser que `ui_toya_portrait` (48×48, harmonisé depuis `origin/sprites`) ; l'ajout éventuel de portraits PNJ dans les boîtes de dialogue demandera de nouvelles clés dans `src/data/assets.js`.
