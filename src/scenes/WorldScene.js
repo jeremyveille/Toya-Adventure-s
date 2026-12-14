@@ -144,6 +144,10 @@ class WorldScene extends Phaser.Scene {
             this.ambientLife.destroy(true);
         }
         this.ambientLife = null;
+        if (this.animationManager && typeof this.animationManager.destroy === 'function') {
+            this.animationManager.destroy();
+        }
+        this.animationManager = null;
         if (this.interactionManager && typeof this.interactionManager.clear === 'function') {
             this.interactionManager.clear();
         }
@@ -281,6 +285,12 @@ class WorldScene extends Phaser.Scene {
         this.ambientLife = (typeof AmbientLifeSystem !== 'undefined' && !this.isIndoorMap)
             ? new AmbientLifeSystem(this, { worldWidth: width * ts, worldHeight: height * ts })
             : null;
+        this.animationManager = (typeof AnimationManager !== 'undefined')
+            ? new AnimationManager(this)
+            : null;
+        if (this.animationManager) {
+            this.animationManager.registerAll();
+        }
 
         // 1. Génération des textures pixel-art volumétriques 2.5D (fallback si asset non chargé)
         this.generateTextures(ts);
@@ -1285,8 +1295,8 @@ class WorldScene extends Phaser.Scene {
                       (data && (data.name === 'Elder' || data.name === 'Ancien' || data.id === 'npc_elder') ? 'npc_elder' : 'npc_guide');
         const hasTex = (k) => Boolean(this.textures && typeof this.textures.exists === 'function' && this.textures.exists(k));
         const sheetKey = `${baseKey}_sheet`;
-        // Conserve la clé 'npc_guide' exacte pour les tests E2E, et active l'animation idle 4 frames sur les autres PNJ
-        const useSheet = (baseKey !== 'npc_guide') && hasTex(sheetKey);
+        // Active l'animation 4 frames sur TOUS les PNJ (y compris Eldrin / npc_guide) dès que leur spritesheet est chargé
+        const useSheet = hasTex(sheetKey);
         const textureKey = useSheet ? sheetKey : baseKey;
 
         let sprite = this.add.sprite(cx, footY, textureKey);
@@ -1294,23 +1304,11 @@ class WorldScene extends Phaser.Scene {
         sprite.setScale(1.0);
         let baseDepth = this._applyDepth(sprite, 0, { baseY: footY, shadow });
 
-        if (useSheet && this.anims && typeof this.anims.exists === 'function' && typeof sprite.play === 'function') {
-            const animKey = `npc-idle-${sheetKey}`;
-            if (!this.anims.exists(animKey) && typeof this.anims.create === 'function') {
-                this.anims.create({
-                    key: animKey,
-                    frames: this.anims.generateFrameNumbers(sheetKey, { start: 0, end: 3 }),
-                    frameRate: 4,
-                    repeat: -1
-                });
-            }
-            if (this.anims.exists(animKey)) sprite.play(animKey);
-        }
-        
+        let indicator = null;
         // Marqueur de quête '!' aligné proprement au-dessus des humanoïdes 64x96 (désactivable via questMarker: false)
         if (!data || data.questMarker !== false) {
             const indicatorY = Math.round(footY - 82);
-            let indicator = this.add.text(cx, indicatorY, "!", {
+            indicator = this.add.text(cx, indicatorY, "!", {
                 fontSize: '14px',
                 color: '#ffea00',
                 stroke: '#1a1418',
@@ -1337,17 +1335,42 @@ class WorldScene extends Phaser.Scene {
             });
         }
 
-        // Déplacement doux ambiant pour certains villageois (ex: jardinière, guérisseuse) pour rendre le Village vivant
-        if (data && (data.role === 'villager' || data.role === 'healer') && Array.isArray(this.ambientNPCs)) {
-            this.ambientNPCs.push({
+        // Enregistre le PNJ dans NPCBehaviorController (routines métier, désynchronisation, culling hors-écran)
+        if (this.animationManager && typeof this.animationManager.registerNPC === 'function') {
+            this.animationManager.registerNPC({
                 sprite,
                 shadow,
                 zone,
+                indicator,
+                sheetKey: useSheet ? sheetKey : null,
                 homeX: cx,
                 homeY: footY,
-                phase: this.ambientNPCs.length * 1.9,
-                radiusX: 18
+                data: Object.assign({ texture: baseKey }, data || {})
             });
+        } else {
+            if (useSheet && this.anims && typeof this.anims.exists === 'function' && typeof sprite.play === 'function') {
+                const animKey = `npc-idle-${sheetKey}`;
+                if (!this.anims.exists(animKey) && typeof this.anims.create === 'function') {
+                    this.anims.create({
+                        key: animKey,
+                        frames: this.anims.generateFrameNumbers(sheetKey, { start: 0, end: 3 }),
+                        frameRate: 4,
+                        repeat: -1
+                    });
+                }
+                if (this.anims.exists(animKey)) sprite.play(animKey);
+            }
+            if (data && (data.role === 'villager' || data.role === 'healer') && Array.isArray(this.ambientNPCs)) {
+                this.ambientNPCs.push({
+                    sprite,
+                    shadow,
+                    zone,
+                    homeX: cx,
+                    homeY: footY,
+                    phase: this.ambientNPCs.length * 1.9,
+                    radiusX: 18
+                });
+            }
         }
         return zone;
     }
@@ -3304,6 +3327,11 @@ class WorldScene extends Phaser.Scene {
                     b.shadow = null;
                 }
             });
+        }
+
+        // Mise à jour des routines vivantes PNJ (désynchronisées, métiers, culling hors-écran)
+        if (this.animationManager && typeof this.animationManager.update === 'function') {
+            this.animationManager.update(typeof delta === 'number' ? delta : 16, this.player);
         }
 
         // Mise à jour de la vie ambiante (papillons, pollen, oiseaux, herbes)

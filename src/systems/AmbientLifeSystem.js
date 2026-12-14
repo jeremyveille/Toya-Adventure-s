@@ -605,11 +605,33 @@ class AmbientLifeSystem {
                 else spr.scaleY = sy;
             } else if (ent.kind === 'bird') {
                 if (ent.state === 'perched') {
-                    const hop = Math.max(0, Math.sin(this._elapsed * 3.5 + ent.phase)) * 2.5;
-                    ent.x = ent.homeX;
-                    ent.y = ent.homeY - hop;
+                    // Comportement naturel d'oiseau au sol : picore, sautille brièvement, observe
+                    const cycle = (this._elapsed * 0.75 + ent.phase) % 6.0;
+                    let hopY = 0;
+                    let offsetX = ent._forageX || 0;
+                    let peckRot = 0;
+                    if (cycle < 1.8) {
+                        // Picorage rapide au sol (2 coups de bec)
+                        const peck = Math.max(0, Math.sin(cycle * Math.PI * 3.5));
+                        peckRot = (ent._facingDir || 1) * peck * 0.24;
+                    } else if (cycle < 3.0) {
+                        // Petit saut exploratoire
+                        const hopProg = (cycle - 1.8) / 1.2;
+                        hopY = Math.sin(hopProg * Math.PI) * 5;
+                        const dir = (Math.floor(this._elapsed * 0.25 + ent.phase) % 2 === 0) ? 1 : -1;
+                        ent._facingDir = dir;
+                        offsetX = Math.max(-14, Math.min(14, offsetX + dir * dt * 10));
+                        ent._forageX = offsetX;
+                        if (typeof spr.setFlipX === 'function') spr.setFlipX(dir < 0);
+                    } else {
+                        // Observation calme / respiration
+                        hopY = Math.max(0, Math.sin(this._elapsed * 3.2 + ent.phase)) * 1.2;
+                    }
+                    ent.x = ent.homeX + offsetX;
+                    ent.y = ent.homeY - hopY;
                     if (typeof spr.setPosition === 'function') spr.setPosition(ent.x, ent.y);
                     else { spr.x = ent.x; spr.y = ent.y; }
+                    if (typeof spr.setRotation === 'function') spr.setRotation(peckRot);
 
                     if (targetPlayer && targetPlayer.active !== false &&
                         typeof targetPlayer.x === 'number' && typeof targetPlayer.y === 'number') {
@@ -619,6 +641,8 @@ class AmbientLifeSystem {
                             const dirX = ent.x >= targetPlayer.x ? 1 : -1;
                             ent.vx = dirX * 85;
                             ent.vy = -105;
+                            if (typeof spr.setFlipX === 'function') spr.setFlipX(dirX < 0);
+                            if (typeof spr.setRotation === 'function') spr.setRotation(0);
                         }
                     }
                 } else if (ent.state === 'fleeing') {

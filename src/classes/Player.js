@@ -86,7 +86,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._actionAnimTimer = null;
         this._isPlayingActionAnim = false;
         this._knockbackUntil = 0;
+        this._isSprintingNow = false;
         this.equipmentLayers = {};
+        this.animController = (typeof CharacterAnimationController !== 'undefined')
+            ? new CharacterAnimationController(this, { kind: 'player' })
+            : null;
 
         // Navigation Click-to-Move (A* waypoints)
         this.movePath = [];
@@ -163,6 +167,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         const hasTex = (k) => Boolean(this.scene && this.scene.textures && typeof this.scene.textures.exists === 'function' && this.scene.textures.exists(k));
 
         if (this.useSpriteKilnToya) {
+            if (typeof AnimationRegistry !== 'undefined' && typeof AnimationRegistry.ensureToyaAnimations === 'function') {
+                AnimationRegistry.ensureToyaAnimations(this.scene);
+                return;
+            }
             // 8 directions : Idle (4 frames), Walk (6 frames), Run (6 frames)
             TOYA_DIRS_8.forEach((dir, row) => {
                 if (hasTex('toya_idle_8dir') && !anims.exists(`toya-idle-${dir}`)) {
@@ -293,15 +301,38 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         const singleKey = `toya-${actionName}`;
         const targetKey = this.scene.anims.exists(dirKey) ? dirKey : (this.scene.anims.exists(singleKey) ? singleKey : null);
         if (!targetKey) return false;
+        const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+            ? this.scene.time.now
+            : Date.now();
+        const stateName = actionName === 'death'
+            ? 'death'
+            : (actionName === 'hurt'
+                ? 'hurt'
+                : (actionName === 'dodge'
+                    ? 'dodge'
+                    : (actionName === 'interact' ? 'interact' : 'action')));
         this._isPlayingActionAnim = true;
-        this.anims.play(targetKey, true);
+        if (this.animController) {
+            this.animController.playState(stateName, targetKey, nowMs, {
+                restart: true,
+                lockMs: durationMs,
+                actionName,
+                force: stateName === 'death' || stateName === 'hurt'
+            });
+        } else {
+            this.anims.play(targetKey, true);
+        }
         if (this.scene && this.scene.time && typeof this.scene.time.delayedCall === 'function') {
             if (this._actionAnimTimer && typeof this._actionAnimTimer.remove === 'function') {
                 this._actionAnimTimer.remove();
             }
             this._actionAnimTimer = this.scene.time.delayedCall(durationMs, () => {
                 this._isPlayingActionAnim = false;
-                if (this.active && !this.isAttacking) this._applyIdleFrame();
+                if (this.animController && stateName !== 'death') {
+                    this.animController.fsm.releaseLock(stateName);
+                    this.animController._activeActionName = null;
+                }
+                if (this.active && !this.isAttacking && stateName !== 'death') this._applyIdleFrame();
             });
         } else {
             this._isPlayingActionAnim = false;
@@ -336,7 +367,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             }
         });
 
-        // Create or update active equipment layers locked to Toya's foot anchor & Y-depth
+        // Create or update active equipment layers locked to Toya's foot anchor, Y-depth & live animation kinematics
         Object.entries(desired).forEach(([slot, texKey]) => {
             let spr = this.equipmentLayers[slot];
             if (!spr || spr.texture.key !== texKey) {
@@ -345,8 +376,13 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 spr.setOrigin(0.5, 0.95);
                 this.equipmentLayers[slot] = spr;
             }
-            spr.setPosition(Math.round(this.x), Math.round(this.y));
+            const kin = this.animController
+                ? this.animController.getEquipmentKinematics(slot, this.facing, this._isSprintingNow, this.lastAttackDir)
+                : { dx: 0, dy: 0, rot: 0, alpha: this.alpha, hideWeapon: false };
+            spr.setPosition(Math.round(this.x + kin.dx), Math.round(this.y + kin.dy));
             spr.setScale(this.scaleX, this.scaleY);
+            if (typeof spr.setRotation === 'function') spr.setRotation(kin.rot);
+            if (typeof spr.setAlpha === 'function') spr.setAlpha(kin.alpha);
             if (typeof spr.setFrame === 'function') spr.setFrame(frameIdx);
             const isBackLayer = (slot === 'back' || slot === 'bag');
             const depthDelta = isBackLayer
@@ -354,13 +390,20 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 : (slot === 'weapon' || slot === 'tool' ? 0.35 : 0.25);
             const baseDepth = Math.floor(this.y);
             spr.setDepth(baseDepth + depthDelta);
-            spr.setVisible(this.visible && this.active);
+            spr.setVisible(this.visible && this.active && !kin.hideWeapon);
         });
     }
 
     _applyIdleFrame() {
         if (this.useSpriteKilnToya) {
             const idleAnim = `toya-idle-${this.facing8 || Player.facing4To8(this.facing)}`;
+            if (this.animController) {
+                const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+                    ? this.scene.time.now
+                    : Date.now();
+                this.animController.playState('idle', idleAnim, nowMs, { timeScale: 1.0 });
+                return;
+            }
             if (this.anims && this.scene && this.scene.anims && this.scene.anims.exists(idleAnim)) {
                 this.anims.play(idleAnim, true);
                 return;
@@ -594,8 +637,11 @@ class Player extends Phaser.Physics.Arcade.Sprite {
                 this.facing = moveY < 0 ? 'up' : 'down';
             }
             this.facing8 = Player.resolveFacing8(vx, vy, Player.facing4To8(this.facing));
-            if (this.useSpriteKilnToya) {
-                const locoKey = isSprinting && this.scene.anims.exists(`toya-run-${this.facing8}`)
+            this._isSprintingNow = Boolean(isSprinting || (this._autoSprint && canSprint));
+            if (this.animController) {
+                this.animController.syncLocomotion(vx, vy, this._isSprintingNow, this.facing8, this.facing, nowMs, this.speed);
+            } else if (this.useSpriteKilnToya) {
+                const locoKey = this._isSprintingNow && this.scene.anims.exists(`toya-run-${this.facing8}`)
                     ? `toya-run-${this.facing8}`
                     : `toya-walk-${this.facing8}`;
                 this.anims.play(locoKey, true);
@@ -606,11 +652,16 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         }
 
         if (!isMoving && !this._isPlayingActionAnim) {
+            this._isSprintingNow = false;
             if (!this.useSpriteKilnToya) {
                 this.anims.stop();
+                this._applyIdleFrame();
+            } else if (this.animController) {
+                this.animController.updateIdle(dtSec * 1000, this.facing8 || Player.facing4To8(this.facing), this.facing, nowMs);
+            } else {
+                // Retour au frame / animation de repos
+                this._applyIdleFrame();
             }
-            // Retour au frame / animation de repos
-            this._applyIdleFrame();
         }
 
         // Gestion de l'endurance (course Maj / RB) et bruits de pas adaptatifs selon le terrain
@@ -791,7 +842,18 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         if (typeof this.setAlpha === 'function') this.setAlpha(0.78);
 
         if (this.useSpriteKilnToya && this.anims && this.scene && this.scene.anims && this.scene.anims.exists(`toya-dodge-${this.facing}`)) {
-            this.anims.play(`toya-dodge-${this.facing}`, true);
+            const nowMs = (this.scene && this.scene.time && typeof this.scene.time.now === 'number' && this.scene.time.now > 0)
+                ? this.scene.time.now
+                : Date.now();
+            if (this.animController) {
+                this.animController.playState('dodge', `toya-dodge-${this.facing}`, nowMs, {
+                    restart: true,
+                    lockMs: this.dodgeDurationMs,
+                    actionName: 'dodge'
+                });
+            } else {
+                this.anims.play(`toya-dodge-${this.facing}`, true);
+            }
         }
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
             window.audioManager.play('dodge');
@@ -831,6 +893,7 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             this._dodgeTimer = null;
             this.isDodging = false;
             if (!this._hurtInvulnActive) this.isInvulnerable = false;
+            if (this.animController) this.animController.fsm.releaseLock('dodge');
             if (this.active) {
                 if (typeof this.setAlpha === 'function') this.setAlpha(1);
                 this.setVelocity(0);
@@ -894,12 +957,18 @@ class Player extends Phaser.Physics.Arcade.Sprite {
         this._lungeUntil = nowMs + 65;
 
         const heavyAnimKey = `toya-attack_heavy-${this.facing}`;
-        if (this.anims && typeof this.anims.play === 'function') {
-            if (isHeavy && this.useSpriteKilnToya && this.scene && this.scene.anims && this.scene.anims.exists(heavyAnimKey)) {
-                this.anims.play(heavyAnimKey, true);
-            } else {
-                this.anims.play(`attack-${this.facing}`, true);
-            }
+        const chosenAtkKey = (isHeavy && this.useSpriteKilnToya && this.scene && this.scene.anims && this.scene.anims.exists(heavyAnimKey))
+            ? heavyAnimKey
+            : `attack-${this.facing}`;
+        if (this.animController) {
+            this.animController.playState('attack', chosenAtkKey, nowMs, {
+                restart: true,
+                allowSelfInterrupt: true,
+                lockMs: isHeavy ? 340 : 240,
+                actionName: isHeavy ? 'attack_heavy' : 'attack_sword'
+            });
+        } else if (this.anims && typeof this.anims.play === 'function') {
+            this.anims.play(chosenAtkKey, true);
         }
         if (typeof window !== 'undefined' && window.audioManager && typeof window.audioManager.play === 'function') {
             window.audioManager.play('attack');
@@ -943,7 +1012,10 @@ class Player extends Phaser.Physics.Arcade.Sprite {
             }
             if (this.active && !this.isDodging) {
                 this.setVelocity(0);
-                if (this.anims && typeof this.anims.stop === 'function') {
+                if (this.animController && this.useSpriteKilnToya) {
+                    // Laisse le geste d'accompagnement (follow-through) se terminer naturellement sans coupure brusque
+                    this.animController.fsm.releaseLock('attack');
+                } else if (this.anims && typeof this.anims.stop === 'function') {
                     this.anims.stop();
                     this._applyIdleFrame();
                 }

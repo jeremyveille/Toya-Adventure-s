@@ -79,19 +79,40 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.setCollideWorldBounds(true);
         this.setImmovable(true);
 
-        // Animation de respiration / déplacement (frames 0-1) si spritesheet 4 frames chargé
-        if (this._hasAnimSheet && scene && scene.anims && typeof scene.anims.exists === 'function' && typeof this.play === 'function') {
-            const idleAnimKey = `enemy-idle-${texture}`;
-            if (!scene.anims.exists(idleAnimKey) && typeof scene.anims.create === 'function') {
-                scene.anims.create({
-                    key: idleAnimKey,
-                    frames: scene.anims.generateFrameNumbers(texture, { start: 0, end: 1 }),
-                    frameRate: 3,
-                    repeat: -1
-                });
+        // Enregistrement centralisé des 7 états d'animation monstre (idle, move/prowl, detect, telegraph, attack, recovery, hurt)
+        this.animProfile = (typeof AnimationRegistry !== 'undefined' && typeof AnimationRegistry.getMonsterProfile === 'function')
+            ? AnimationRegistry.getMonsterProfile(type)
+            : { idleFps: 4, moveFps: 8, baseSpeed: 80 };
+        this.animFsm = (typeof AnimationStateMachine !== 'undefined')
+            ? new AnimationStateMachine('idle')
+            : null;
+        this._hasDetectedPlayer = false;
+        this.isStunned = false;
+        this._stunTimer = null;
+        this._isCulled = false;
+        this._phaseSeed = Math.abs(Math.floor((x || 0) * 0.13 + (y || 0) * 0.17));
+        if (this._hasAnimSheet && scene && scene.anims && typeof scene.anims.exists === 'function') {
+            if (typeof AnimationRegistry !== 'undefined' && typeof AnimationRegistry.ensureMonsterAnimations === 'function') {
+                AnimationRegistry.ensureMonsterAnimations(scene, texture, type);
+            } else {
+                const idleAnimKey = `enemy-idle-${texture}`;
+                if (!scene.anims.exists(idleAnimKey) && typeof scene.anims.create === 'function') {
+                    scene.anims.create({
+                        key: idleAnimKey,
+                        frames: scene.anims.generateFrameNumbers(texture, { start: 0, end: 1 }),
+                        frameRate: 3,
+                        repeat: -1
+                    });
+                }
             }
+            const idleAnimKey = `enemy-idle-${texture}`;
             if (scene.anims.exists(idleAnimKey)) {
-                this.play(idleAnimKey);
+                if (typeof this.play === 'function') {
+                    this.play({ key: idleAnimKey, startFrame: this._phaseSeed % 2 });
+                } else if (this.anims && typeof this.anims.play === 'function') {
+                    this.anims.play({ key: idleAnimKey, startFrame: this._phaseSeed % 2 });
+                }
+                if (this.anims) this.anims.timeScale = 0.90 + ((this._phaseSeed % 5) * 0.05);
             }
         }
         this._baseScale = (typeof this.scaleX === 'number' && this.scaleX > 0)
@@ -219,23 +240,84 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    _resumeIdleAnim() {
-        if (!this._hasAnimSheet || !this.scene || !this.scene.anims || typeof this.play !== 'function') return;
+    _playMonsterAnim(stateName, animSuffix, timeScale = 1.0, restart = false) {
+        if (!this._hasAnimSheet || !this.scene || !this.scene.anims) return false;
         const texKey = this.texture && this.texture.key;
-        const idleAnimKey = texKey ? `enemy-idle-${texKey}` : null;
-        if (idleAnimKey && this.scene.anims.exists(idleAnimKey)) {
-            this.play(idleAnimKey, true);
+        if (!texKey) return false;
+        const animKey = `enemy-${animSuffix}-${texKey}`;
+        if (!this.scene.anims.exists(animKey)) return false;
+        const cur = this.anims && this.anims.currentAnim;
+        const curKey = typeof cur === 'string' ? cur : (cur && cur.key);
+        const startFrameMap = { idle: 0, move: 4, detect: 1, telegraph: 2, attack: 3, recovery: 1, hurt: 5 };
+        if (!restart && curKey === animKey && this.anims && this.anims.isPlaying) {
+            if (this.anims) this.anims.timeScale = timeScale;
+            return false;
         }
+        if (this.anims) this.anims.timeScale = timeScale;
+        if (typeof this.play === 'function') {
+            this.play(animKey, !restart);
+        } else if (this.anims && typeof this.anims.play === 'function') {
+            this.anims.play(animKey, !restart);
+        }
+        if (typeof this.setFrame === 'function' && startFrameMap[animSuffix] !== undefined) {
+            this.setFrame(startFrameMap[animSuffix]);
+        }
+        if (this.animFsm) {
+            const nowMs = (this.scene.time && typeof this.scene.time.now === 'number') ? this.scene.time.now : 0;
+            this.animFsm.transition(stateName, animKey, nowMs, { force: true, restart });
+        }
+        return true;
+    }
+
+    _resumeIdleAnim() {
+        this._playMonsterAnim('idle', 'idle', 0.92 + ((this._phaseSeed % 5) * 0.04), false);
     }
 
     _setActionFrame(frameIdx) {
         if (!this._hasAnimSheet) return;
+        if (frameIdx === 2 && this._playMonsterAnim('attack', 'telegraph', 1.0, true)) return;
+        if (frameIdx === 3 && this._playMonsterAnim('attack', 'attack', 1.0, true)) return;
+        if (frameIdx === 5 && this._playMonsterAnim('hurt', 'hurt', 1.0, true)) return;
         if (this.anims && typeof this.anims.stop === 'function') this.anims.stop();
         if (typeof this.setFrame === 'function') this.setFrame(frameIdx);
     }
 
+    _triggerDetectAlert() {
+        if (this._hasDetectedPlayer) return;
+        this._hasDetectedPlayer = true;
+        this._playMonsterAnim('action', 'detect', 1.0, true);
+        const gs = (typeof window !== 'undefined' && window.gameState) ? window.gameState : null;
+        const reduced = Boolean(gs && gs.accessibility && gs.accessibility.reducedMotion === true);
+        if (!reduced && this.scene && this.scene.add && typeof this.scene.add.text === 'function' && !this.telegraphMarker) {
+            const oy = Math.round((this.displayHeight || 64) * 0.90) + 18;
+            const alertTxt = this.scene.add.text(this.x, this.y - oy, '!', {
+                fontSize: '13px',
+                fontFamily: '"Press Start 2P", monospace',
+                color: '#fff59d',
+                stroke: '#1a1418',
+                strokeThickness: 3
+            });
+            if (alertTxt && typeof alertTxt.setOrigin === 'function') alertTxt.setOrigin(0.5);
+            if (alertTxt && typeof alertTxt.setDepth === 'function') alertTxt.setDepth(Math.floor(this.y) + 20);
+            if (this.scene.tweens && typeof this.scene.tweens.add === 'function') {
+                this.scene.tweens.add({
+                    targets: alertTxt,
+                    y: alertTxt.y - 10,
+                    alpha: 0,
+                    duration: 380,
+                    ease: 'Cubic.easeOut',
+                    onComplete: () => { if (alertTxt && typeof alertTxt.destroy === 'function') alertTxt.destroy(); }
+                });
+            } else if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(340, () => { if (alertTxt && typeof alertTxt.destroy === 'function') alertTxt.destroy(); });
+            } else if (alertTxt && typeof alertTxt.destroy === 'function') {
+                alertTxt.destroy();
+            }
+        }
+    }
+
     updateAI(allowWander = false) {
-        if (this.isDead || this.active === false || this.isFlashing) return;
+        if (this.isDead || this.active === false || this.isFlashing || this.isStunned) return;
         if (this.enemyType === 'major') return;
 
         const distFromHome = Math.hypot(this.x - this.homeX, this.y - this.homeY);
@@ -275,6 +357,9 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             const dy = player.y - this.y;
             const distToPlayer = Math.hypot(dx, dy);
             if (distToPlayer <= this.aggroRadius) {
+                if (!this._hasDetectedPlayer) {
+                    this._triggerDetectAlert();
+                }
                 const role = this.aiRole || 'charger';
                 if (role === 'shooter') {
                     // Tirailleur / Esprit : maintient ses distances (kiting) si Toya s'approche trop près
@@ -331,6 +416,7 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         }
 
         // Hors portée d'aggro : retour doux vers le camp si trop éloigné, sinon patrouille locale
+        this._hasDetectedPlayer = false;
         if (distFromHome > 80) {
             this.aiState = 'return';
             this._steerToward(this.homeX, this.homeY, 85);
@@ -478,6 +564,55 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
 
     _syncAnimationFrame(time = 0) {
         if (!this.scene || !this.scene.textures || typeof this.scene.textures.exists !== 'function') return;
+        const cam = this.scene.cameras && this.scene.cameras.main;
+        if (cam && cam.worldView && cam.worldView.width > 0) {
+            const v = cam.worldView;
+            const pad = 160;
+            const onScreen = this.x >= v.x - pad && this.x <= v.x + v.width + pad &&
+                this.y >= v.y - pad && this.y <= v.y + v.height + pad;
+            if (!onScreen) {
+                if (!this._isCulled) {
+                    this._isCulled = true;
+                    if (this.anims && typeof this.anims.pause === 'function') this.anims.pause();
+                }
+                return;
+            } else if (this._isCulled) {
+                this._isCulled = false;
+                if (this.anims && typeof this.anims.resume === 'function') this.anims.resume();
+            }
+        }
+
+        if (this._hasAnimSheet) {
+            if (this.isDead) return;
+            if (this.isFlashing || this.isStunned) {
+                this._playMonsterAnim('hurt', 'hurt', 1.0, false);
+                return;
+            }
+            if (this.isTelegraphing) {
+                this._playMonsterAnim('attack', 'telegraph', 1.0, false);
+                return;
+            }
+            if (this.isLunging) {
+                this._playMonsterAnim('attack', 'attack', 1.0, false);
+                return;
+            }
+            if (this.isRetreating) {
+                this._playMonsterAnim('action', 'recovery', 1.0, false);
+                return;
+            }
+            const vx = (this.body && this.body.velocity) ? this.body.velocity.x : 0;
+            const vy = (this.body && this.body.velocity) ? this.body.velocity.y : 0;
+            const speed = Math.hypot(vx, vy);
+            if (speed > 8) {
+                const refSpd = (this.animProfile && this.animProfile.baseSpeed) || 80;
+                const ts = Math.max(0.65, Math.min(1.5, speed / refSpd));
+                this._playMonsterAnim('move', 'move', ts, false);
+            } else {
+                this._resumeIdleAnim();
+            }
+            return;
+        }
+
         const baseKey = this._baseTextureKey || (this.texture && this.texture.key) || null;
         if (!baseKey || baseKey.endsWith('_sheet')) return;
         this._baseTextureKey = baseKey;
@@ -485,16 +620,19 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (!this.scene.textures.exists(sheetKey)) return;
         if (typeof this.setTexture !== 'function') return;
 
-        // 4-frame SpriteKiln enemy sheet: 0=idle, 1=move/bob, 2=telegraph windup, 3=attack strike
-        let frameIdx = 0;
-        if (this.isTelegraphing) frameIdx = 2;
-        else if (this.isLunging) frameIdx = 3;
-        else frameIdx = (Math.floor((time || 0) / 360) % 2);
-
-        if (this.texture.key !== sheetKey) {
-            this.setTexture(sheetKey, frameIdx);
-        } else if (typeof this.setFrame === 'function') {
-            this.setFrame(frameIdx);
+        // Fallback si texture de base passée sans suffixe _sheet : bascule vers le spritesheet animé
+        this._hasAnimSheet = true;
+        const initFrame = this.isTelegraphing ? 2 : (this.isLunging ? 3 : ((this.isFlashing || this.isStunned) ? 5 : (Math.floor((time || 0) / 360) % 2)));
+        this.setTexture(sheetKey, initFrame);
+        if (typeof AnimationRegistry !== 'undefined' && typeof AnimationRegistry.ensureMonsterAnimations === 'function') {
+            AnimationRegistry.ensureMonsterAnimations(this.scene, sheetKey, this.enemyType);
+        }
+        if (this.isTelegraphing) this._playMonsterAnim('attack', 'telegraph', 1.0, true);
+        else if (this.isLunging) this._playMonsterAnim('attack', 'attack', 1.0, true);
+        else if (this.isFlashing || this.isStunned) this._playMonsterAnim('hurt', 'hurt', 1.0, true);
+        else {
+            this._resumeIdleAnim();
+            if (typeof this.setFrame === 'function') this.setFrame(initFrame);
         }
     }
 
@@ -733,7 +871,20 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
                         this.setTint(0x00ffff);
                     }
                     this.isFlashing = false;
-                    if (!this.isTelegraphing && !this.isLunging) this._resumeIdleAnim();
+                    if (isHeavy && this.hp > 0) {
+                        this.isStunned = true;
+                        this.setVelocity(0, 0);
+                        if (this._stunTimer && typeof this._stunTimer.remove === 'function') this._stunTimer.remove();
+                        this._stunTimer = this.scene.time.delayedCall(260, () => {
+                            this._stunTimer = null;
+                            this.isStunned = false;
+                            if (this.active && !this.isDead && !this.isTelegraphing && !this.isLunging) {
+                                this._resumeIdleAnim();
+                            }
+                        });
+                    } else if (!this.isTelegraphing && !this.isLunging) {
+                        this._resumeIdleAnim();
+                    }
                 }
             });
         } else {
@@ -880,6 +1031,30 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
             }
         }
 
+        // Animation visuelle de mort (chute + dissipation pixel-art non bloquante) avant destruction immédiate
+        if (!reducedMotion && this._hasAnimSheet && this.scene && this.scene.add && typeof this.scene.add.sprite === 'function' && this.texture && this.texture.key) {
+            const ghost = this.scene.add.sprite(Math.round(this.x), Math.round(this.y), this.texture.key, 5);
+            if (typeof ghost.setOrigin === 'function') ghost.setOrigin(0.5, 0.95);
+            if (typeof ghost.setScale === 'function') ghost.setScale(this.scaleX || 1, this.scaleY || 1);
+            if (typeof ghost.setFlipX === 'function') ghost.setFlipX(Boolean(this.flipX));
+            if (typeof ghost.setDepth === 'function') ghost.setDepth(Math.floor(this.y));
+            if (typeof ghost.setTint === 'function') ghost.setTint(0xff8a80);
+            if (this.scene.tweens && typeof this.scene.tweens.add === 'function') {
+                this.scene.tweens.add({
+                    targets: ghost,
+                    y: ghost.y + 8,
+                    alpha: 0,
+                    duration: 320,
+                    ease: 'Cubic.easeIn',
+                    onComplete: () => { if (ghost && typeof ghost.destroy === 'function') ghost.destroy(); }
+                });
+            } else if (this.scene.time && typeof this.scene.time.delayedCall === 'function') {
+                this.scene.time.delayedCall(240, () => { if (ghost && typeof ghost.destroy === 'function') ghost.destroy(); });
+            } else if (typeof ghost.destroy === 'function') {
+                ghost.destroy();
+            }
+        }
+
         this.destroy();
     }
 
@@ -894,6 +1069,10 @@ class Enemy extends Phaser.Physics.Arcade.Sprite {
         if (this._hitstopTimer && typeof this._hitstopTimer.remove === 'function') {
             this._hitstopTimer.remove();
             this._hitstopTimer = null;
+        }
+        if (this._stunTimer && typeof this._stunTimer.remove === 'function') {
+            this._stunTimer.remove();
+            this._stunTimer = null;
         }
         if (this.moveEvent && typeof this.moveEvent.remove === 'function') {
             this.moveEvent.remove();

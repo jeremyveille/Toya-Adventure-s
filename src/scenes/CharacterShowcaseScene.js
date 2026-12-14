@@ -81,12 +81,14 @@ const TOYA_ANIMS = [
 ];
 
 const MONSTER_ANIMS = [
-    { id: 'all6', label: 'Cycle Complet (6f)', start: 0, end: 5, fps: 5 },
-    { id: 'idle', label: 'Idle Respiration (2f)', start: 0, end: 1, fps: 3 },
-    { id: 'telegraph', label: 'Télégraphe / Charge (f2)', start: 2, end: 2, fps: 2 },
-    { id: 'lunge', label: 'Attaque / Bond (f3)', start: 3, end: 3, fps: 2 },
-    { id: 'prowl', label: 'Déplacement / Pas (f4)', start: 0, end: 4, fps: 6 },
-    { id: 'hurt', label: 'Dégâts / Recul (f5)', start: 5, end: 5, fps: 2 }
+    { id: 'all6', label: 'Cycle Complet (6f)', frames: [0, 1, 4, 2, 3, 5], fps: 5 },
+    { id: 'idle', label: 'Idle Respiration (2f)', frames: [0, 1], fps: 4 },
+    { id: 'prowl', label: 'Deplacement / Prowl (4f)', frames: [0, 4, 1, 4], fps: 8 },
+    { id: 'detect', label: 'Detection / Alerte (3f)', frames: [1, 2, 0], fps: 7 },
+    { id: 'telegraph', label: 'Telegraphe / Charge (3f)', frames: [2, 1, 2], fps: 6 },
+    { id: 'lunge', label: 'Attaque / Bond (3f)', frames: [2, 3, 4], fps: 10 },
+    { id: 'recovery', label: 'Recuperation (2f)', frames: [1, 0], fps: 4 },
+    { id: 'hurt', label: 'Degats / Etourdi (3f)', frames: [5, 1, 5], fps: 8 }
 ];
 
 const EQUIP_PRESETS = [
@@ -124,8 +126,17 @@ class CharacterShowcaseScene extends Phaser.Scene {
         this.speedIdx = (data && typeof data.speedIdx === 'number') ? data.speedIdx : 2;
         this.equipIdx = (data && typeof data.equipIdx === 'number') ? data.equipIdx : 0;
         this.previewZoom = (data && typeof data.previewZoom === 'number') ? data.previewZoom : 2;
+        this.isPaused = Boolean(data && data.isPaused);
+        this.stepFrameOffset = (data && typeof data.stepFrameOffset === 'number') ? data.stepFrameOffset : 0;
+        this.inspectorMainSprite = null;
+        this.inspectorEquipSprites = [];
+        this.inspectorAnimFrames = [];
+        this.inspectorAnimKind = 'idle';
+        this.inspectorStagePos = { x: 535, y: 485 };
+        this.inspectorFrameText = null;
         this.sandboxPlayer = null;
         this.sandboxOccluders = [];
+        this.sandboxNpcController = null;
     }
 
     preload() {
@@ -213,7 +224,9 @@ class CharacterShowcaseScene extends Phaser.Scene {
             dirIdx: this.dirIdx,
             speedIdx: this.speedIdx,
             equipIdx: this.equipIdx,
-            previewZoom: this.previewZoom
+            previewZoom: this.previewZoom,
+            isPaused: this.isPaused,
+            stepFrameOffset: this.stepFrameOffset
         }, patch));
     }
 
@@ -251,6 +264,11 @@ class CharacterShowcaseScene extends Phaser.Scene {
             this.input.keyboard.on('keydown-O', () => this._restartWith({ showShadow: !this.showShadow }));
             this.input.keyboard.on('keydown-PLUS', () => this._restartWith({ speedIdx: Math.min(SHOWCASE_SPEEDS.length - 1, this.speedIdx + 1) }));
             this.input.keyboard.on('keydown-MINUS', () => this._restartWith({ speedIdx: Math.max(0, this.speedIdx - 1) }));
+            this.input.keyboard.on('keydown-SPACE', () => this._toggleInspectorPause());
+            this.input.keyboard.on('keydown-COMMA', () => this._stepInspectorFrame(-1));
+            this.input.keyboard.on('keydown-PERIOD', () => this._stepInspectorFrame(1));
+            this.input.keyboard.on('keydown-OPEN_BRACKET', () => this._stepInspectorFrame(-1));
+            this.input.keyboard.on('keydown-CLOSED_BRACKET', () => this._stepInspectorFrame(1));
         } else if (this.showcaseMode === 'tilesets' || this.showcaseMode === 'items') {
             this.input.keyboard.on('keydown-Z', () => this._restartWith({ previewZoom: this.previewZoom >= 3 ? 1 : this.previewZoom + 1 }));
         }
@@ -349,29 +367,39 @@ class CharacterShowcaseScene extends Phaser.Scene {
         let animLabel = 'Idle (4f)';
         let texKey = entry.tex || 'toya_idle_8dir';
         let startF = 0, endF = 3, fps = 6;
+        let frameList = null;
+        let animKind = 'idle';
 
         if (entry.kind === 'toya') {
             const a = TOYA_ANIMS[this.animIdx % TOYA_ANIMS.length];
             animLabel = a.label;
             texKey = a.tex;
             fps = a.fps;
+            animKind = a.id.startsWith('attack') ? 'attack' : (a.id === 'run' ? 'run' : (a.id === 'walk' ? 'walk' : (a.id === 'dodge' ? 'dodge' : (a.id === 'hurt' ? 'hurt' : 'idle'))));
             const row = a.dirs8 ? this.dirIdx : (a.dirs4 ? cardRow : 0);
             startF = row * a.cols;
             endF = startF + a.cols - 1;
+            frameList = [];
+            for (let f = startF; f <= endF; f++) frameList.push(f);
         } else if (entry.kind === 'npc') {
             texKey = this.textures.exists(entry.sheet) ? entry.sheet : entry.tex;
-            startF = 0;
-            endF = texKey === entry.sheet ? 3 : 0;
-            fps = 4;
-            animLabel = 'Idle Respiration (4f)';
+            const isWork = (this.animIdx % 2 === 1) && texKey === entry.sheet;
+            frameList = texKey === entry.sheet ? (isWork ? [0, 2, 3, 1] : [0, 1, 2, 3, 2, 1]) : [0];
+            startF = frameList[0];
+            endF = frameList[frameList.length - 1];
+            fps = isWork ? 7 : 5;
+            animLabel = isWork ? 'Activite Metier (4f)' : 'Idle Vivant (6t)';
         } else {
             const ma = MONSTER_ANIMS[this.animIdx % MONSTER_ANIMS.length];
             animLabel = ma.label;
             texKey = this.textures.exists(entry.sheet) ? entry.sheet : entry.tex;
-            startF = ma.start;
-            endF = ma.end;
+            frameList = (texKey === entry.sheet && Array.isArray(ma.frames)) ? ma.frames.slice() : [0];
+            startF = frameList[0];
+            endF = frameList[frameList.length - 1];
             fps = ma.fps;
         }
+        this.inspectorAnimFrames = frameList || [startF];
+        this.inspectorAnimKind = animKind;
 
         const eqPreset = EQUIP_PRESETS[this.equipIdx % EQUIP_PRESETS.length];
         const realDims = this._getRealTextureDims(texKey);
@@ -384,6 +412,7 @@ class CharacterShowcaseScene extends Phaser.Scene {
             '',
             `[UP/DN] ANIMATION`,
             `  ${animLabel}`,
+            `[SPACE] PAUSE  [,/.] PAS-A-PAS`,
             '',
             `[D] DIRECTION : ${dir8}   [-/+] VIT: ${speed.toFixed(2)}x`,
             `[Z] ZOOM PIXEL: ${this.previewZoom}x  [E] EQ: ${eqPreset.name}`,
@@ -394,12 +423,19 @@ class CharacterShowcaseScene extends Phaser.Scene {
             `[O] Ombre Portee : ${this.showShadow ? 'ON' : 'OFF'}`,
             '8 ORIENTATIONS TOYA (1x) :'
         ];
-        this.add.text(24, 58, infoLines.join('\n'), {
+        this.add.text(24, 54, infoLines.join('\n'), {
             fontSize: '7px',
-            lineSpacing: 6,
+            lineSpacing: 5,
             fontFamily: '"Press Start 2P", monospace',
             color: '#f5e5b8'
         }).setDepth(1600);
+        this.inspectorFrameText = this.add.text(535, 514, '', {
+            fontSize: '7px',
+            fontFamily: '"Press Start 2P", monospace',
+            color: '#80deea',
+            stroke: '#1a1418',
+            strokeThickness: 3
+        }).setOrigin(0.5, 0).setDepth(1610);
 
         // Mini 8-dir strip inside bottom of left panel
         SHOWCASE_DIRS_8.forEach((d, idx) => {
@@ -426,22 +462,45 @@ class CharacterShowcaseScene extends Phaser.Scene {
         }
 
         this._placeShadow(stageX, stageY, (entry.w / 64) * 0.90 * this.previewZoom, 0.55 * this.previewZoom);
+        this.inspectorMainSprite = null;
+        this.inspectorEquipSprites = [];
+        this.inspectorStagePos = { x: stageX, y: stageY };
         if (this.textures.exists(texKey)) {
             const mainSp = this.add.sprite(stageX, stageY, texKey, startF);
             mainSp.setOrigin(0.5, 0.95).setScale(this.previewZoom).setDepth(stageY);
-            const ak = `insp-main-${texKey}-${startF}-${endF}-${fps}`;
-            if (endF > startF && this._ensureAnim(ak, texKey, startF, endF, fps)) {
-                mainSp.play(ak);
-                if (mainSp.anims) mainSp.anims.timeScale = speed;
+            this.inspectorMainSprite = mainSp;
+            const ak = `insp-seq-${texKey}-${this.inspectorAnimFrames.join('_')}-${fps}`;
+            if (this.inspectorAnimFrames.length > 1 && this.anims && typeof this.anims.exists === 'function') {
+                if (!this.anims.exists(ak) && typeof this.anims.create === 'function') {
+                    this.anims.create({
+                        key: ak,
+                        frames: this.inspectorAnimFrames.map(f => ({ key: texKey, frame: f })),
+                        frameRate: fps,
+                        repeat: -1
+                    });
+                }
+                if (this.anims.exists(ak)) {
+                    mainSp.play(ak);
+                    if (mainSp.anims) mainSp.anims.timeScale = speed;
+                    if (this.isPaused && mainSp.anims && typeof mainSp.anims.pause === 'function') {
+                        mainSp.anims.pause();
+                        const idx = ((this.stepFrameOffset % this.inspectorAnimFrames.length) + this.inspectorAnimFrames.length) % this.inspectorAnimFrames.length;
+                        if (typeof mainSp.setFrame === 'function') mainSp.setFrame(this.inspectorAnimFrames[idx]);
+                    }
+                }
             }
             if (entry.kind === 'toya' && eqPreset.layers.length > 0) {
                 eqPreset.layers.forEach((lk) => {
                     if (!this.textures.exists(lk)) return;
                     const isBack = lk.includes('cape') || lk.includes('bag');
+                    const isWeapon = lk.includes('sword') || lk.includes('axe') || lk.includes('pickaxe') || lk.includes('bow') || lk.includes('staff');
+                    const isBoots = lk.includes('boots');
                     const ov = this.add.sprite(stageX, stageY, lk, cardRow);
                     ov.setOrigin(0.5, 0.95).setScale(this.previewZoom).setDepth(stageY + (isBack ? -0.2 : 0.3));
+                    this.inspectorEquipSprites.push({ sprite: ov, slot: isBack ? 'back' : (isWeapon ? 'weapon' : (isBoots ? 'feet' : 'body')) });
                 });
             }
+            this._refreshInspectorFrameReadout();
         }
 
         if (this.showHitbox) {
@@ -805,17 +864,29 @@ class CharacterShowcaseScene extends Phaser.Scene {
         addOccluderProp(560, 260, 'prop_tree_large', 34, 18);
         addOccluderProp(390, 430, 'prop_tree_oak_var1', 34, 18);
 
-        // Place NPCs & Monsters at varied Y-depths to verify natural 2.5D sorting
+        // Place NPCs & Monsters at varied Y-depths to verify natural 2.5D sorting & living routines
+        this.sandboxNpcController = (typeof NPCBehaviorController !== 'undefined') ? new NPCBehaviorController(this) : null;
         [
-            { x: 310, y: 330, tex: 'npc_blacksmith_sheet', fallback: 'npc_blacksmith' },
-            { x: 470, y: 360, tex: 'npc_alchemist_sheet', fallback: 'npc_alchemist' },
-            { x: 640, y: 410, tex: 'monster_whelp_dragon_sheet', fallback: 'monster_whelp_dragon' }
+            { x: 310, y: 330, tex: 'npc_blacksmith_sheet', fallback: 'npc_blacksmith', role: 'blacksmith' },
+            { x: 470, y: 360, tex: 'npc_guard_sheet', fallback: 'npc_guard', role: 'guard' },
+            { x: 640, y: 410, tex: 'monster_whelp_dragon_sheet', fallback: 'monster_whelp_dragon', role: null }
         ].forEach((ent, idx) => {
-            this._placeShadow(ent.x, ent.y, 0.95, 0.55);
+            const sh = this._placeShadow(ent.x, ent.y, 0.95, 0.55);
             const k = this.textures.exists(ent.tex) ? ent.tex : ent.fallback;
             if (this.textures.exists(k)) {
                 const sp = this.add.sprite(ent.x, ent.y, k, 0).setOrigin(0.5, 0.95).setDepth(ent.y);
-                if (k === ent.tex && this._ensureAnim(`sb-ent-${idx}`, k, 0, 3, 4)) sp.play(`sb-ent-${idx}`);
+                if (ent.role && this.sandboxNpcController) {
+                    this.sandboxNpcController.register({
+                        sprite: sp,
+                        shadow: sh,
+                        sheetKey: k === ent.tex ? k : null,
+                        homeX: ent.x,
+                        homeY: ent.y,
+                        data: { id: `sb_npc_${idx}`, role: ent.role }
+                    });
+                } else if (k === ent.tex && this._ensureAnim(`sb-ent-${idx}`, k, 0, 5, 6)) {
+                    sp.play(`sb-ent-${idx}`);
+                }
             }
         });
 
@@ -828,9 +899,67 @@ class CharacterShowcaseScene extends Phaser.Scene {
         }
     }
 
-    update() {
+    _toggleInspectorPause() {
+        const sp = this.inspectorMainSprite;
+        this.isPaused = !this.isPaused;
+        if (sp && sp.anims) {
+            if (this.isPaused && typeof sp.anims.pause === 'function') sp.anims.pause();
+            else if (!this.isPaused && typeof sp.anims.resume === 'function') sp.anims.resume();
+        }
+        this._refreshInspectorFrameReadout();
+    }
+
+    _stepInspectorFrame(deltaStep) {
+        const frames = this.inspectorAnimFrames;
+        if (!Array.isArray(frames) || frames.length === 0) return;
+        const sp = this.inspectorMainSprite;
+        this.isPaused = true;
+        if (sp && sp.anims && typeof sp.anims.pause === 'function') sp.anims.pause();
+        this.stepFrameOffset = ((this.stepFrameOffset + deltaStep) % frames.length + frames.length) % frames.length;
+        if (sp && typeof sp.setFrame === 'function') {
+            sp.setFrame(frames[this.stepFrameOffset]);
+        }
+        this._refreshInspectorFrameReadout();
+    }
+
+    _refreshInspectorFrameReadout() {
+        if (!this.inspectorFrameText || typeof this.inspectorFrameText.setText !== 'function') return;
+        const frames = this.inspectorAnimFrames;
+        const total = Math.max(1, frames.length);
+        let curIdx = this.stepFrameOffset % total;
+        const sp = this.inspectorMainSprite;
+        if (!this.isPaused && sp && sp.anims && sp.anims.currentFrame && typeof sp.anims.currentFrame.index === 'number') {
+            curIdx = Math.max(0, (sp.anims.currentFrame.index - 1) % total);
+            this.stepFrameOffset = curIdx;
+        }
+        const status = this.isPaused ? 'PAUSE' : 'PLAY';
+        this.inspectorFrameText.setText(`FRAME ${curIdx + 1}/${total} [${status}]`);
+    }
+
+    update(time, delta) {
+        if (this.showcaseMode === 'inspector' && this.inspectorMainSprite) {
+            this._refreshInspectorFrameReadout();
+            if (this.inspectorEquipSprites.length > 0) {
+                const profiles = (typeof EQUIP_KINEMATIC_PROFILES !== 'undefined') ? EQUIP_KINEMATIC_PROFILES : null;
+                const prof = (profiles && profiles[this.inspectorAnimKind]) || [{ dy: 0, dx: 0, capeDx: 0, weaponDy: 0, rot: 0 }];
+                const k = prof[this.stepFrameOffset % prof.length] || prof[0];
+                const z = this.previewZoom || 2;
+                const sx = this.inspectorStagePos.x;
+                const sy = this.inspectorStagePos.y;
+                this.inspectorEquipSprites.forEach(({ sprite, slot }) => {
+                    if (!sprite || !sprite.active) return;
+                    const dy = slot === 'feet' ? 0 : (slot === 'weapon' ? k.weaponDy : k.dy);
+                    const dx = slot === 'back' ? k.capeDx : (slot === 'weapon' ? k.dx : 0);
+                    sprite.setPosition(Math.round(sx + dx * z), Math.round(sy + dy * z));
+                    if (typeof sprite.setRotation === 'function') sprite.setRotation(slot === 'weapon' ? k.rot * 0.5 : 0);
+                });
+            }
+        }
         if (this.showcaseMode === 'sandbox' && this.sandboxPlayer && typeof this.sandboxPlayer.update === 'function') {
-            this.sandboxPlayer.update();
+            this.sandboxPlayer.update(typeof delta === 'number' ? delta : 16);
+            if (this.sandboxNpcController && typeof this.sandboxNpcController.update === 'function') {
+                this.sandboxNpcController.update(typeof delta === 'number' ? delta : 16, this.sandboxPlayer);
+            }
             if (this.sandboxShadow) {
                 this.sandboxShadow.setPosition(this.sandboxPlayer.x, this.sandboxPlayer.y);
                 this.sandboxShadow.setDepth(Math.floor(this.sandboxPlayer.y) - 0.5);
